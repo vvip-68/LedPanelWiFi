@@ -162,7 +162,7 @@ void calcClockPosition() {
   if (CLOCK_ORIENT == 0 || !allow_two_row) {
 
     // Горизонтальные часы
-    show_clockH10_zero = h10 > 0;
+    show_clockH10_zero = (h10 > 0) || (CLOCK_LEADING_ZERO == 1);
     clockX_dot_pos = CLOCK_XC;
 
     if (c_size == 1) {
@@ -188,10 +188,10 @@ void calcClockPosition() {
       if (m10 == 1 || m01 == 1) clockX_M01_pos--;
 
       // Ширина и позиция - если незначащий ноль в часах - позиция по единицам часов
-      clockX = h10 == 0 ? clockX_H01_pos : clockX_H10_pos;
+      clockX = (h10 == 0 && CLOCK_LEADING_ZERO == 0) ? clockX_H01_pos : clockX_H10_pos;
       // Если десятки часов = 1 - позиция начала блока смещается на 1 пикс вправо, т.к. единица - узкая
       if (h10 == 1 && !use_round_3x5) clockX++;
-      if (h10 == 0 && h01 == 1 && !use_round_3x5) clockX++;
+      if (h10 == 0 && CLOCK_LEADING_ZERO == 0 && h01 == 1 && !use_round_3x5) clockX++;
       
       // Ширина часов - от левой позиции вывода до последней + ширина последнего символа
       clockW = clockX_M01_pos - clockX + 3;
@@ -290,11 +290,11 @@ void calcClockPosition() {
       if (pWIDTH <= 24 && clockDotSpace) CLOCK_W -= 2;
 
       // Ширина и позиция - если незначащий ноль в часах - позиция по единицам часов
-      clockX = h10 == 0 ? clockX_H01_pos : clockX_H10_pos;
+      clockX = (h10 == 0 && CLOCK_LEADING_ZERO == 0) ? clockX_H01_pos : clockX_H10_pos;
       // Если десятки часов = 1 - позиция начала блока смещается на 1 пикс вправо, т.к. единица - узкая
       if (h10 == 1) clockX++;
       // Если единицы часов = 1 - позиция начала блока смещается на 1 пикс вправо, т.к. единица - узкая
-      if (h10 == 0 && h01 == 1) clockX++;
+      if (h10 == 0 && CLOCK_LEADING_ZERO == 0 && h01 == 1) clockX++;
       // Ширина часов - от левой позиции вывода до последней + ширина последнего символа
       clockW = clockX_M01_pos - clockX + 5;
       // Если ед минут = 1 - ширина уменьшается на 1, т.к. цифра узкая
@@ -2191,6 +2191,8 @@ void checkAutoMode1Time() {
   mins = minute();
   sec = second();
 
+  if (!modeDayAllowed(AM1_days)) return;   // сегодня этот режим не нужен
+
   // Пришло время и режим "Использовать" включен?
   if (AM1_hour == hrs && AM1_minute == mins && sec < 2) {
     if ((auxLineModes & 1) != 0) {
@@ -2223,6 +2225,8 @@ void checkAutoMode2Time() {
   hrs = hour();
   mins = minute();
   sec = second();
+
+  if (!modeDayAllowed(AM2_days)) return;   // сегодня этот режим не нужен
 
   // Пришло время и режим "Использовать" включен?
   if (AM2_hour == hrs && AM2_minute == mins && sec < 2) {
@@ -2261,6 +2265,8 @@ void checkAutoMode3Time() {
   mins = minute();
   sec = second();
 
+  if (!modeDayAllowed(AM3_days)) return;   // сегодня этот режим не нужен
+
   // Пришло время и режим "Использовать" включен?
   if (AM3_hour == hrs && AM3_minute == mins && sec < 2) {
     if ((auxLineModes & 16) != 0) {
@@ -2292,6 +2298,8 @@ void checkAutoMode4Time() {
   hrs = hour();
   mins = minute();
   sec = second();
+
+  if (!modeDayAllowed(AM4_days)) return;   // сегодня этот режим не нужен
 
   // Пришло время и режим "Использовать" включен?
   if (AM4_hour == hrs && AM4_minute == mins && sec < 2) {
@@ -2327,6 +2335,8 @@ void checkAutoMode5Time() {
   mins = minute();
   sec = second();
 
+  if (!modeDayAllowed(AM5_days)) return;   // сегодня этот режим не нужен
+
   // Пришло время и режим "Использовать" включен?
   if (dawn_hour == hrs && dawn_minute == mins && sec < 2) {
     if ((auxLineModes & 256) != 0) {
@@ -2359,6 +2369,8 @@ void checkAutoMode6Time() {
   hrs = hour();
   mins = minute();
   sec = second();
+
+  if (!modeDayAllowed(AM6_days)) return;   // сегодня этот режим не нужен
 
   // Пришло время и режим "Использовать" включен?
   if (dusk_hour == hrs && dusk_minute == mins && sec < 2) {
@@ -2466,6 +2478,7 @@ void SetAutoMode(uint8_t amode) {
 
     // Ночные часы
     text += F("ночные часы");
+    if (isTurnedOff) set_isTurnedOff(false);   // панель могла быть выключена предыдущим режимом
     setSpecialMode(3);
 
   } else {
@@ -2491,6 +2504,7 @@ void SetAutoMode(uint8_t amode) {
 
     // Включить указанный режим из списка доступных эффектов без дальнейшей смены
     // Значение ef может быть 0..N-1 - указанный режим из списка EFFECT_LIST (приведенное к индексу с 0)
+    if (isTurnedOff) set_isTurnedOff(false);   // панель могла быть выключена режимом «Выключить»
     setEffect(ef);
 
     if (manualMode) {

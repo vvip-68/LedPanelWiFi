@@ -244,6 +244,13 @@ void set_ShowTempTextProps(int8_t value) {
 // EN thisMode
 void set_thisMode(int8_t value) {
   if (thisMode == value) return;
+
+  // Отметка в RTC: какой режим включали последним (для диагностики ребутов)
+  {
+    int32_t marker = value;
+    ESP.rtcUserMemoryWrite(8, (uint32_t*)&marker, sizeof(marker));
+  }
+
   
   bool valid = (value == -1) || (value >= 0 && value < MAX_EFFECT) || (value >= SPECIAL_EFFECTS_START);
   if (!valid) return;
@@ -925,6 +932,54 @@ void set_useSoftAP(bool value) {
   putUseSoftAP(value);
   useSoftAP = getUseSoftAP();
   addKeyToChanged("AU");
+}
+
+// AM1D дни недели режима 1
+void set_AM1_days(uint8_t value) {
+  if (AM1_days == value) return;
+  putAM1days(value);
+  AM1_days = getAM1days();
+  addKeyToChanged("AM1D");
+}
+
+// AM2D дни недели режима 2
+void set_AM2_days(uint8_t value) {
+  if (AM2_days == value) return;
+  putAM2days(value);
+  AM2_days = getAM2days();
+  addKeyToChanged("AM2D");
+}
+
+// AM3D дни недели режима 3
+void set_AM3_days(uint8_t value) {
+  if (AM3_days == value) return;
+  putAM3days(value);
+  AM3_days = getAM3days();
+  addKeyToChanged("AM3D");
+}
+
+// AM4D дни недели режима 4
+void set_AM4_days(uint8_t value) {
+  if (AM4_days == value) return;
+  putAM4days(value);
+  AM4_days = getAM4days();
+  addKeyToChanged("AM4D");
+}
+
+// AM5D дни недели режима 5
+void set_AM5_days(uint8_t value) {
+  if (AM5_days == value) return;
+  putAM5days(value);
+  AM5_days = getAM5days();
+  addKeyToChanged("AM5D");
+}
+
+// AM6D дни недели режима 6
+void set_AM6_days(uint8_t value) {
+  if (AM6_days == value) return;
+  putAM6days(value);
+  AM6_days = getAM6days();
+  addKeyToChanged("AM6D");
 }
 
 // AM1T AM1_hour

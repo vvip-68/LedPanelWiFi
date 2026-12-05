@@ -1,4 +1,7 @@
 
+// Дополнительные эффекты (портированы из коллекции effects.ino)
+#include "fx3.h"
+
 // ----------------------------------------------------
 
 void customRoutine(uint8_t aMode) {
@@ -728,6 +731,29 @@ void processEffect(uint8_t aMode) {
     // Спец.режимы так же как и обычные вызываются в customModes (MC_DAWN_ALARM_SPIRAL и MC_DAWN_ALARM_SQUARE)
     case MC_DAWN_ALARM_SPIRAL:   dawnLampSpiral(); break;
     case MC_DAWN_ALARM_SQUARE:   dawnLampSquare(); break;
+    // --- эффекты fx3 ---
+    case MC_FX_STORM:
+    case MC_FX_COMET:
+    case MC_FX_BBALLS:
+    case MC_FX_SPIRO:
+    case MC_FX_RAIN:
+    case MC_FX_WHIRL:
+    case MC_FX_WAVE:
+    case MC_FX_FIRE2018:
+    case MC_FX_BOUNCE:
+    case MC_FX_LAVALAMP:
+    case MC_FX_DNA:
+    case MC_FX_OSCILLATOR:
+    case MC_FX_FIRE2020:
+    case MC_FX_ATTRACT:
+    case MC_FX_SMOKE:
+    case MC_FX_NEXUS:
+    case MC_FX_STARFIELD:
+    case MC_FX_SAND:
+    case MC_FX_MAGMA:
+    case MC_FX_FIRE2021:
+                                 fx3::fx3_processEffect(aMode); break;
+
   }
 
   #if (DEBUG_MEM_EFF == 1)
@@ -817,6 +843,35 @@ void releaseEffectResources(uint8_t aMode) {
 
 // ********************* ОСНОВНОЙ ЦИКЛ РЕЖИМОВ *******************
 
+
+// Можно ли отображать эффект: он есть в списке (имя не пустое) и реализован
+static bool isModeRenderable(int8_t m) {
+  if (m < 0 || m >= MAX_EFFECT) return false;
+  #if (USE_SD == 0)
+  if (m == MC_SDCARD) return false;      // при отсутствии SD-карты этот режим пустой
+  #endif
+  if ((uint8_t)m >= (uint8_t)MAX_EFFECT_SUPPORT) return false;
+  String name = GetToken(String(EFFECT_LIST), (uint32_t)m + 1, ',');
+  return name.length() > 0;
+}
+
+// Пропустить нерисуемые позиции, двигаясь по строке порядка эффектов
+static int8_t skipUnrenderable(int8_t newMode, bool forward) {
+  uint8_t guard = 0;
+  while (!isModeRenderable(newMode) && guard++ < MAX_EFFECT) {
+    if (forward) {
+      effect_order_idx++;
+      if (effect_order_idx >= effect_order.length()) effect_order_idx = 0;
+    } else {
+      if (effect_order.length() == 0) break;
+      effect_order_idx = (effect_order_idx == 0) ? (uint8_t)(effect_order.length() - 1) : (uint8_t)(effect_order_idx - 1);
+    }
+    int16_t m = String(IDX_LINE).indexOf(effect_order[effect_order_idx]);
+    newMode = (m < 0) ? 0 : (m >= MAX_EFFECT ? MAX_EFFECT - 1 : m);
+  }
+  return newMode;
+}
+
 static void nextMode() {
   gameOverFlag = false;
   nextModeHandler();
@@ -865,7 +920,9 @@ void nextModeHandler() {
 
   if (newMode < 0) newMode = 0; else
   if (newMode >= MAX_EFFECT) newMode = MAX_EFFECT - 1;
-  
+
+  newMode = skipUnrenderable(newMode, true);
+
   set_thisMode(newMode);  
   
   loadingFlag = true;
@@ -915,7 +972,9 @@ void prevModeHandler() {
       
   if (newMode < 0) newMode = 0; else
   if (newMode >= MAX_EFFECT) newMode = MAX_EFFECT - 1;
-  
+
+  newMode = skipUnrenderable(newMode, false);
+
   set_thisMode(newMode);  
 
   loadingFlag = true;
@@ -931,6 +990,9 @@ void setTimersForMode(uint8_t aMode) {
   if (!(aMode == MC_TEXT || aMode == MC_CLOCK)) {
     uint8_t efSpeed = getEffectSpeedValue(aMode);
     if (efSpeed == 0) efSpeed = 1;
+    if (aMode >= MC_FX_FIRST && aMode <= MC_FX_LAST) {
+      effectTimer.setInterval(map8(255 - efSpeed, FX3_FRAME_MIN, FX3_FRAME_MAX));
+    } else
     // Эти режимы смотрятся (работают) только на максимальной скорости;
     if (aMode == MC_PAINTBALL || aMode == MC_SWIRL || aMode == MC_FLICKER || aMode == MC_PACIFICA || 
         aMode == MC_SHADOWS || aMode == MC_PRIZMATA || aMode == MC_FIRE2 ||

@@ -61,6 +61,8 @@
   // Чтобы при отключении например "Анимациия","Погода","Слайды" не было смещения - нумерации эффектов вместо отсутствующих передается пустая строка
   // Тогда при получении списка WebUI пропустит пустые эффекты, но позиции останутся правильными и эффект "SD-карта" будет иметь ID=47, а не 44
   
+      ",Метель,Комета,Мячики,Спирали,Ливень,Вихри,Волны,Огонь 2018,Прыжки,Лавовая лампа,ДНК,Осциллятор,Огонь 2020,Притяжение,Дым,Nexus,Звёздное поле,Песок,Магма,Огонь 2021"
+
   #if (USE_ANIMATION == 1)
     ",Анимация,Погода,Слайды"
   #else  
@@ -358,6 +360,8 @@
     "Palette,Spectrum,Sinuses,Embroidery,Rain,Fireplace,Arrows,Patterns,Rubic,Stars,"
     "Curtain,Traffic,Dawn,Stream,Fireworks,Stripes"
     
+      ",Snowstorm,Comet,Balls,Spirals,Downpour,Whirls,Waves,Fire 2018,Jumps,Lava lamp,DNA,Oscillator,Fire 2020,Gravity,Smoke,Nexus,Starfield,Sand,Magma,Fire 2021"
+
   #if (USE_ANIMATION == 1)
     ",Animation,Weather,Slides"
   #else  
@@ -656,6 +660,8 @@
     "Paleta,Espectro,Senos,Vyshyvanka,Lluvia,Chimenea,Flechas,Patrones,Rubik,Estrellas,Cortina,Tráfico,"
     "Amanecer,Corriente,Fuegos art,Rayas"
   
+      ",Ventisca,Cometa,Pelotas,Espirales,Aguacero,Remolinos,Olas,Fuego 2018,Saltos,Lampara de lava,ADN,Oscilador,Fuego 2020,Atraccion,Humo,Nexus,Estrellas,Arena,Magma,Fuego 2021"
+
   #if (USE_ANIMATION == 1)
     ",Animación,Clima,Diapositivas"
   #else
@@ -964,6 +970,8 @@
   // Ja tas ir iespējots WebUI pusē, ID (precīzāk, efekta pozīcija sarakstā) tiek nodots kontrolierim. 
   // Lai, atslēdzot, piemēram, “Animācija”, “Laikapstākļi”, “Slaidi”, netiktu veikta nobīde - trūkstošo efektu numerācija tiek nodota kā tukša virkne
   // Tad, iegūstot sarakstu, WebUI izlaidīs tukšos efektus, bet pozīcijas paliks pareizas, un efektam “SD karte” būs ID=47, nevis 44.
+      ",Putenis,Kometa,Bumbinas,Spirales,Lietusgaze,Virpuli,Vilni,Uguns 2018,Leciehi,Lavas lampa,DNS,Oscilators,Uguns 2020,Pievilksanas,Dumi,Nexus,Zvaigznes,Smiltis,Magma,Uguns 2021"
+
   #if (USE_ANIMATION == 1)
   ",Animācija,Laikapstākļi,Slaidi"
   #else 
@@ -1263,6 +1271,8 @@
   // Tak, że przy wyłączaniu np. „Animacji”, „Pogody”, „Slajdów” nie następuje przesunięcie - do numeracji efektów przekazywany jest pusty ciąg zamiast brakujących 
   // Wtedy przy odbieraniu listy WebUI pominie puste efekty, ale pozycje pozostaną poprawne, a efekt „Karta SD” będzie miał ID=47, a nie 44 
   
+      ",Zamiec,Kometa,Pilki,Spirale,Ulewa,Wiry,Fale,Ogien 2018,Skoki,Lampa lawowa,DNA,Oscylator,Ogien 2020,Przyciaganie,Dym,Nexus,Gwiazdy,Piasek,Magma,Ogien 2021"
+
   #if (USE_ANIMATION == 1) 
     ",Animacja,Pogoda,Slajdy" 
   #else   

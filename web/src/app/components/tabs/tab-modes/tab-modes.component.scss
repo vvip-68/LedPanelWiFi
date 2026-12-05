@@ -54,6 +54,11 @@
       flex-direction: row;
       position: relative;
 
+      &.buttons {
+        margin-bottom: 0;
+      }
+
+
       .action-button {
         width: var(--buttons-width);
         display: flex;
@@ -140,6 +145,30 @@
           padding: 0;
         }
       }
+    }
+  }
+
+  // Дни недели: ряд обычных чекбоксов в строке режима
+  .days {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    align-self: flex-start;
+    margin: 3px 0 0 12px;
+  }
+
+  .day {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    input {
+      margin: 0;
+      width: 14px;
+      height: 14px;
     }
   }
 }

@@ -972,6 +972,7 @@ void putEffectParams(uint8_t effect, uint8_t spd, bool use_text_overlay, bool us
   effectScaleParam2[effect] = value2;
   effectContrast[effect] = contrast;
   effectSpeed[effect] = spd;
+  eepromSaveNow = true;               // настройки эффекта - сохранить сразу
 }
 
 bool getEffectTextOverlayUsage(uint8_t effect) {
@@ -1428,6 +1429,48 @@ void putAM1params(uint8_t hour, uint8_t minute, int8_t effect) {
   putAM1hour(hour);
   putAM1minute(minute);
   putAM1effect(effect);
+}
+
+
+// ---- Дни недели режимов расписания (свободная область EEPROM 1520..1525) ----
+static uint8_t getModeDaysRaw(uint16_t offset) { return EEPROMread(offset); }
+static void    putModeDaysRaw(uint16_t offset, uint8_t value) {
+  if (value != EEPROMread(offset)) EEPROMwrite(offset, value);
+}
+
+uint8_t getAM1days() { return getModeDaysRaw(1520); }
+void    putAM1days(uint8_t v) { putModeDaysRaw(1520, v); }
+uint8_t getAM2days() { return getModeDaysRaw(1521); }
+void    putAM2days(uint8_t v) { putModeDaysRaw(1521, v); }
+uint8_t getAM3days() { return getModeDaysRaw(1522); }
+void    putAM3days(uint8_t v) { putModeDaysRaw(1522, v); }
+uint8_t getAM4days() { return getModeDaysRaw(1523); }
+void    putAM4days(uint8_t v) { putModeDaysRaw(1523, v); }
+uint8_t getAM5days() { return getModeDaysRaw(1524); }
+void    putAM5days(uint8_t v) { putModeDaysRaw(1524, v); }
+uint8_t getAM6days() { return getModeDaysRaw(1525); }
+void    putAM6days(uint8_t v) { putModeDaysRaw(1525, v); }
+
+// Разрешён ли сегодня этот режим? mask: бит0=Пн..бит6=Вс, 0xFF - все дни
+bool modeDayAllowed(uint8_t mask) {
+  if (mask == 0xFF) return true;        // не задано - работает как раньше
+  if (!init_time)   return true;        // время неизвестно - не фильтруем
+  uint8_t wd = weekday();               // 1 = воскресенье ... 7 = суббота
+  uint8_t day = (uint8_t)((wd + 5) % 7); // 0 = Пн ... 6 = Вс
+  return (mask & (uint8_t)(1U << day)) != 0;
+}
+
+// Загрузить маски дней в переменные (вызывается после инициализации EEPROM)
+void loadModeDays() {
+  // 0x00 и 0xFF - "не задано": считаем, что включены все дни (прежнее поведение)
+  #define FIX_DAYS(v) ((((v) == 0x00) || ((v) == 0xFF)) ? 0x7F : (v))
+  AM1_days = FIX_DAYS(getAM1days());
+  AM2_days = FIX_DAYS(getAM2days());
+  AM3_days = FIX_DAYS(getAM3days());
+  AM4_days = FIX_DAYS(getAM4days());
+  AM5_days = FIX_DAYS(getAM5days());
+  AM6_days = FIX_DAYS(getAM6days());
+  #undef FIX_DAYS
 }
 
 uint8_t getAM1hour() { 
@@ -2025,6 +2068,7 @@ void saveEffectOrder() {
       putEffectOrder((uint8_t)eff_idx, i);
     }
   }
+  eepromSaveNow = true;               // порядок эффектов - сохранить сразу
 }
 
 void putSyncViewport(
@@ -3008,6 +3052,19 @@ bool saveEepromToFile(const String& pStorage) {
 // storage = "FS" - внутренняя файловая система
 // storage = "SD" - на SD-карту
 // возврат: true - успех; false - ошибка
+
+// Восстановление настроек из файла бэкапа, если EEPROM была сброшена
+// (вызывать после монтирования LittleFS и ДО loadSettings()).
+void restoreSettingsIfNeeded() {
+  if (isEEPROMInitialized) return;              // заголовок цел - восстанавливать нечего
+  if (!spiffs_ok) return;                       // файловая система недоступна
+  if (loadEepromFromFile(F("FS"))) {
+    eeprom_id = EEPROMread(0);
+    isEEPROMInitialized = (eeprom_id == EEPROM_OK);
+    if (isEEPROMInitialized) DEBUGLN(F("Settings restored from FS backup"));
+  }
+}
+
 bool loadEepromFromFile(const String& pStorage) {
 
   bool ok = true;

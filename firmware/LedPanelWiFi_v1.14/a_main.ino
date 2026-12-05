@@ -695,8 +695,16 @@ void process() {
   if (!(isAlarming || isPlayAlarmSound)) checkIdleState();
 
   // Если есть несохраненные в EEPROM данные - сохранить их
-  if (saveSettingsTimer.isReady()) {
+  if (eepromSaveNow || saveSettingsTimer.isReady()) {
+    eepromSaveNow = false;
     saveSettings();
+    // Автобэкап настроек в файл (не чаще раза в 30 минут) - для восстановления
+    // после сбоя заголовка EEPROM
+    static uint32_t last_settings_backup = 0;
+    if (last_settings_backup == 0 || (uint32_t)(millis() - last_settings_backup) > 1800000UL) {
+      last_settings_backup = millis();
+      saveEepromToFile(F("FS"));
+    }
   }
 }
 
@@ -987,6 +995,16 @@ void parsing() {
   // Это команда (признак начала '$')?
   if (incomeBuffer.length() == 0 || incomeBuffer.charAt(0) != '$') return;
 
+  // Запомнить последнюю команду в RTC (диагностика спонтанных перезагрузок)
+  {
+    char cmdbuf[16];
+    memset(cmdbuf, 0, sizeof(cmdbuf));
+    incomeBuffer.substring(0, 15).toCharArray(cmdbuf, sizeof(cmdbuf));
+    uint32_t rtc[4];
+    memcpy(rtc, cmdbuf, sizeof(rtc));
+    ESP.rtcUserMemoryWrite(16, rtc, sizeof(rtc));
+  }
+
   // "$6 7|FM|UP" - 'та команда используется в качестве ping, посылается каждые 2-3 секунда, ее выводить не нужно, чтобы не забивать вывод в лог
   if (incomeBuffer != "$6 7|FM|UP") {
 
@@ -1049,8 +1067,8 @@ void parsing() {
     }
   }
 
-  // Известные команды - в диапазоне 1..23
-  if (intData[0] < 1 || intData[0] > 23) {
+  // Известные команды - в диапазоне 1..24 (24 - дни недели режимов расписания)
+  if (intData[0] < 1 || intData[0] > 24) {
     notifyUnknownCommand(incomeBuffer);
     return;
   }
@@ -2088,6 +2106,11 @@ void parsing() {
     // ----------------------------------------------------
 
     case 17: 
+      // Защита: 0 секунд означал бы "менять эффект каждый цикл loop()" - мелькание
+      if (intData[1] < 5) intData[1] = 5;
+      if (intData[1] > 3600) intData[1] = 3600;
+      if (intData[2] < 0) intData[2] = 0;
+      if (intData[2] > 1440) intData[2] = 1440;
       set_autoplayTime((uint32_t)intData[1] * 1000UL);   // секунды -> миллисек 
       set_idleTime((uint32_t)intData[2] * 60 * 1000UL);  // минуты -> миллисек
       if (!manualMode) {
@@ -2544,6 +2567,19 @@ void parsing() {
     // - $23 19 VAL;  - ВКЛ/ВЫКЛ дополнительную линию питания; 0 - выключить; 1 - включить
     // - $23 20 VAL;  - битовая маска состояния режимов управления дополнительным каналом питания по времени
     // ----------------------------------------------------
+
+    // ----------------------------------------------------
+    // 24 - дни недели режимов расписания 1..6 (маска: бит0=Пн .. бит6=Вс, 0xFF - все дни)
+    //     $24 M1 M2 M3 M4 M5 M6;
+    // ----------------------------------------------------
+    case 24:
+      set_AM1_days((uint8_t)intData[1]);
+      set_AM2_days((uint8_t)intData[2]);
+      set_AM3_days((uint8_t)intData[3]);
+      set_AM4_days((uint8_t)intData[4]);
+      set_AM5_days((uint8_t)intData[5]);
+      set_AM6_days((uint8_t)intData[6]);
+      break;
 
     case 23: {
       bool needSendAck = true;
@@ -4152,6 +4188,40 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   }
 
   // freemem - количество свободной памяти
+  // Причина последней перезагрузки и счётчик загрузок (для диагностики)
+  if (key == "RR") {
+    uint32_t magic = 0, cnt = 0;
+    ESP.rtcUserMemoryRead(0, &magic, sizeof(magic));
+    ESP.rtcUserMemoryRead(4, &cnt, sizeof(cnt));
+    if (magic != 0x50414E4C) cnt = 0;         // 'PANL'
+    int32_t last_mode = g_lastModeBeforeBoot;
+    String str("RR:");
+    str += ESP.getResetReason();
+    str += "|";
+    str += String(cnt);
+    str += "|last=";
+    str += String(last_mode);
+    {
+      const rst_info *ri = ESP.getResetInfoPtr();
+      {
+        uint32_t rtc[4] = {0, 0, 0, 0};
+        ESP.rtcUserMemoryRead(16, rtc, sizeof(rtc));
+        char cmdbuf[16];
+        memcpy(cmdbuf, rtc, sizeof(cmdbuf));
+        cmdbuf[15] = 0;
+        str += "|cmd=";
+        str += cmdbuf;
+      }
+      if (ri != nullptr) {
+        char buf[64];
+        sprintf_P(buf, PSTR("|exc=%u|epc=%08X|addr=%08X"),
+                  (unsigned)ri->exccause, (unsigned)ri->epc1, (unsigned)ri->excvaddr);
+        str += buf;
+      }
+    }
+    return str;
+  }
+
   if (key == "FM") {
     int32_t freemem = ESP.getFreeHeap();
     if (shrt) {
@@ -4261,6 +4331,21 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   }
 
   // Время Режима №1
+  if (key == "AM1D" || key == "AM2D" || key == "AM3D" ||
+      key == "AM4D" || key == "AM5D" || key == "AM6D") {
+    uint8_t mask = 0xFF;
+    if      (key == "AM1D") mask = AM1_days;
+    else if (key == "AM2D") mask = AM2_days;
+    else if (key == "AM3D") mask = AM3_days;
+    else if (key == "AM4D") mask = AM4_days;
+    else if (key == "AM5D") mask = AM5_days;
+    else                    mask = AM6_days;
+    if (mask == 0xFF) mask = 0x7F;          // "не задано" = все дни
+    String days;
+    for (uint8_t i = 0; i < 7; i++) days += ((mask >> i) & 1U) ? '1' : '0';
+    return days;
+  }
+
   if (key == "AM1T") {
     String tmp(padNum(AM1_hour,2)); tmp += ' '; tmp += padNum(AM1_minute, 2);
     if (shrt) {

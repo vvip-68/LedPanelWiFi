@@ -352,6 +352,22 @@
 #include "timeProcessor.h"  // Класс менеджмента времени (NTP, работа с временем)
 
 void setup() {
+  loadModeDays();   // дни недели для режимов расписания
+
+  // Режим, активный до этой загрузки (для диагностики ребутов)
+  ESP.rtcUserMemoryRead(8, (uint32_t*)&g_lastModeBeforeBoot, sizeof(g_lastModeBeforeBoot));
+
+  // Счётчик загрузок в RTC-памяти (для диагностики спонтанных перезагрузок)
+  {
+    uint32_t magic = 0, boot_count = 0;
+    ESP.rtcUserMemoryRead(0, &magic, sizeof(magic));
+    ESP.rtcUserMemoryRead(4, &boot_count, sizeof(boot_count));
+    if (magic != 0x50414E4C) { magic = 0x50414E4C; boot_count = 0; }
+    boot_count++;
+    ESP.rtcUserMemoryWrite(0, &magic, sizeof(magic));
+    ESP.rtcUserMemoryWrite(4, &boot_count, sizeof(boot_count));
+  }
+
   #if defined(ESP8266)
     ESP.wdtEnable(WDTO_8S);
     WiFi.setSleepMode(WIFI_NONE_SLEEP);
@@ -498,6 +514,7 @@ void setup() {
   #else
   delay(1);
   #endif
+  restoreSettingsIfNeeded();   // если EEPROM сброшена - поднять настройки из файла бэкапа
   loadSettings();
 
   FastLED.setBrightness(deviceBrightness);
@@ -933,9 +950,34 @@ void setup() {
   connectToNetwork();
 
   // Обработчики событий web-сервера
+  // Статика веб-сервера отдаётся обработчиком handleStaticGz (web.ino):
+  // он умеет отдавать как обычные файлы, так и предварительно сжатые <file>.gz,
+  // что позволяет держать веб-приложение в 2МБ LittleFS.
+  // server.serveStatic(...) намеренно не используется.
+
+  // index.html всегда отдаём свежим (no-store), файлы с хешем в имени - кэшируем надолго
+  server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
+    bool acceptGz = request->hasHeader("Accept-Encoding") &&
+                    request->header("Accept-Encoding").indexOf("gzip") >= 0;
+    String gz(F("/web/index.html.gz")), plain(F("/web/index.html"));
+    AsyncWebServerResponse *response = NULL;
+    if (acceptGz && LittleFS.exists(gz)) {
+      response = request->beginResponse(LittleFS, gz, "text/html");
+      if (response != NULL) response->addHeader("Content-Encoding", "gzip");
+    } else if (LittleFS.exists(plain)) {
+      response = request->beginResponse(LittleFS, plain, "text/html");
+    }
+    if (response != NULL) {
+      response->addHeader("Cache-Control", "no-store, must-revalidate");
+      request->send(response);
+    } else {
+      handleNotFound(request);
+    }
+  });
+
+  // вся остальная статика - штатным обработчиком (сам подхватывает .gz)
   server.serveStatic("/", LittleFS, BASE_WEB)
-    .setDefaultFile("index.html")
-    .setCacheControl("public, max-age=3600, must-revalidate");  // 1 hr for caching, then revalidate based on etag/IMS headers
+    .setCacheControl("public, max-age=86400");   // 1 день: битый кэш сам излечивается
 
   server.onNotFound(handleNotFound);
 
