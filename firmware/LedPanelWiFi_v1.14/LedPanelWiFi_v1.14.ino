@@ -7,7 +7,7 @@
 // https://raw.githubusercontent.com/esp8266/esp8266.github.io/master/stable/package_esp8266com_index.json
 // https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
 
-#define FIRMWARE_VER F("WiFiPanel v.1.14.2025.1210")
+#define FIRMWARE_VER F("WiFiPanel v.1.14.2026.1107")
 
 // Смотри секцию "Известные проблемы"
 //#pragma GCC optimize ("O1")
@@ -53,7 +53,7 @@
 // Версия ядра ESP32   - 3.0.7
 //
 // Внимание: ESP8266 (Wemos d1 mini, NodeMCU) не работают с FastLED 3.9.x из за проблем где-то внутри FastLED.
-//           Проект соберется, загрузится и даже начнет работать (в режиме точки доступа), но подключитьмя к вашей локальной сети не сможет.
+//           Проект соберётся, загрузится и даже начнет работать (в режиме точки доступа), но подключитьмя к вашей локальной сети не сможет.
 //           На текущий момент решения проблемы не найдено.
 //
 // Скриншоты рекомендуемых настроек для разных типов плат (файлы settings-* png) - в корневой папке проекта
