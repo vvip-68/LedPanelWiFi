@@ -4,7 +4,7 @@
 // При этом если флаг EEPROM_OK в строке 7 этого файла был изменен и не совпадает со считанными яз ячейки #0 значением -
 // выполняется инициализация параметров значениями по умолчанию (функция loadSettings() в eeprom.ino, ветвь if (isInitialized) -> false )
 
-#define EEPROM_OK     0xE3                         // Флаг, показывающий, что EEPROM инициализирована корректными данными 
+#define EEPROM_OK     0xE4                         // Флаг, показывающий, что EEPROM инициализирована корректными данными 
 
 // ******************* ОПРЕДЕЛЕНИЯ ПАРАМЕТРОВ подключения к сети *********************
 
@@ -129,12 +129,39 @@
 #define MC_FIREWORKS            45
 #define MC_SHADOWS2             46
 
-#define MC_IMAGE                47
-#define MC_WEATHER              48
-#define MC_SLIDE                49
-#define MC_SDCARD               50
 
-#define MAX_EFFECT_SUPPORT      51         // Количество эффектов, максимально поддерживаемых прошивкой (служит для выделения памяти под массивы параметров) 
+// ------- Дополнительные эффекты из коллекции effects.ino (fx3) -------
+#define MC_FX_STORM            47
+#define MC_FX_COMET            48
+#define MC_FX_BBALLS           49
+#define MC_FX_SPIRO            50
+#define MC_FX_RAIN             51
+#define MC_FX_WHIRL            52
+#define MC_FX_WAVE             53
+#define MC_FX_FIRE2018         54
+#define MC_FX_BOUNCE           55
+#define MC_FX_LAVALAMP         56
+#define MC_FX_DNA              57
+#define MC_FX_OSCILLATOR       58
+#define MC_FX_FIRE2020         59
+#define MC_FX_ATTRACT          60
+#define MC_FX_SMOKE            61
+#define MC_FX_NEXUS            62
+#define MC_FX_STARFIELD        63
+#define MC_FX_SAND             64
+#define MC_FX_MAGMA            65
+#define MC_FX_FIRE2021         66
+
+#define MC_FX_FIRST             MC_FX_STORM
+#define MC_FX_LAST              MC_FX_FIRE2021
+#define MC_FX_COUNT             (MC_FX_LAST - MC_FX_FIRST + 1)
+
+#define MC_IMAGE               67
+#define MC_WEATHER             68
+#define MC_SLIDE               69
+#define MC_SDCARD              70
+
+#define MAX_EFFECT_SUPPORT      71         // Количество эффектов, максимально поддерживаемых прошивкой (служит для выделения памяти под массивы параметров) 
 
 uint8_t MAX_EFFECT = 0;                    // Количество эффектов, реально определенных в прошивке с учетом ключей компиляции
 
@@ -150,7 +177,7 @@ uint8_t MAX_EFFECT = 0;                    // Количество эффект�
 
 // Строка преобразования номера эффекта (индекса) в букву алфавита для сокращения объема передачи строки упорядочивания эффектов
 // Буквы кодируют 62 эффекта. Сейчас их 48/49 (MAX_EFFECT) - при необходимоости расширить, добавив другие символы
-#define IDX_LINE F("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+#define IDX_LINE F("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()[]{}")
 
 // Строка, определяющая порядок воспроизведения эффектов, если не используется Random-режим. По умолчанию порядок следования - от эффекта ID=0 до ID=MAX_EFFECT-1;
 // В EEPROM хранятся блоки описания параметров эффектов (с адреса EFFECT_EEPROM и далее 10 байт на эффект). 
@@ -171,6 +198,9 @@ uint8_t effect_order_idx = 0;
 enum  eModes   {NORMAL, COLOR, TEXT}        parseMode; // Текущий режим парсера
 
 // ********************* ОПРЕДЕЛЕНИЯ ПАРАМЕТРОВ ЧАСОВ **********************
+
+// 1 - показывать ведущий ноль в часах (09:05), 0 - без него (9:05)
+#define CLOCK_LEADING_ZERO 1
 
 #define D_CLOCK_SPEED 255                   // скорость перемещения эффекта часов по умолчанию (мс) - если 255 - часы стоят, не прокручиваются
 #define D_CLOCK_SPEED_MIN 2
@@ -592,6 +622,12 @@ uint8_t  maxAlarmVolume = 30;               // Максимальная гром
 // ******************** ВКЛЮЧЕНИЕ РЕЖИМОВ ПО ВРЕМЕНИ *********************
 
 bool     AM1_running = false;               // Режим 1 по времени - работает
+uint8_t  AM1_days = 0xFF;                   // Режим 1 - дни недели (бит0=Пн..бит6=Вс, 0xFF = все дни)
+uint8_t  AM2_days = 0xFF;                   // Режим 2 - дни недели
+uint8_t  AM3_days = 0xFF;                   // Режим 3 - дни недели
+uint8_t  AM4_days = 0xFF;                   // Режим 4 - дни недели
+uint8_t  AM5_days = 0xFF;                   // Режим 5 - дни недели
+uint8_t  AM6_days = 0xFF;                   // Режим 6 - дни недели
 uint8_t  AM1_hour = 0;                      // Режим 1 по времени - часы
 uint8_t  AM1_minute = 0;                    // Режим 1 по времени - минуты
 int8_t   AM1_effect_id = -3;                // Режим 1 по времени - ID эффекта или -3 - выключено (не используется); -2 - выключить матрицу (черный экран); -1 - ночные часы, 0 - случайный, 1 и далее - эффект EFFECT_LIST
@@ -650,6 +686,8 @@ bool     sd_card_ok = false;
 uint8_t  eeprom_id = 0;                     // Текущая версия EEPROM
 bool     isEEPROMInitialized = false;       // EEPROM мнициализирован и содержит корректные данные
 bool     eepromModified = false;            // флаг: EEPROM изменен, требует сохранения
+bool     eepromSaveNow = false;
+int32_t  g_lastModeBeforeBoot = -1;             // режим, активный до последней перезагрузки
 
 // ---------------------------------------------------------------
 
@@ -732,7 +770,7 @@ timerMinim idleTimer(idleTime);             // Таймер бездействи
 timerMinim dawnTimer(1000);                 // Таймер шага рассвета для будильника "рассвет" 
 timerMinim alarmSoundTimer(4294967295);     // Таймер выключения звука будильника
 timerMinim fadeSoundTimer(4294967295);      // Таймер плавного включения / выключения звука
-timerMinim saveSettingsTimer(15000);        // Таймер отложенного сохранения настроек
+timerMinim saveSettingsTimer(5000);        // Таймер отложенного сохранения настроек
 
 #if (USE_WEATHER == 1)
 timerMinim weatherTimer(1000 * 60 * SYNC_WEATHER_PERIOD); // Получаем текущую погоду каждые SYNC_WEATHER_PERIOD минут

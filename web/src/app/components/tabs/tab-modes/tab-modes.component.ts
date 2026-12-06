@@ -45,6 +45,14 @@ import {Base} from "../../base.class";
 })
 export class TabModesComponent extends Base implements OnInit, OnDestroy {
 
+  public dayNames: string[] = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  public mode1_day: boolean[] = [true, true, true, true, true, true, true];
+  public mode2_day: boolean[] = [true, true, true, true, true, true, true];
+  public mode3_day: boolean[] = [true, true, true, true, true, true, true];
+  public mode4_day: boolean[] = [true, true, true, true, true, true, true];
+  public mode5_day: boolean[] = [true, true, true, true, true, true, true];
+  public mode6_day: boolean[] = [true, true, true, true, true, true, true];
+
   public mode1_time: string = '00:00';
   public mode1_effect = -3;
   public mode2_time: string = '00:00';
@@ -93,7 +101,7 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$), distinctUntilChanged(), debounceTime(1000))
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
-          const request = 'WZ|C12|AM1T|AM1A|AM2T|AM2A|AM3T|AM3A|AM4T|AM4A|T1|AM5A|T2|AM6A|PZ2|FG';
+          const request = 'WZ|C12|AM1T|AM1A|AM1D|AM2T|AM2A|AM2D|AM3T|AM3A|AM3D|AM4T|AM4A|AM4D|T1|AM5A|AM5D|T2|AM6A|AM6D|PZ2|FG';
           this.managementService.getKeys(request);
         }
       });
@@ -107,6 +115,9 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
               this.mode1_time = this.managementService.state.mode1_time.replace(' ', ':');
               break;
             }
+            case 'AM1D':
+              this.mode1_day = this.parseDays(this.managementService.state.mode1_days);
+              break;
             case 'AM1A':
               this.mode1_effect = this.managementService.state.mode1_effect;
               break;
@@ -114,6 +125,9 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
               this.mode2_time = this.managementService.state.mode2_time.replace(' ', ':');
               break;
             }
+            case 'AM2D':
+              this.mode2_day = this.parseDays(this.managementService.state.mode2_days);
+              break;
             case 'AM2A':
               this.mode2_effect = this.managementService.state.mode2_effect;
               break;
@@ -121,6 +135,9 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
               this.mode3_time = this.managementService.state.mode3_time.replace(' ', ':');
               break;
             }
+            case 'AM3D':
+              this.mode3_day = this.parseDays(this.managementService.state.mode3_days);
+              break;
             case 'AM3A':
               this.mode3_effect = this.managementService.state.mode3_effect;
               break;
@@ -128,11 +145,20 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
               this.mode4_time = this.managementService.state.mode4_time.replace(' ', ':');
               break;
             }
+            case 'AM4D':
+              this.mode4_day = this.parseDays(this.managementService.state.mode4_days);
+              break;
             case 'AM4A':
               this.mode4_effect = this.managementService.state.mode4_effect;
               break;
+            case 'AM5D':
+              this.mode5_day = this.parseDays(this.managementService.state.mode5_days);
+              break;
             case 'AM5A':
               this.mode5_effect = this.managementService.state.mode5_effect;
+              break;
+            case 'AM6D':
+              this.mode6_day = this.parseDays(this.managementService.state.mode6_days);
               break;
             case 'AM6A':
               this.mode6_effect = this.managementService.state.mode6_effect;
@@ -199,6 +225,19 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
     return !this.socketService.isConnected;
   }
 
+  parseDays(value: string): boolean[] {
+    const out = [true, true, true, true, true, true, true];
+    if (!value) return out;
+    for (let i = 0; i < 7 && i < value.length; i++) out[i] = value[i] === '1';
+    return out;
+  }
+
+  daysMask(days: boolean[]): number {
+    let mask = 0;
+    for (let i = 0; i < 7; i++) if (days[i]) mask |= (1 << i);
+    return mask;
+  }
+
   applyTimeModes($event: MouseEvent) {
 
     // ----------------------------------------------------
@@ -236,6 +275,15 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
     const NN5 = this.mode5_effect;
     const NN6 = this.mode6_effect;
     this.socketService.sendText(`$22 ${HH1} ${MM1} ${NN1} ${HH2} ${MM2} ${NN2} ${HH3} ${MM3} ${NN3} ${HH4} ${MM4} ${NN4} ${NN5} ${NN6};`);
+
+    // 24 - дни недели режимов 1..6 (бит0=Пн .. бит6=Вс; 127 - все дни)
+    const D1 = this.daysMask(this.mode1_day);
+    const D2 = this.daysMask(this.mode2_day);
+    const D3 = this.daysMask(this.mode3_day);
+    const D4 = this.daysMask(this.mode4_day);
+    const D5 = this.daysMask(this.mode5_day);
+    const D6 = this.daysMask(this.mode6_day);
+    this.socketService.sendText(`$24 ${D1} ${D2} ${D3} ${D4} ${D5} ${D6};`);
 
     if (this.supportAuxLine) {
       let value = 0;

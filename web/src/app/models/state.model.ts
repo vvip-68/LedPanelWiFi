@@ -65,15 +65,21 @@ export interface IStateModel {
   sd_allow: boolean;               // SX - Наличие и доступность SD карты в системе: Х = 0 - нат SD карты; 1 - SD карта доступна
   backup_place: number;            // EE - Наличие сохраненных настроек EEPROM на SD-карте или в файловой системе МК: 0 - нет 1 - есть в FS; 2 - есть на SD; 3 - есть в FS и на SD
   backup_file: string;             // BF - Имя файла сохраненных настроек EEPROM
+  mode1_days: string;               // AM1D - дни недели режима 1 (7 символов '0'/'1', Пн..Вс)
   mode1_time: string;              // AM1T	- 'HH MM'	час 00..23 и минуты 00..59 включения режима 1, разделенные пробелом
   mode1_effect: number;            // AM1A	- NN	номер эффекта режима 1: -3 - не используется; -2 - выключить матрицу; -1 - ночные часы; 0 - включить случайный с автосменой; 1 - номер режима из списка EFFECT_LIST
+  mode2_days: string;               // AM2D - дни недели режима 2
   mode2_time: string;              // AM2T	- 'HH MM'	час 00..23 и минуты 00..59 включения режима 2, разделенные пробелом
   mode2_effect: number;            // AM2A	- NN	номер эффекта режима 2: -3 - не используется; -2 - выключить матрицу; -1 - ночные часы; 0 - включить случайный с автосменой; 1 - номер режима из списка EFFECT_LIST
+  mode3_days: string;               // AM3D - дни недели режима 3
   mode3_time: string;              // AM3T	- 'HH MM'	час 00..23 и минуты 00..59 включения режима 3, разделенные пробелом
   mode3_effect: number;            // AM3A	- NN	номер эффекта режима 3: -3 - не используется; -2 - выключить матрицу; -1 - ночные часы; 0 - включить случайный с автосменой; 1 - номер режима из списка EFFECT_LIST
+  mode4_days: string;               // AM4D - дни недели режима 4
   mode4_time: string;              // AM4T	- 'HH MM'	час 00..23 и минуты 00..59 включения режима 4, разделенные пробелом
   mode4_effect: number;            // AM4A	- NN	номер эффекта режима 4: -3 - не используется; -2 - выключить матрицу; -1 - ночные часы; 0 - включить случайный с автосменой; 1 - номер режима из списка EFFECT_LIST
+  mode5_days: string;                // AM5D - дни недели режима 5 (Рассвет)
   mode5_effect: number;            // AM5A	- NN	номер эффекта режима Рассвет: -3 - не используется; -2 - выключить матрицу; -1 - ночные часы; 0 - включить случайный с автосменой; 1 - номер режима из списка EFFECT_LIST
+  mode6_days: string;                // AM6D - дни недели режима 6 (Закат)
   mode6_effect: number;            // AM6A	- NN	номер эффекта режима Закат: -3 - не используется; -2 - выключить матрицу; -1 - ночные часы; 0 - включить случайный с автосменой; 1 - номер режима из списка EFFECT_LIST
   time_sunrise: string;            // T1	- 'HH:MM' время рассвета - час 00..23 и минуты 00..59 включения режима Закат, разделенные пробелом
   time_sunset: string;             // T2	- 'HH:MM' время заката 	час 00..23 и минуты 00..59 включения режима Рассвет, разделенные пробелом
@@ -257,15 +263,21 @@ export class StateModel implements IStateModel {
   public sd_allow = false;
   public backup_place = 0;
   public backup_file = '';
+  public mode1_days = '1111111';
   public mode1_time = "";
   public mode1_effect = -3;
+  public mode2_days = '1111111';
   public mode2_time = "";
   public mode2_effect = -3;
+  public mode3_days = '1111111';
   public mode3_time = "";
   public mode3_effect = -3;
+  public mode4_days = '1111111';
   public mode4_time = "";
   public mode4_effect = -3;
+  public mode5_days = '1111111';
   public mode5_effect = -3;
+  public mode6_days = '1111111';
   public mode6_effect = -3;
   public time_sunrise = "";
   public time_sunset = "";
@@ -464,15 +476,21 @@ export class StateModel implements IStateModel {
       case 'SX':   return this.sd_allow;
       case 'EE':   return this.backup_place;
       case 'BF':   return this.backup_file;
+      case 'AM1D': return this.mode1_days;
       case 'AM1T': return this.mode1_time;
       case 'AM1A': return this.mode1_effect;
+      case 'AM2D': return this.mode2_days;
       case 'AM2T': return this.mode2_time;
       case 'AM2A': return this.mode2_effect;
+      case 'AM3D': return this.mode3_days;
       case 'AM3T': return this.mode3_time;
       case 'AM3A': return this.mode3_effect;
+      case 'AM4D': return this.mode4_days;
       case 'AM4T': return this.mode4_time;
       case 'AM4A': return this.mode4_effect;
+      case 'AM5D': return this.mode5_days;
       case 'AM5A': return this.mode5_effect;
+      case 'AM6D': return this.mode6_days;
       case 'AM6A': return this.mode6_effect;
       case 'T1':   return this.time_sunrise;
       case 'T2':   return this.time_sunset;
@@ -643,15 +661,21 @@ export class StateModel implements IStateModel {
       case 'SX':   this.sd_allow = Number(value) === 1;                           break;
       case 'EE':   this.backup_place = Number(value);                             break;
       case 'BF':   this.backup_file = '' + value;                                 break;
+      case 'AM1D': this.mode1_days = '' + value;                              break;
       case 'AM1T': this.mode1_time = '' + value;                                  break;
       case 'AM1A': this.mode1_effect = Number(value);                             break;
+      case 'AM2D': this.mode2_days = '' + value;                              break;
       case 'AM2T': this.mode2_time = '' + value;                                  break;
       case 'AM2A': this.mode2_effect = Number(value);                             break;
+      case 'AM3D': this.mode3_days = '' + value;                              break;
       case 'AM3T': this.mode3_time = '' + value;                                  break;
       case 'AM3A': this.mode3_effect = Number(value);                             break;
+      case 'AM4D': this.mode4_days = '' + value;                              break;
       case 'AM4T': this.mode4_time = '' + value;                                  break;
       case 'AM4A': this.mode4_effect = Number(value);                             break;
+      case 'AM5D': this.mode5_days = '' + value;                              break;
       case 'AM5A': this.mode5_effect = Number(value);                             break;
+      case 'AM6D': this.mode6_days = '' + value;                              break;
       case 'AM6A': this.mode6_effect = Number(value);                             break;
       case 'T1':   this.time_sunrise = '' + value;                                break;
       case 'T2':   this.time_sunset = '' + value;                                 break;

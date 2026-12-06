@@ -365,13 +365,13 @@ export class TabTextsComponent extends Base implements OnInit, OnDestroy {
   textAction(i: number) {
     // $13 2 N;    - запросить текст бегущей строки с индексом N 0..35 как есть, без обработки макросов - ответ - параметр "TY"
     this.text_index = i;
-    if (this.buttons[i].text.length == 0) {
-      this.text_edit = '';
-      this.socketService.sendText(`$13 2 ${i};`);
-      this.managementService.getKeys("TS");
-    } else {
-      this.text_edit = this.buttons[i].text;
-    }
+    // Всегда показываем локальную копию (чтобы поле не было пустым, пока идёт ответ)...
+    this.text_edit = this.buttons[i].text;
+    // ...и ВСЕГДА запрашиваем актуальный текст из устройства.
+    // Раньше запрос уходил только при пустой локальной копии, из-за чего в редакторе
+    // оставались встроенные умолчания вместо строк из EEPROM.
+    this.socketService.sendText(`$13 2 ${i};`);
+    this.managementService.getKeys("TS");
   }
 
   getTextButtonTooltip(i: number): string {

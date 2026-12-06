@@ -21,7 +21,7 @@ export class ManagementService extends Base implements OnDestroy {
   // Строка перевода ID эффекта в символьное представления 0..9,A..Z,a..z - должна соответствовать строке в прошивке устройства
   // Здесь 62 символа. Эффектов сейчас 49. При увеличении количества эффектов строку нужно будет добавить другими символами,
   // синхронизировав с такой же кодировочной строкой в прошивке
-  public effects_code = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  public effects_code = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*()[]{}';  // должно совпадать с IDX_LINE в прошивке
 
   public effects: Array<IEffectModel> = [];        // Полный список эффектов, полученный из устройства
 
@@ -691,27 +691,12 @@ export class ManagementService extends Base implements OnDestroy {
   }
 
   public loadTextLines() {
-
+    // Предустановленные тексты (a/txt/*) больше не загружаем:
+    // строки берутся только с устройства по запросу $13 2 N (ответ TY).
     this.text_lines = [];
     for (let i = 0; i < 36; i++) {
       this.text_lines.push('');
     }
-
-    const indecies = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    for (let i = 0; i < 36; i++) {
-      const filePath = `a/txt/${indecies[i]}?nocache=${Date.now()}`;
-      const headers = new HttpHeaders().set('Cache-Control', 'no-cache, no-store, must-revalidate, post-check=0, pre-check=0').set('Pragma', 'no-cache').set('Expires', '0');
-      this.httpClient.get(filePath, {headers, responseType: 'text'})
-        .subscribe({
-          next: (text) => {
-            this.text_lines[i] = isNullOrUndefinedOrEmpty(text) ? '' : text.replace(/\u0000/g, ' ').trim();
-          },
-          error: (error) => {
-            // this.wsService.sendText(`$13 2 ${i};`);
-          }
-        });
-    }
-
   }
 
 }

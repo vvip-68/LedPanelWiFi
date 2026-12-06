@@ -19,6 +19,70 @@ void handleNotActive(AsyncWebServerRequest *request) {
   request->send_P(200, F("text/html"), PGindex_page);
 }
 
+
+// Тип содержимого по расширению (для отдачи через AsyncWebServer)
+static const char *webContentType(const String &path) {
+  if (path.endsWith(".html"))              return "text/html";
+  if (path.endsWith(".js"))                return "application/javascript";
+  if (path.endsWith(".mjs"))               return "application/javascript";
+  if (path.endsWith(".css"))               return "text/css";
+  if (path.endsWith(".json"))              return "application/json";
+  if (path.endsWith(".svg"))               return "image/svg+xml";
+  if (path.endsWith(".png"))               return "image/png";
+  if (path.endsWith(".jpg") || path.endsWith(".jpeg")) return "image/jpeg";
+  if (path.endsWith(".gif"))               return "image/gif";
+  if (path.endsWith(".webp"))              return "image/webp";
+  if (path.endsWith(".ico"))               return "image/x-icon";
+  if (path.endsWith(".woff2"))             return "font/woff2";
+  if (path.endsWith(".woff"))              return "font/woff";
+  if (path.endsWith(".ttf"))               return "font/ttf";
+  if (path.endsWith(".txt"))               return "text/plain";
+  return "text/plain";
+}
+
+// Отдача статики с поддержкой предварительно сжатых .gz файлов.
+// Нужно, чтобы веб-приложение (Angular) помещалось в 2МБ файловой системы.
+static void handleStaticGz(AsyncWebServerRequest *request) {
+  if (request->method() != HTTP_GET && request->method() != HTTP_HEAD) {
+    handleNotFound(request);
+    return;
+  }
+  String url(request->url());
+  if (url.endsWith("/")) url += "index.html";
+
+  String base(FPSTR(BASE_WEB));                 // "/web"
+  String plain = base + url;
+  String gz    = plain + ".gz";
+
+  bool acceptGz = false;
+  if (request->hasHeader("Accept-Encoding")) {
+    acceptGz = request->header("Accept-Encoding").indexOf("gzip") >= 0;
+  }
+
+  if (acceptGz && LittleFS.exists(gz)) {
+    AsyncWebServerResponse *response = request->beginResponse(LittleFS, gz, webContentType(url));
+    if (response != nullptr) {                 // файл мог не открыться при нехватке памяти/дескрипторов
+      response->addHeader("Content-Encoding", "gzip");
+      // index.html не кэшируем: имена chunk-*.js меняются от сборки к сборке,
+      // и старый закэшированный index ссылается на несуществующие файлы
+      if (url.endsWith(".html")) response->addHeader("Cache-Control", "no-store, must-revalidate");
+      else                      if (url.endsWith(".html")) response->addHeader("Cache-Control", "no-store, must-revalidate");
+      else                      response->addHeader("Cache-Control", "public, max-age=3600, must-revalidate");
+      request->send(response);
+      return;
+    }
+  }
+  if (LittleFS.exists(plain)) {
+    AsyncWebServerResponse *response = request->beginResponse(LittleFS, plain, webContentType(url));
+    if (response != nullptr) {
+      response->addHeader("Cache-Control", "public, max-age=3600, must-revalidate");
+      request->send(response);
+      return;
+    }
+  }
+  handleNotFound(request);
+}
+
 void handleNotFound(AsyncWebServerRequest *request) {
   if (!(spiffs_ok && web_ok)) {
     handleNotActive(request);

@@ -26,6 +26,14 @@
           }
         </mat-select>
       </mat-form-field>
+      <div class="days">
+        @for (day of dayNames; track day; let d = $index) {
+          <label class="day">
+            <input type="checkbox" [(ngModel)]="mode1_day[d]" [ngModelOptions]="{standalone: true}" [disabled]="isDisabled()">
+            <span>{{ day }}</span>
+          </label>
+        }
+      </div>
 
       @if (supportAuxLine) {
         <div class="aux-ctrls">
@@ -51,6 +59,14 @@
           }
         </mat-select>
       </mat-form-field>
+      <div class="days">
+        @for (day of dayNames; track day; let d = $index) {
+          <label class="day">
+            <input type="checkbox" [(ngModel)]="mode2_day[d]" [ngModelOptions]="{standalone: true}" [disabled]="isDisabled()">
+            <span>{{ day }}</span>
+          </label>
+        }
+      </div>
 
       @if (supportAuxLine) {
         <div class="aux-ctrls">
@@ -76,6 +92,14 @@
           }
         </mat-select>
       </mat-form-field>
+      <div class="days">
+        @for (day of dayNames; track day; let d = $index) {
+          <label class="day">
+            <input type="checkbox" [(ngModel)]="mode3_day[d]" [ngModelOptions]="{standalone: true}" [disabled]="isDisabled()">
+            <span>{{ day }}</span>
+          </label>
+        }
+      </div>
 
       @if (supportAuxLine) {
         <div class="aux-ctrls">
@@ -101,6 +125,14 @@
           }
         </mat-select>
       </mat-form-field>
+      <div class="days">
+        @for (day of dayNames; track day; let d = $index) {
+          <label class="day">
+            <input type="checkbox" [(ngModel)]="mode4_day[d]" [ngModelOptions]="{standalone: true}" [disabled]="isDisabled()">
+            <span>{{ day }}</span>
+          </label>
+        }
+      </div>
 
       @if (supportAuxLine) {
         <div class="aux-ctrls">
@@ -126,6 +158,14 @@
             }
           </mat-select>
         </mat-form-field>
+      <div class="days">
+        @for (day of dayNames; track day; let d = $index) {
+          <label class="day">
+            <input type="checkbox" [(ngModel)]="mode5_day[d]" [ngModelOptions]="{standalone: true}" [disabled]="isDisabled()">
+            <span>{{ day }}</span>
+          </label>
+        }
+      </div>
 
         @if (supportAuxLine) {
           <div class="aux-ctrls">
@@ -152,6 +192,14 @@
             }
           </mat-select>
         </mat-form-field>
+      <div class="days">
+        @for (day of dayNames; track day; let d = $index) {
+          <label class="day">
+            <input type="checkbox" [(ngModel)]="mode6_day[d]" [ngModelOptions]="{standalone: true}" [disabled]="isDisabled()">
+            <span>{{ day }}</span>
+          </label>
+        }
+      </div>
 
         @if (supportAuxLine) {
           <div class="aux-ctrls">
