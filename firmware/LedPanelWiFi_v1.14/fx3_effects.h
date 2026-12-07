@@ -459,7 +459,7 @@ bool predatorPresent = true;
 // стандартные функции библиотеки LEDraw от @Palpalych (для адаптаций его эффектов)
 void blurScreen(fract8 blur_amount, CRGB *LEDarray = leds)
 {
-  blur2d(LEDarray, pWIDTH, pHEIGHT, blur_amount);
+  blur2d_compat(LEDarray, pWIDTH, pHEIGHT, blur_amount);
 }
 
 // ================= fx3: dimAll =================

@@ -995,16 +995,6 @@ void parsing() {
   // Это команда (признак начала '$')?
   if (incomeBuffer.length() == 0 || incomeBuffer.charAt(0) != '$') return;
 
-  // Запомнить последнюю команду в RTC (диагностика спонтанных перезагрузок)
-  {
-    char cmdbuf[16];
-    memset(cmdbuf, 0, sizeof(cmdbuf));
-    incomeBuffer.substring(0, 15).toCharArray(cmdbuf, sizeof(cmdbuf));
-    uint32_t rtc[4];
-    memcpy(rtc, cmdbuf, sizeof(rtc));
-    ESP.rtcUserMemoryWrite(16, rtc, sizeof(rtc));
-  }
-
   // "$6 7|FM|UP" - 'та команда используется в качестве ping, посылается каждые 2-3 секунда, ее выводить не нужно, чтобы не забивать вывод в лог
   if (incomeBuffer != "$6 7|FM|UP") {
 
@@ -4188,40 +4178,6 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   }
 
   // freemem - количество свободной памяти
-  // Причина последней перезагрузки и счётчик загрузок (для диагностики)
-  if (key == "RR") {
-    uint32_t magic = 0, cnt = 0;
-    ESP.rtcUserMemoryRead(0, &magic, sizeof(magic));
-    ESP.rtcUserMemoryRead(4, &cnt, sizeof(cnt));
-    if (magic != 0x50414E4C) cnt = 0;         // 'PANL'
-    int32_t last_mode = g_lastModeBeforeBoot;
-    String str("RR:");
-    str += ESP.getResetReason();
-    str += "|";
-    str += String(cnt);
-    str += "|last=";
-    str += String(last_mode);
-    {
-      const rst_info *ri = ESP.getResetInfoPtr();
-      {
-        uint32_t rtc[4] = {0, 0, 0, 0};
-        ESP.rtcUserMemoryRead(16, rtc, sizeof(rtc));
-        char cmdbuf[16];
-        memcpy(cmdbuf, rtc, sizeof(cmdbuf));
-        cmdbuf[15] = 0;
-        str += "|cmd=";
-        str += cmdbuf;
-      }
-      if (ri != nullptr) {
-        char buf[64];
-        sprintf_P(buf, PSTR("|exc=%u|epc=%08X|addr=%08X"),
-                  (unsigned)ri->exccause, (unsigned)ri->epc1, (unsigned)ri->excvaddr);
-        str += buf;
-      }
-    }
-    return str;
-  }
-
   if (key == "FM") {
     int32_t freemem = ESP.getFreeHeap();
     if (shrt) {

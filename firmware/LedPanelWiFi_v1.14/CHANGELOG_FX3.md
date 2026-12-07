@@ -83,3 +83,45 @@
   репозитории не нужно.
 - Для сборки нужны FastLED 3.6.0 (в `libraries/`) — 3.9+ несовместим с используемыми
   `blur2d`/`xyMap`/`TProgmemRGBGradientPalettePtr`.
+
+## Совместимость с ESP32 (S2/S3/C3) и другими платами
+
+Что мешало сборке на ESP32:
+
+- диагностика перезагрузок использовала API, которых у ESP32 нет:
+  `ESP.rtcUserMemoryRead/Write`, `ESP.getResetInfoPtr()`, `ESP.getResetReason()`;
+- FastLED 3.6 (комплект для ESP8266) на ESP32-core 3.x даёт ошибки
+  `RMTMEM` / `gpio_matrix_out` — нужен FastLED 3.9.4;
+- в FastLED 3.9 `blur2d()` требует `XYMap`, в 3.6 — нет.
+
+Что сделано:
+
+- убрана RTC-диагностика: ключ `RR`, счётчик загрузок, маркер режима и логгер
+  последней команды. Ключи `$6 7|FM` (свободная память) и `$6 7|UP` (аптайм) остались;
+- `blur2d()` вызывается через обёртку `blur2d_compat()` — выбор по `FASTLED_VERSION`
+  (3.9+ — с `XYMap`, 3.6 — без него).
+
+Проверенная сборка ESP32-C3:
+
+```
+FQBN:        esp32:esp32:esp32c3:PartitionScheme=huge_app
+core:        esp32 3.0.7
+библиотеки:  libraries/для esp32 core 3.0.7 FastLed 3.9.4
+             (FastLED 3.9.4 + ESPAsyncWebServer 1.2.4)
+             ArduinoJson 6.21.5, AsyncTCP 1.1.4, GyverButton 3.8,
+             TM1637 1.2.0, DFPlayer 1.1.1, ESP Async E1.31 1.0.3
+результат:   flash 1 690 098 Б (53% от 3 145 728)
+             RAM 57 604 Б (17%), свободно 270 076 Б
+```
+
+Важные нюансы:
+
+- нужен `PartitionScheme=huge_app`: приложение 1.69 МБ не влезает в дефолтный
+  слот 1.2 МБ;
+- комплект ESPAsyncWebServer 1.2.4 рассчитан на core 3.0.7. На core 3.3.x он
+  не линкуется (`undefined reference to pxCurrentTCB`) — либо core 3.0.7,
+  либо более новый ESPAsyncWebServer;
+- для сборки нужны пользовательские `a_def_devc.h` / `a_def_pass.h`
+  (их получают из public.zip) либо `A_DEF_DEVC 0` / `A_DEF_PASS 0`;
+- ESP8266 (core 3.1.2, FastLED 3.6.0) собирается без изменений:
+  RAM 48 620 Б (60%).
