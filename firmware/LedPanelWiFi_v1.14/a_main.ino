@@ -5055,6 +5055,33 @@ String getParamNameForMode(uint8_t mode) {
    case MC_CLOCK:
      str = F("Цвет часов");
      break;
+   // --- эффекты из коллекции effects.ino (fx3) ---
+   // У этих эффектов параметр #1 управляет цветом (палитра/оттенок)
+   case MC_FX_COMET:
+   case MC_FX_SPIRO:
+   case MC_FX_WHIRL:
+   case MC_FX_WAVE:
+   case MC_FX_BOUNCE:
+   case MC_FX_OSCILLATOR:
+   case MC_FX_ATTRACT:
+   case MC_FX_SMOKE:
+   case MC_FX_SAND:
+   case MC_FX_MAGMA:
+   case MC_FX_FIRE2021:
+     str = F("Цвет");
+     break;
+   // У остальных - масштаб (плотность/размер частиц)
+   case MC_FX_STORM:
+   case MC_FX_BBALLS:
+   case MC_FX_RAIN:
+   case MC_FX_FIRE2018:
+   case MC_FX_LAVALAMP:
+   case MC_FX_DNA:
+   case MC_FX_FIRE2020:
+   case MC_FX_NEXUS:
+   case MC_FX_STARFIELD:
+     str = F("Масштаб");
+     break;
    default:
      str = F("Вариант");
      break;
