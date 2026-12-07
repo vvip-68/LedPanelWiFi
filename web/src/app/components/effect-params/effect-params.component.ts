@@ -158,17 +158,24 @@ export class EffectParamsComponent extends Base implements OnInit {
       default: this.speedTitle = L.$('Скорость'); break;                                // Все остальные эффекты
     }
 
+    this.applyParamLabels();
+  }
+
+  // Подписи параметров: из таблицы (для известных эффектов) или из прошивки.
+  // Вызывается и в конструкторе, и когда приходят данных `$8 7 N` - иначе при
+  // первом открытии окна подписи пустые (paramName1/2 приходят позже).
+  private applyParamLabels(): void {
     const description = this.effectParams.find(el => el.id === this.model.id);
     if (!isNullOrUndefined(description)) {
-      this.labelParam1   = L.$(description!.label1);
-      this.labelParam2   = L.$(description!.label2);
-      this.tooltipParam1 = L.$(description!.tooltip1);
-      this.tooltipParam2 = L.$(description!.tooltip2);
+      this.labelParam1   = this.L.$(description!.label1);
+      this.labelParam2   = this.L.$(description!.label2);
+      this.tooltipParam1 = this.L.$(description!.tooltip1);
+      this.tooltipParam2 = this.L.$(description!.tooltip2);
     } else {
       this.labelParam1   = this.model.paramName1;
       this.labelParam2   = this.model.paramName2;
-      this.tooltipParam1 = L.$('Вариант отображения эффекта.');
-      this.tooltipParam2 = L.$('Вариант отображения эффекта.');
+      this.tooltipParam1 = this.L.$('Вариант отображения эффекта.');
+      this.tooltipParam2 = this.L.$('Вариант отображения эффекта.');
     }
   }
 
@@ -209,6 +216,7 @@ export class EffectParamsComponent extends Base implements OnInit {
           this.model.param2      = this.param2Visible ? Number(data['param2']) : -1;
           this.model.paramName1  = data['paramName1'] as string;
           this.model.paramName2  = data['paramName2'] as string;
+          this.applyParamLabels();
           this.model.order       = Number(data['order']);
 
           if (isNaN(this.model.order)) this.model.order = -1;
