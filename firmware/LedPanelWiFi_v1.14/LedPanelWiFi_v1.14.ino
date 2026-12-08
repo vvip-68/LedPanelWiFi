@@ -354,19 +354,6 @@
 void setup() {
   loadModeDays();   // дни недели для режимов расписания
 
-  // Режим, активный до этой загрузки (для диагностики ребутов)
-  ESP.rtcUserMemoryRead(8, (uint32_t*)&g_lastModeBeforeBoot, sizeof(g_lastModeBeforeBoot));
-
-  // Счётчик загрузок в RTC-памяти (для диагностики спонтанных перезагрузок)
-  {
-    uint32_t magic = 0, boot_count = 0;
-    ESP.rtcUserMemoryRead(0, &magic, sizeof(magic));
-    ESP.rtcUserMemoryRead(4, &boot_count, sizeof(boot_count));
-    if (magic != 0x50414E4C) { magic = 0x50414E4C; boot_count = 0; }
-    boot_count++;
-    ESP.rtcUserMemoryWrite(0, &magic, sizeof(magic));
-    ESP.rtcUserMemoryWrite(4, &boot_count, sizeof(boot_count));
-  }
 
   #if defined(ESP8266)
     ESP.wdtEnable(WDTO_8S);

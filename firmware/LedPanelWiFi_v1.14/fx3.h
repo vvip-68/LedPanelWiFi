@@ -41,6 +41,18 @@
   #define FX3_MAXH  (HEIGHT * META_MATRIX_HEIGHT)
 #endif
 
+
+// --- Совместимость blur2d: FastLED 3.9+ (ESP32) требует XYMap ---
+#if defined(FASTLED_VERSION) && (FASTLED_VERSION >= 3009000)
+inline void blur2d_compat(CRGB *leds, uint8_t w, uint8_t h, fract8 amount) {
+  blur2d(leds, w, h, amount, XYMap::constructRectangularGrid(w, h));
+}
+#else
+inline void blur2d_compat(CRGB *leds, uint8_t w, uint8_t h, fract8 amount) {
+  blur2d(leds, w, h, amount);
+}
+#endif
+
 namespace fx3 {
 
 // ---------------------------------------------------------------------------

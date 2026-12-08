@@ -245,12 +245,6 @@ void set_ShowTempTextProps(int8_t value) {
 void set_thisMode(int8_t value) {
   if (thisMode == value) return;
 
-  // Отметка в RTC: какой режим включали последним (для диагностики ребутов)
-  {
-    int32_t marker = value;
-    ESP.rtcUserMemoryWrite(8, (uint32_t*)&marker, sizeof(marker));
-  }
-
   
   bool valid = (value == -1) || (value >= 0 && value < MAX_EFFECT) || (value >= SPECIAL_EFFECTS_START);
   if (!valid) return;

@@ -844,15 +844,40 @@ void releaseEffectResources(uint8_t aMode) {
 // ********************* ОСНОВНОЙ ЦИКЛ РЕЖИМОВ *******************
 
 
-// Можно ли отображать эффект: он есть в списке (имя не пустое) и реализован
+// Битовая маска: 1 - эффект есть в списке EFFECT_LIST (имя не пустое)
+// Считается один раз из PROGMEM, без выделения памяти в горячем пути.
+static uint8_t renderable_bits[(MAX_EFFECT_SUPPORT + 7) / 8];
+static bool renderable_bits_ready = false;
+
+static void buildRenderableBits() {
+  memset(renderable_bits, 0, sizeof(renderable_bits));
+  uint16_t idx = 0;
+  bool has = false;
+  for (uint16_t i = 0; ; i++) {
+    char c = (char)pgm_read_byte(&EFFECT_LIST[i]);
+    if (c == ',' || c == '\0') {
+      if (has && idx < (uint16_t)MAX_EFFECT_SUPPORT) {
+        renderable_bits[idx >> 3] |= (uint8_t)(1U << (idx & 7));
+      }
+      idx++;
+      has = false;
+      if (c == '\0' || idx >= (uint16_t)MAX_EFFECT) break;
+    } else if (c != ' ') {
+      has = true;
+    }
+  }
+  renderable_bits_ready = true;
+}
+
+// Можно ли отображать эффект: он есть в списке и реализован в прошивке
 static bool isModeRenderable(int8_t m) {
+  if (!renderable_bits_ready) buildRenderableBits();
   if (m < 0 || m >= MAX_EFFECT) return false;
+  if ((uint8_t)m >= (uint8_t)MAX_EFFECT_SUPPORT) return false;
   #if (USE_SD == 0)
   if (m == MC_SDCARD) return false;      // при отсутствии SD-карты этот режим пустой
   #endif
-  if ((uint8_t)m >= (uint8_t)MAX_EFFECT_SUPPORT) return false;
-  String name = GetToken(String(EFFECT_LIST), (uint32_t)m + 1, ',');
-  return name.length() > 0;
+  return (renderable_bits[m >> 3] >> (m & 7)) & 1;
 }
 
 // Пропустить нерисуемые позиции, двигаясь по строке порядка эффектов
