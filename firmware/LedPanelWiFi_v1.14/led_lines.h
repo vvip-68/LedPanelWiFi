@@ -21,14 +21,34 @@
   #endif
 #endif
 
+// Проверка валидности пина с обращением к FastPin<PIN>::validpin()
+// только для пинов, прошедших фильтр платы.
+template <uint8_t PIN, bool ALLOW_FASTPIN>
+struct FastPinCheck {
+  static constexpr bool value = false;
+};
+
+template <uint8_t PIN>
+struct FastPinCheck<PIN, true> {
+  // Вызывается только для разрешённых пинов, чтобы не ловить private/static_assert.
+  static constexpr bool value = FastPin<PIN>::validpin();
+};
+
 template <uint8_t PIN>
 struct LedPin {
 #if defined(ESP8266)
-  // RX (GPIO3) и TX (GPIO1) заняты Serial
-  static constexpr bool usable = LED_PIN_ENABLED(PIN) && FastPin<PIN>::validpin() && PIN != 1 && PIN != 3;
+  // На ESP8266 допустимы только GPIO 0..16, без UART (1, 3) и SPI flash (6..11).
+  static constexpr bool can_check =
+      LED_PIN_ENABLED(PIN) &&
+      (PIN <= 16) &&
+      PIN != 1 && PIN != 3 &&
+      !(PIN >= 6 && PIN <= 11);
 #else
-  static constexpr bool usable = LED_PIN_ENABLED(PIN) && FastPin<PIN>::validpin();
+  static constexpr bool can_check = LED_PIN_ENABLED(PIN);
 #endif
+
+  // Итоговая пригодность пина с проверкой через FastLED validpin().
+  static constexpr bool usable = FastPinCheck<PIN, can_check>::value;
 };
 
 // Пин не поддерживается
