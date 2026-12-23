@@ -37,12 +37,11 @@ struct FastPinCheck<PIN, true> {
 template <uint8_t PIN>
 struct LedPin {
 #if defined(ESP8266)
-  // На ESP8266 допустимы только GPIO 0..16, без UART (1, 3) и SPI flash (6..11).
-  static constexpr bool can_check =
-      LED_PIN_ENABLED(PIN) &&
-      (PIN <= 16) &&
-      PIN != 1 && PIN != 3 &&
-      !(PIN >= 6 && PIN <= 11);
+  // Доступны GPIO 0, 2, 4, 5, 12..16 (D0..D8)
+  // 1, 3 - Serial; 6..11 - флеш-память
+  static constexpr bool board_pin =
+      PIN == 0 || PIN == 2 || PIN == 4 || PIN == 5 || (PIN >= 12 && PIN <= 16);
+  static constexpr bool can_check = LED_PIN_ENABLED(PIN) && board_pin;
 #else
   static constexpr bool can_check = LED_PIN_ENABLED(PIN);
 #endif
