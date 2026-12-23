@@ -168,9 +168,9 @@ void calcClockPosition() {
     if (c_size == 1) {
 
       // Шрифт 3x5
-      
+
       // Часы
-      clockX_H01_pos = CLOCK_XC - (use_round_3x5 ? 4 : 3); 
+      clockX_H01_pos = CLOCK_XC - (use_round_3x5 ? 4 : 3);
       clockX_H10_pos = CLOCK_XC - (use_round_3x5 ? 8 : 7);
       if (h10 == 1 && h01 != 1) clockX_H10_pos++;
       if (h01 == 1) clockX_H10_pos++;
@@ -192,7 +192,7 @@ void calcClockPosition() {
       // Если десятки часов = 1 - позиция начала блока смещается на 1 пикс вправо, т.к. единица - узкая
       if (h10 == 1 && !use_round_3x5) clockX++;
       if (h10 == 0 && h01 == 1 && !use_round_3x5) clockX++;
-      
+
       // Ширина часов - от левой позиции вывода до последней + ширина последнего символа
       clockW = clockX_M01_pos - clockX + 3;
       // Если ед минут = 1 - ширина уменьшается на 1, т.к. цифра узкая
@@ -381,17 +381,17 @@ void calcClockPosition() {
   if (pWIDTH % 2 == 1 && clockW % 2 == 0) offset++;
   dx = offset - clockX + offset2;
   dy = ((pHEIGHT - clockH) / 2) + ((pHEIGHT + 1) % 2);
-   
+
   shiftClockPosition(dx, dy);
-    
+
   // По умолчанию размещение по центру области. Если в настройках - прижимать к левому или правому краю - выполнить сдвиг
   // clock_show_alignment - Флаги выравнивани часов/календаря/температуры в области их отображения: b7b6b5b4b3b2b1b0
   //                      - b1b0 - выравнивание часов       00 - центр 01 - лево 10 - право 11 - зарезервировано  малые часы
   //                      - b3b2 - выравнивание календаря   00 - центр 01 - лево 10 - право 11 - зарезервировано
   //                      - b5b4 - выравнивание температуры 00 - центр 01 - лево 10 - право 11 - зарезервировано
-  
+
   dx = 0;
-  int8_t al = clock_show_alignment & 0x03; 
+  int8_t al = clock_show_alignment & 0x03;
   if (al == 1) {
     // сдвиг по левому краю
     dx = CLOCK_X - clockX;
@@ -414,7 +414,7 @@ void calcTemperaturePosition() {
   bool debug = debug_hours >= 0 && debug_mins >= 0;
   int8_t tempr = debug ? debug_temperature : temperature;
 
-  uint8_t t = abs((isFarenheit ? (round(tempr * 9 / 5) + 32) : tempr));
+  uint8_t t = abs((isFarenheit ? (roundf(tempr * 9 / 5) + 32) : tempr));
   uint8_t dec_t = t / 10;
   uint8_t edc_t = t % 10;
 
@@ -629,7 +629,7 @@ void calcTemperaturePosition() {
   temperatureY = 0;
 
   // Центрировать полную рамку температуры относительно линии CLOCK_XC
-  int8_t dx = 0, dy = 0; 
+  int8_t dx = 0, dy = 0;
   int8_t offset = (pWIDTH - TEMP_W) / 2;
   int8_t offset2 = CLOCK_XC - (pWIDTH / 2);
 
@@ -658,8 +658,8 @@ void calcTemperaturePosition() {
     //                      - b1b0 - выравнивание часов       00 - центр 01 - лево 10 - право 11 - зарезервировано  малые часы
     //                      - b3b2 - выравнивание календаря   00 - центр 01 - лево 10 - право 11 - зарезервировано
     //                      - b5b4 - выравнивание температуры 00 - центр 01 - лево 10 - право 11 - зарезервировано
-    dx = 0;     
-    int8_t al = ((clock_show_alignment >> 4) & 0x03); 
+    dx = 0;
+    int8_t al = ((clock_show_alignment >> 4) & 0x03);
     if (al == 1) {
       // сдвиг по левому краю
       dx = TEMP_X - temperatureX;
@@ -726,8 +726,8 @@ void calcCalendarPosition() {
     calendarX_M01_pos = calendarX_D01_pos;
 
     calendarX_DT1_pos = c_size == 1 ? 2 : 3;     // для обозначения календаря в малых часах разделительная точка - три точки полоской; В больших часах - и в часах и в календаре - всегда три точки полосокй
-    
-    // Ebahs года не рисовать 
+
+    // Ebahs года не рисовать
     calendarX_Y1000_pos = calendarX_Y0100_pos = calendarX_Y0010_pos = calendarX_Y0001_pos = -127;
 
     calendarW = CALENDAR_W = c_size == 1 ? 7 : 11;
@@ -755,14 +755,14 @@ void calcCalendarPosition() {
 
     // Если размещение - свободное - применить выравнивание реальной позиции часов в области отрисовки часов
     if (cald_place == 3) {
-      
+
       // По умолчанию размещение по центру области. Если в настройках - прижимать к левому или правому краю - выполнить сдвиг
       // clock_show_alignment - Флаги выравнивани часов/календаря/температуры в области их отображения: b7b6b5b4b3b2b1b0
       //                      - b1b0 - выравнивание часов       00 - центр 01 - лево 10 - право 11 - зарезервировано  малые часы
       //                      - b3b2 - выравнивание календаря   00 - центр 01 - лево 10 - право 11 - зарезервировано
       //                      - b5b4 - выравнивание температуры 00 - центр 01 - лево 10 - право 11 - зарезервировано
-      dx = 0;      
-      int8_t al = ((clock_show_alignment >> 2) & 0x03); 
+      dx = 0;
+      int8_t al = ((clock_show_alignment >> 2) & 0x03);
       if (al == 1) {
         // сдвиг по левому краю
         dx = CALENDAR_X - calendarX;
@@ -804,27 +804,27 @@ void calcCalendarPosition() {
 
   // Если вывод календаря в одну строку - проверяем сколько займет вывод полного календаря в формате ДД.ММ.ГГГГ
   if (calYearLines == 1) {
-    if (c_size == 1) { 
-      // Шрифт 3x5 строгий и круглый. Круглый шире за счет проьбелов между цифрой и разделительной точкой, но если ширины не хватит - пробелы отключить      
+    if (c_size == 1) {
+      // Шрифт 3x5 строгий и круглый. Круглый шире за счет проьбелов между цифрой и разделительной точкой, но если ширины не хватит - пробелы отключить
 
       // w_strong = 31;  // 3+1+3+1+3+1+3+1 + 3+1+3+1+3+1+3 = 31  - последняя цифра, за ней нет пробела - поэтому 3, а не 3+1
       // w_round  = 35;  // 3+1+3+3+3+1+3+3 + 3+1+3+1+3+1+3 = 35  - последняя цифра, за ней нет пробела - поэтому 3, а не 3+1, между ДД.ММ и ММ.ГГГГ точка занимает не 1, а 3 с учетом пробелов слева и справа от точки
-            
+
       w = use_round_3x5 ? 35 : 31;
       if (use_round_3x5 && w > pWIDTH) { w = 31; use_space = false; }
 
-      if (w > pWIDTH) { 
+      if (w > pWIDTH) {
         // 4 цифры года не влазят - пробуем расчет для двух цифр года - ДД.ММ.ГГ
-        use_space = true; 
+        use_space = true;
         calYearWidth = 2;
         // w_strong = 25;  // 3+1+3+1+3+1+3+1 + 3+1+3+1 = 25  - последняя цифра, за ней нет пробела - поэтому 3, а не 3+1
         // w_round  = 29;  // 3+1+3+3+3+1+3+3 + 3+1+3+1 = 29  - последняя цифра, за ней нет пробела - поэтому 3, а не 3+1, между ДД.ММ и ММ.ГГ точка занимает не 1, а 3 с учетом пробелов слева и справа от точки
         if (use_round_3x5 && w > pWIDTH) { w = 29; use_space = false; }
       }
 
-      if (w > pWIDTH) { 
+      if (w > pWIDTH) {
         // 2 цифры года не влазят - пробуем расчет без цифр года - ДД.ММ
-        use_space = true; 
+        use_space = true;
         calYearWidth = 0;
         // w_strong = 25;  // 3+1+3+1+3+1+3 = 16  - последняя цифра, за ней нет пробела - поэтому 3, а не 3+1
         // w_round  = 29;  // 3+1+3+3+3+1+3 = 18  - последняя цифра, за ней нет пробела - поэтому 3, а не 3+1, между ДД.ММ точка занимает не 1, а 3 с учетом пробелов слева и справа от точки
@@ -844,7 +844,7 @@ void calcCalendarPosition() {
       if (clkDotSpace && w > pWIDTH) { w -= 4; clkDotSpace = false; }
 
       // Теперь влазим?  Если нет - пересчитываем для формата ДД.ММ.ГГ
-      if (w > pWIDTH) { 
+      if (w > pWIDTH) {
         calYearWidth = 2;
         clkDotWidth = clockDotWidth;
         clkDotSpace = clockDotSpace;
@@ -858,7 +858,7 @@ void calcCalendarPosition() {
       }
 
       // Теперь влазим?  Если нет - пересчитываем для формата ДД.ММ - без года
-      if (w > pWIDTH) { 
+      if (w > pWIDTH) {
         calYearWidth = 0;
         clkDotWidth = clockDotWidth;
         clkDotSpace = clockDotSpace;
@@ -876,13 +876,13 @@ void calcCalendarPosition() {
     // Определили формат вывода календаря - 0/2/4 цифры года, для круглого шрифта - есть ли пробелы вокруг разделительной точки
     CALENDAR_W = 22;
     switch (calYearWidth) {
-      case 0: 
+      case 0:
         CALENDAR_W  += clkDotWidth + (clkDotSpace ? 2 : 0);
         break;
-      case 2: 
+      case 2:
         CALENDAR_W  += 11 + 2 * clkDotWidth + 2 * (clkDotSpace ? 2 : 0);
         break;
-      case 4:      
+      case 4:
         CALENDAR_W  += 23 + 2 * clkDotWidth + 2 * (clkDotSpace ? 2 : 0);
         break;
     }
@@ -906,7 +906,7 @@ void calcCalendarPosition() {
     if (calYearLines == 1) {
 
       calendarH = CALENDAR_H =5;
-      
+
       uint8_t x = 0;
 
       calendarX_D10_pos = x;
@@ -921,7 +921,7 @@ void calcCalendarPosition() {
       if (use_round_3x5 && use_space && m10 != 1) x++;  // дополнительеый пробел ПОСЛЕ точки  ДД.ММ
       calendarX_M10_pos = x;
       x += 4;
-      if (m10 == 1) x--;      
+      if (m10 == 1) x--;
       if (!use_round_3x5 && m10 != 1 && m01 == 1) x--;
       calendarX_M01_pos = x;
       x += 3;
@@ -943,7 +943,7 @@ void calcCalendarPosition() {
           calendarX_Y0100_pos = -127;  // не рисовать
           calendarX_Y0010_pos = x;
           x += 4;
-          if (d3 == 1) x--;          
+          if (d3 == 1) x--;
           calendarX_Y0001_pos = x;
           x += 4;
           if (d4 == 1) x--;
@@ -1028,7 +1028,7 @@ void calcCalendarPosition() {
       calendarX_M10_pos = x;
       x += 6;  if (m10 != 1 && m01 == 1) x--;  if (m10 == 1) x--;
       calendarX_M01_pos = x;
-      x += 5;  if (m01 == 1) x--; 
+      x += 5;  if (m01 == 1) x--;
 
     } else {
 
@@ -1112,7 +1112,7 @@ void calcCalendarPosition() {
     }
   }
 
-  // Реальная ширина календаря - известна позиция вывода последней цифры. 
+  // Реальная ширина календаря - известна позиция вывода последней цифры.
   int8_t x_last = 0;
   if (calYearLines == 1) {
     // В одну строку. Последняя цифра - единицы года
@@ -1148,20 +1148,20 @@ void calcCalendarPosition() {
 
   dx = offset - calendarX + offset2;
   dy = ((pHEIGHT - calendarH) / 2) + ((pHEIGHT + 1) % 2);
-  
+
   shiftCalendarPosition(dx, dy);
 
   // Если размещение - свободное - применить выравнивание реальной позиции часов в области отрисовки часов
   if (cald_place == 3) {
-    
+
     // По умолчанию размещение по центру области. Если в настройках - прижимать к левому или правому краю - выполнить сдвиг
     // clock_show_alignment - Флаги выравнивани часов/календаря/температуры в области их отображения: b7b6b5b4b3b2b1b0
     //                      - b1b0 - выравнивание часов       00 - центр 01 - лево 10 - право 11 - зарезервировано  малые часы
     //                      - b3b2 - выравнивание календаря   00 - центр 01 - лево 10 - право 11 - зарезервировано
     //                      - b5b4 - выравнивание температуры 00 - центр 01 - лево 10 - право 11 - зарезервировано
-    
+
     dx = 0;
-    int8_t al = ((clock_show_alignment >> 2) & 0x03); 
+    int8_t al = ((clock_show_alignment >> 2) & 0x03);
     // Область календаря меньше ширины матрицы
     if (al == 1) {
       // сдвиг по левому краю
@@ -1172,7 +1172,7 @@ void calcCalendarPosition() {
       // сдвиг по правому краю
       dx =  (CALENDAR_X + CALENDAR_W) - (calendarX + calendarW);
     }
-    
+
     shiftCalendarPosition(dx, 0);
   }
 
@@ -1350,7 +1350,7 @@ void drawTemperature() {
   bool debug = debug_hours >= 0 && debug_mins >= 0;
   int8_t tempr = debug ? debug_temperature : temperature;
 
-  int8_t th = (isFarenheit ? (round(tempr * 9 / 5) + 32) : tempr);
+  int8_t th = (isFarenheit ? (roundf(tempr * 9 / 5) + 32) : tempr);
   uint8_t t = abs(th);
   uint8_t dec_t = t / 10;
   uint8_t edc_t = t % 10;
@@ -1611,7 +1611,7 @@ void drawCalendar() {
         // Разделительная точка между числом и месяцем
         drawPixelXY(getClockX(calendarX_DT1_pos), calendarY_D01_pos, clockLED[2]);
         drawPixelXY(getClockX(calendarX_DT1_pos), calendarY_D01_pos + 1, clockLED[2]);
-        
+
         int8_t cald_place = clock_show_variant & 0x03;  // 0 - в области часов; 1,2 - не использ; 3 - произвольно
         int8_t calYearLines = cald_place != 3 ? 2 : calendarYearLines;
 
@@ -1625,7 +1625,7 @@ void drawCalendar() {
         if (calendarX_DT2_pos != -127) {
           drawPixelXY(getClockX(calendarX_DT2_pos), calendarY_M10_pos + 1, clockLED[2]);
           drawPixelXY(getClockX(calendarX_DT2_pos), calendarY_M10_pos, clockLED[2]);
-        
+
           if (clockDotWidth == 2 && calendarYearLines == 1) {
             drawPixelXY(getClockX(calendarX_DT2_pos + 1), calendarY_M10_pos + 1, clockLED[2]);
             drawPixelXY(getClockX(calendarX_DT2_pos + 1), calendarY_M10_pos, clockLED[2]);

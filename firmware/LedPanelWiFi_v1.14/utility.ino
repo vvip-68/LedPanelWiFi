@@ -1100,3 +1100,14 @@ String humanReadableSize(const size_t bytes) {
   else if (bytes < (1024 * 1024 * 1024)) return String(bytes / 1024.0 / 1024.0) + " MB";
   else return String(bytes / 1024.0 / 1024.0 / 1024.0) + " GB";
 }
+
+size_t utf8SafeCut(const String& str, size_t maxLen) {
+    size_t cut = min(maxLen, (size_t)str.length());
+
+    while (cut > 0 && cut < str.length() &&
+           (((uint8_t)str[cut] & 0xC0) == 0x80)) {
+        cut--;
+    }
+
+    return cut;
+}

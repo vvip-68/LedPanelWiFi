@@ -322,7 +322,7 @@ void slideRoutine() {
   }  
 
   uint8_t changeDelay = map8(255 - getEffectScaleParamValue(thisMode),1,30);
-  if (abs((long long)(millis() - lastMillis)) > 1000UL * changeDelay) {
+  if (((uint32_t)(millis() - lastMillis)) > 1000UL * changeDelay) {
     lastMillis = millis();
     // Подошло время смены слайда и мы находимся в фазе "покоя" - перейти к фазе подготовки скрытия картинки
     phase = phase == 0 ? 3 : 1;

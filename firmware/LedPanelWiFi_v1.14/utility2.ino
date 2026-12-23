@@ -35,7 +35,7 @@ void allocateLeds() {
       if (led_start + led_count > NUM_LEDS) led_count = NUM_LEDS - led_start;
       if (led_count <= 0) continue;
 
-      if (!addLedLine(led_pin, getLedLineRGB(i), led_start, led_count)) {
+      if (!addLedLine(leds, led_pin, getLedLineRGB(i), led_start, led_count)) {
         DEBUG(F("Пин не поддерживается платой: GPIO"));
         DEBUGLN((int)led_pin);
       }

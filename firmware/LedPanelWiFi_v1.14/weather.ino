@@ -1,10 +1,10 @@
 
-#if (USE_WEATHER == 1)     
+#if (USE_WEATHER == 1)
 
   #if defined(ESP32)
     #include <HTTPClient.h>
     #include <WiFiClientSecure.h>
-  #else    
+  #else
     #include <ESP8266HTTPClient.h>
     #include <WiFiClient.h>
   //#include <WiFiClientSecureBearSSL.h>
@@ -14,9 +14,9 @@ bool getWeather() {
 
   // Пока включена отладка позиционирования часов - запросы на температуру не выполнять
   if (debug_hours >= 0 && debug_mins >= 0) return true;
-  
-  if (!wifi_connected || useWeather == 0) return false;  
-  
+
+  if (!wifi_connected || useWeather == 0) return false;
+
   DEBUGLN();
   DEBUGLN(F("Запрос текущей погоды"));
 
@@ -27,7 +27,7 @@ bool getWeather() {
   String regId(useWeather == 1 ? regionID : regionID2);
 
   #if defined(ESP32)
-    WiFiClientSecure *w_client = new WiFiClientSecure; 
+    WiFiClientSecure *w_client = new WiFiClientSecure;
     // Ignore SSL certificate validation
     w_client->setInsecure();
   #else
@@ -36,7 +36,7 @@ bool getWeather() {
     WiFiClient *w_client = new WiFiClient;
   #endif
 
-  if (w_client) 
+  if (w_client)
   {
     {
       HTTPClient https;
@@ -74,28 +74,28 @@ bool getWeather() {
       #if defined(ESP32)
         // В ESP32 достаточно памяти, чтобы работал https протокол - используем его
         if (useWeather == 1) {
-          request  = F("https://yandex.com/time/sync.json?geo="); request += String(regionID); 
-          request += F("&lang="); request += WTR_LANG_YA; 
-        } else if (useWeather == 2) {    
-          request  = F("https://api.openweathermap.org/data/2.5/weather?id="); request += String(regionID2); 
+          request  = F("https://yandex.com/time/sync.json?geo="); request += String(regionID);
+          request += F("&lang="); request += WTR_LANG_YA;
+        } else if (useWeather == 2) {
+          request  = F("https://api.openweathermap.org/data/2.5/weather?id="); request += String(regionID2);
           request += F("&units=metric&lang="); request += WTR_LANG_OWM;
           request += F("&appid="); request += OWM_WEATHER_API_KEY;
-        }  
+        }
         String protocol = F("HTTPS");
       #else
         // В ESP8266 недостаточно памяти, соединение по https протоколу завершается ошибкой подключения к серверу - используем получение погоды по http
         if (useWeather == 1) {
           // С 28.07.2024 Яндекс перестал отдавать погоду по HTTP, перенаправляет на HTTPS запрос, но мы его обработать не можем :(
-          // Добрый человек Сотнег поделился скриптом для шлюза http2https 
+          // Добрый человек Сотнег поделился скриптом для шлюза http2https
           // Добрый человек Zordog, предоставил доступ к своему серверу, на который установил скрипит http2https от Сотнег
           // Погода от Яндекс по http снова работает!
-          request  = F("http://95.163.236.70/http2https.php?https://yandex.com/time/sync.json?geo="); request += String(regionID); 
-          request += F("&lang="); request += WTR_LANG_YA; 
-        } else if (useWeather == 2) {    
-          request  = F("http://api.openweathermap.org/data/2.5/weather?id="); request += String(regionID2); 
+          request  = F("http://95.163.236.70/http2https.php?https://yandex.com/time/sync.json?geo="); request += String(regionID);
+          request += F("&lang="); request += WTR_LANG_YA;
+        } else if (useWeather == 2) {
+          request  = F("http://api.openweathermap.org/data/2.5/weather?id="); request += String(regionID2);
           request += F("&units=metric&lang="); request += WTR_LANG_OWM;
           request += F("&appid="); request += OWM_WEATHER_API_KEY;
-        }  
+        }
         String protocol = F("HTTP");
       #endif
 
@@ -130,7 +130,7 @@ bool getWeather() {
       }
     }
 
-    w_client->stop();   
+    w_client->stop();
     delete w_client;
 
   } else {
@@ -141,7 +141,7 @@ bool getWeather() {
   if (error) {
     DEBUG(F("Ошибка сервера погоды: "));
     DEBUGLN(status);
-    
+
     doc.clear();
     doc["act"] = FPSTR(sWEATHER);
     doc["region"] = regId;
@@ -149,23 +149,23 @@ bool getWeather() {
     doc["status"] = status;
 
     String out;
-    serializeJson(doc, out);      
+    serializeJson(doc, out);
     doc.clear();
-    
+
     SendWeb(out, TOPIC_WTR);
 
     return false;
-  } 
+  }
 
 
-  // Нам не нужно доставать все данные из ответа. Задаем фильтр - это существенно уменьшит размер требуемой памяти 
+  // Нам не нужно доставать все данные из ответа. Задаем фильтр - это существенно уменьшит размер требуемой памяти
   {
     #if ARDUINOJSON_VERSION_MAJOR == 6
       StaticJsonDocument<200> filter;
     #else
-      ArduinoJson::V721PB22::JsonDocument filter;
+      ArduinoJson::JsonDocument filter;
     #endif
-    
+
     if (useWeather == 1) {
       // Yandex
       filter["clocks"][regId]["weather"]["temp"] = true;  // Достаём температуру - Четвёртый уровень вложенности пары ключ/значение clocks -> значение RegionID -> weather -> temp
@@ -183,9 +183,9 @@ bool getWeather() {
       filter["weather"][0]["description"] = true;         // Строка погодных условий на языке, указаном в запросе
       filter["weather"][0]["id"] = true;                  // Уточненный код погодных условий
       filter["sys"]["sunrise"] = true;                    // Время рассвета
-      filter["sys"]["sunset"] = true;                     // Время заката    
+      filter["sys"]["sunset"] = true;                     // Время заката
     }
-    
+
     // Parse JSON object
     doc.clear();
     DeserializationError jsn_error = deserializeJson(doc, payload, DeserializationOption::Filter(filter));
@@ -197,17 +197,17 @@ bool getWeather() {
       doc.clear();
       doc["result"] = F("ERROR");
       doc["status"] = F("json error");
-      
+
       String out;
-      serializeJson(doc, out);      
+      serializeJson(doc, out);
       doc.clear();
 
       SendWeb(out, TOPIC_WTR);
-      
+
       return false;
     }
   }
-  
+
   String town, sunrise, sunset;
 
   if (useWeather == 1) {
@@ -240,7 +240,7 @@ bool getWeather() {
                 }
               }
             }
-    */        
+    */
     temperature  = doc["clocks"][regId]["weather"]["temp"].as<int8_t>();  // Достаём температуру - Четвёртый уровень вложенности пары ключ/значение clocks -> значение RegionID -> weather -> temp
     skyColor     = doc["clocks"][regId]["skyColor"].as<String>();         // Рекомендованный цвет фона
     isNight      = doc["clocks"][regId]["isNight"].as<bool>();
@@ -263,7 +263,7 @@ bool getWeather() {
 
     // Для срабатывания триггера на изменение значений
     set_temperature(temperature);
-    
+
   } else if (useWeather == 2) {
   /*
    OpenWeatherMap: {"coord":{"lon":92.79,"lat":56.01},
@@ -296,52 +296,52 @@ bool getWeather() {
 
     time_t dawn_time = (time_t)(sunrise.toInt() + tz);
     time_t dusk_time = (time_t)(sunset.toInt() + tz);
-    
+
     dawn_hour   = hour(dawn_time);
-    dawn_minute = minute(dawn_time); 
-    
+    dawn_minute = minute(dawn_time);
+
     dusk_hour   = hour(dusk_time);
     dusk_minute = minute(dusk_time);
 
     if (dawn_hour >= 24) dawn_hour -= 24;
     if (dusk_hour >= 24) dusk_hour -= 24;
-    
+
     sunrise = padNum(dawn_hour,2); sunrise += ':'; sunrise += padNum(dawn_minute,2);
     sunset = padNum(dusk_hour,2); sunset += ':'; sunset += padNum(dusk_minute,2);
-    
+
     // Для срабатывания триггера на изменение значений
     set_temperature(temperature);
     set_weather(weather);
   }
-  
+
   if (!weather_ok) {
-    DEBUGLN(F("JSON не содержит данных о погоде"));  
+    DEBUGLN(F("JSON не содержит данных о погоде"));
     doc["result"] = F("ERROR");
     doc["status"] = F("no data");
 
     String out;
-    serializeJson(doc, out);      
+    serializeJson(doc, out);
     doc.clear();
 
     SendWeb(out, TOPIC_WTR);
-    
+
     return false;
   }
 
   if (useWeather == 1)
     decodeWeather();        // Yandex
-  else  
+  else
     decodeWeather2();       // OpenWeatherMap
-  
+
   weather_time = millis();  // запомнить время получения погоды с сервера
   init_weather = true;      // Флаг - погода получена
   refresh_weather = false;
-  weather_t = 0; 
+  weather_t = 0;
   weather_cnt = 0;
 
   // Следующий хапрос погоды - через SYNC_WEATHER_PERIOD минут
   weatherTimer.setInterval(1000 * 60 * SYNC_WEATHER_PERIOD);
-  
+
   DEBUG(F("Погода получена: "));
   if (useWeather == 1) {
     DEBUGLN(F("Yandex"));
@@ -351,8 +351,8 @@ bool getWeather() {
   DEBUG(F("Город: "));
   DEBUGLN(town);
   DEBUG(F("Сейчас: "));
-  DEBUG(weather); DEBUG(", "); 
-  if (temperature > 0) DEBUG("+"); 
+  DEBUG(weather); DEBUG(", ");
+  if (temperature > 0) DEBUG("+");
   DEBUG(temperature); DEBUGLN("ºC"); // 'º'
   DEBUG(F("Код иконки: '")); DEBUG(icon); DEBUGLN("'");
   if (useWeather == 1)
@@ -365,7 +365,7 @@ bool getWeather() {
   DEBUG(F("Закат: "));
   DEBUGLN(sunset);
   DEBUGLN();
-  
+
   doc["result"] = F("OK");
   doc["status"] = weather;
   doc["temp"]   = temperature;
@@ -381,9 +381,9 @@ bool getWeather() {
   doc["sunset"]   = sunset;
 
   String out;
-  serializeJson(doc, out);      
+  serializeJson(doc, out);
   doc.clear();
-  
+
   SendWeb(out, TOPIC_WTR);
 
   if (thisMode == MC_WEATHER) {
@@ -416,12 +416,12 @@ bool getWeather() {
   skc-n — ясно (ночь)
 */
 
-void decodeWeather(){  
+void decodeWeather(){
 
   bool hasDay   = icon.endsWith("-d");
   bool hasNight = icon.endsWith("-n");
   String ico(icon);
-  
+
   dayTime = isNight ? F("Темное время суток") : F("Светлое время суток");
 
   if (hasDay || hasNight) {
@@ -438,9 +438,9 @@ void decodeWeather(){
   else if (ico == F("bl"))              set_weather(Y_CODE_08);    // set_weather(F("метель"));                                            // snowstorm
   else if (ico == F("fg"))              set_weather(Y_CODE_09);    // set_weather(F("туман"));                                             // fog
   else if (ico == F("ovc"))             set_weather(Y_CODE_10);    // set_weather(F("пасмурно"));                                          // overcast
-  else if (ico == F("ovc-minus-ra"))    set_weather(Y_CODE_11);    // set_weather(F("пасмурно, временами дождь"));                         // overcast, light rain 
+  else if (ico == F("ovc-minus-ra"))    set_weather(Y_CODE_11);    // set_weather(F("пасмурно, временами дождь"));                         // overcast, light rain
   else if (ico == F("ovc-minus-sn"))    set_weather(Y_CODE_12);    // set_weather(F("пасмурно, временами снег"));                          // overcast, light snow
-  else if (ico == F("ovc-minus-ra-sn")) set_weather(Y_CODE_13);    // set_weather(F("пасмурно, временами снег с дождем"));                 // overcast, wet snow 
+  else if (ico == F("ovc-minus-ra-sn")) set_weather(Y_CODE_13);    // set_weather(F("пасмурно, временами снег с дождем"));                 // overcast, wet snow
   else if (ico == F("ovc-ra"))          set_weather(Y_CODE_14);    // set_weather(F("пасмурно, дождь"));                                   // overcast, rain
   else if (ico == F("ovc-ra-sn"))       set_weather(Y_CODE_15);    // set_weather(F("пасмурно, снег с дождем"));                           // overcast, wet snow
   else if (ico == F("ovc-sn"))          set_weather(Y_CODE_16);    // set_weather(F("пасмурно, снег"));                                    // overcast, show
@@ -448,8 +448,8 @@ void decodeWeather(){
   else if (ico == F("skc"))             set_weather(Y_CODE_18);    // set_weather(F("ясно"));                                              // clear
 }
 
-void decodeWeather2(){  
-  
+void decodeWeather2(){
+
   dayTime = isNight ? F("Темное время суток") : F("Светлое время суток");
 
   // Расшифровка погоды при указании в запросе "&lang=ru" сразу возвращается на нужном языке и нет
@@ -477,7 +477,7 @@ void decodeWeather2(){
     case 312: set_weather(W_CODE_312); break;                     // heavy intensity drizzle rain
     case 313: set_weather(W_CODE_313); break;                     // shower rain and drizzle
     case 314: set_weather(W_CODE_314); break;                     // heavy shower rain and drizzle
-    case 321: set_weather(W_CODE_321); break;                     // shower drizzle  
+    case 321: set_weather(W_CODE_321); break;                     // shower drizzle
     case 500: set_weather(W_CODE_500); break;                     // light rain
     case 501: set_weather(W_CODE_501); break;                     // moderate rain
     case 502: set_weather(W_CODE_502); break;                     // heavy intensity rain
@@ -527,7 +527,7 @@ int getTemperatureColor(int8_t temp) {
   if (temp <=  9)  return hot_4_9;
   if (temp <= 19)  return hot_10_19;
   if (temp <= 29)  return hot_20_29;
-  return hot_30_great;  
+  return hot_30_great;
 }
 
 // Получить индекс иконки в массиве иконок погоды
@@ -557,7 +557,7 @@ int8_t getWeatherFrame(const String& icon) {
   if (icon == "ovc-ra") return 17;                                  // Пасмурно, дождь
   if (icon == "ovc-ra-sn") return temperature >= 0 ? 17 : 18;       // Пасмурно, дождь, снег
   if (icon == "ovc-sn") return 18;                                  // Пасмурно, снег
-  if (icon == "ovc-ts-ra") return 19;                               // Пасмурно, дождь, гроза 
+  if (icon == "ovc-ts-ra") return 19;                               // Пасмурно, дождь, гроза
   return -1;
 }
 
@@ -583,7 +583,7 @@ int8_t getWeatherFrame2(const String& icon) {
     case 312: return hasDay ? 8 : 9;             // weather  = F("Сильный дождь"); break;                  // heavy intensity drizzle rain
     case 313: return hasDay ? 8 : 9;             // weather  = F("Ливень, дождь и морось"); break;         // shower rain and drizzle
     case 314: return hasDay ? 8 : 9;             // weather  = F("Сильный ливень, дождь и морось"); break; // heavy shower rain and drizzle
-    case 321: return hasDay ? 8 : 9;             // weather  = F("Моросящий дождь"); break;                // shower drizzle  
+    case 321: return hasDay ? 8 : 9;             // weather  = F("Моросящий дождь"); break;                // shower drizzle
     case 500: return hasDay ? 4 : 5;             // weather  = F("Небольшой дождь"); break;                // light rain
     case 501: return hasDay ? 4 : 5;             // weather  = F("Умеренный дождь"); break;                // moderate rain
     case 502: return hasDay ? 4 : 5;             // weather  = F("Ливень"); break;                         // heavy intensity rain
@@ -621,7 +621,7 @@ int8_t getWeatherFrame2(const String& icon) {
     case 803: return hasDay ? 2 : 3;             // weather  = F("Облачно с прояснениями"); break;         // broken clouds: 51-84%
     case 804: return 14;                         // weather  = F("Пасмурно"); break;                       // overcast clouds: 85-100%
     default:  return -1;
-  }  
+  }
 }
 
 #else
@@ -642,7 +642,7 @@ int8_t  weather_text_x, weather_text_y;
 
 void weatherRoutine() {
 
-  #if (USE_WEATHER == 1)     
+  #if (USE_WEATHER == 1)
 
     // Есть ли возможность отрисовки температуры большим шрифтом?
     bool big_font = c_size == 2 && (pWIDTH > image_desc.frame_width + 10 || pHEIGHT > image_desc.frame_height + 7);
@@ -669,13 +669,13 @@ void weatherRoutine() {
     // Если температура 0 - нужно рисовать знак градуса или букву 'c'/'f'
     // Если температура другая - для большого шрифта, если позволяет место - рисовать знак градуса. Если не позволяет - не рисовать.
     bool need_deg = (th == 0) || (big_font && th != 0);
-    if (need_deg) temp_width += (big_font ? (th == 0 ? 0 : 4) : (th == 0 ? 3 : 0));    
+    if (need_deg) temp_width += (big_font ? (th == 0 ? 0 : 4) : (th == 0 ? 3 : 0));
   #endif
-  
+
   if (loadingFlag) {
     loadingFlag = false;
     // modeCode = MC_WEATHER;
-    
+
     FastLED.clear();                   // очистить экран
 
     // Загрузить описатель массива изображений погоды
@@ -692,11 +692,11 @@ void weatherRoutine() {
 
     flip_x = false;
     flip_y = false;
-          
-    fade_weather_phase = init_weather ? 1 : 0;                         // плавное появление картинки
-  }  
 
-  #if (USE_WEATHER == 1)     
+    fade_weather_phase = init_weather ? 1 : 0;                         // плавное появление картинки
+  }
+
+  #if (USE_WEATHER == 1)
     if (useWeather > 0) {
       pos_x = (pWIDTH - image_desc.frame_width - temp_width) / 2 + 1;
       pos_y = (pHEIGHT - image_desc.frame_height - (big_font ? 7 : 5)) / 2 + (big_font ? 8 : 6);
@@ -710,22 +710,22 @@ void weatherRoutine() {
         pos_x += 2;
       }
       if (vDEVICE_TYPE == 0)
-        weather_text_x = pos_x + (image_desc.frame_width / 2) - 2 - (big_font ? (edc_t != 1 ? 0 : -1) : (edc_t != 1 ? 0 : 1)); 
+        weather_text_x = pos_x + (image_desc.frame_width / 2) - 2 - (big_font ? (edc_t != 1 ? 0 : -1) : (edc_t != 1 ? 0 : 1));
       else
-        weather_text_x = pos_x + image_desc.frame_width - (big_font ? (edc_t != 1 ? 0 : -1) : (edc_t != 1 ? 0 : 1));        
+        weather_text_x = pos_x + image_desc.frame_width - (big_font ? (edc_t != 1 ? 0 : -1) : (edc_t != 1 ? 0 : 1));
       if (!big_font && dec_t != 0) weather_text_x--;
       if (!big_font && edc_t == 0) weather_text_x--;
       weather_text_x -= (big_font ? 1 : 0);
       weather_text_y = pos_y - (big_font ? 7 : 5);
     } else {
       pos_x = (pWIDTH - image_desc.frame_width) / 2;
-      pos_y = (pHEIGHT - image_desc.frame_height) / 2;      
+      pos_y = (pHEIGHT - image_desc.frame_height) / 2;
     }
     while(pos_x < 0) pos_x++;
     while(pos_y < 0) pos_y++;
     if (useWeather > 0) {
       while(weather_text_x + temp_width - 1 > pWIDTH) weather_text_x--;
-      while(weather_text_y <= 0) { 
+      while(weather_text_y <= 0) {
         weather_text_y++;
         if (pos_y + image_desc.frame_height < pHEIGHT) pos_y++;
       }
@@ -733,8 +733,8 @@ void weatherRoutine() {
   #else
     pos_x = (pWIDTH - image_desc.frame_width) / 2;
     pos_y = (pHEIGHT - image_desc.frame_height) / 2;
-    weather_frame_num = 0;      
-  #endif        
+    weather_frame_num = 0;
+  #endif
 
   // Если погода отключена или еще не получена - просто рисуем картинки по кругу
   // Если погода получена - находим индекс отрисовываемой картинки в соответствии с полученной иконкой погоды
@@ -749,13 +749,13 @@ void weatherRoutine() {
 
   // Отображение картинок погоды - довольно статичное. Не нужно слишком часто перерисовывать картинку
   bool need_draw = millis() - last_draw_frame >= 100;
-  if (!need_draw) return; 
+  if (!need_draw) return;
   last_draw_frame = millis();
 
   // Нарисовать картинку
   loadImageFrame(weather_array[weather_frame_num]);
-  
-  uint8_t spd = map8(255-getEffectSpeedValue(MC_WEATHER), 2, 24);   
+
+  uint8_t spd = map8(255-getEffectSpeedValue(MC_WEATHER), 2, 24);
 
   // Если находимся в фазе 0 - плавное появление картинки - затенить только что отрисованную картинку, постепенно уменьшая затенение
   if (fade_weather_phase == 0) {
@@ -763,7 +763,7 @@ void weatherRoutine() {
     if ((uint16_t)fade_step + spd >= 255) {
       fade_weather_phase = 1;
       last_draw_frame = millis();
-    } else {  
+    } else {
       fader(255 - fade_step);
     }
   } else
@@ -781,7 +781,7 @@ void weatherRoutine() {
       fader(beat);
     }
   } else
-  
+
   // Если находимся в фазе 2 - плавное затухание картинки - затенить только что отрисованную картинку, постепенно увеличивая затенение
   if (fade_weather_phase == 2) {
     fade_step += spd;
@@ -794,52 +794,52 @@ void weatherRoutine() {
       weather_frame_num++;
       if (weather_frame_num >= frames_in_image) {
         weather_frame_num = 0;
-      } 
-      */     
-    } else {  
+      }
+      */
+    } else {
       fader(fade_step);
     }
   }
 
-  #if (USE_WEATHER == 1)     
+  #if (USE_WEATHER == 1)
 
   // Если температура известна - нарисовать температуру
   if (useWeather > 0 && init_weather) {
-    
+
     // Получить цвет отображения значения температуры
     CRGB color = useTemperatureColor ? CRGB(getTemperatureColor(th)) : CRGB::White;
     int16_t temp_x = weather_text_x + temp_width;
     int16_t temp_y = weather_text_y;
-    
+
     // Для правильного позиционирования - рисуем справа налево
     // Нужно ли рисовать букву "c"/"f" в малом шрифте или знак градуса в большом шрифте?
     if (need_deg) {
       if (big_font) {
-        temp_x -= 4;  
+        temp_x -= 4;
         // Для больших часов рисуем значок градуса
-        for(uint8_t i = 0; i < 2; i++) drawPixelXY(getClockX(temp_x), temp_y + 4 + i, color);      
-        drawPixelXY(getClockX(temp_x + 1), temp_y + 3, color);      
-        drawPixelXY(getClockX(temp_x + 1), temp_y + 6, color);      
-        for(uint8_t i = 0; i < 2; i++) drawPixelXY(getClockX(temp_x+2), temp_y + 4 + i, color);      
+        for(uint8_t i = 0; i < 2; i++) drawPixelXY(getClockX(temp_x), temp_y + 4 + i, color);
+        drawPixelXY(getClockX(temp_x + 1), temp_y + 3, color);
+        drawPixelXY(getClockX(temp_x + 1), temp_y + 6, color);
+        for(uint8_t i = 0; i < 2; i++) drawPixelXY(getClockX(temp_x+2), temp_y + 4 + i, color);
       } else {
-        temp_x -= 3;  
+        temp_x -= 3;
         // При температуре = 0 - рисуем маленький значок C/F
         if (isFarenheit) {
           // буква F
           for(uint8_t i = 0; i < 5; i++) {
-            drawPixelXY(getClockX(temp_x), temp_y + i, color);      
+            drawPixelXY(getClockX(temp_x), temp_y + i, color);
           }
           for(uint8_t i = 0; i < 2; i++) {
-            drawPixelXY(getClockX(temp_x + 1 + i), temp_y + 4, color); 
-          }     
-          drawPixelXY(getClockX(temp_x + 1), temp_y + 2, color);              
+            drawPixelXY(getClockX(temp_x + 1 + i), temp_y + 4, color);
+          }
+          drawPixelXY(getClockX(temp_x + 1), temp_y + 2, color);
         } else {
           // буква C
           for(uint8_t i = 0; i < 3; i++) {
-            drawPixelXY(getClockX(temp_x), temp_y + i, color);      
+            drawPixelXY(getClockX(temp_x), temp_y + i, color);
           }
-          drawPixelXY(getClockX(temp_x + 1), temp_y, color);      
-          drawPixelXY(getClockX(temp_x + 1), temp_y + 2, color);      
+          drawPixelXY(getClockX(temp_x + 1), temp_y, color);
+          drawPixelXY(getClockX(temp_x + 1), temp_y + 2, color);
         }
       }
     }
@@ -865,24 +865,24 @@ void weatherRoutine() {
       }
       temp_x += (dec_t == 1 ? 1 : 0);
     }
-            
+
     // Нарисовать '+' или '-' если температура не 0
     // Горизонтальная черта - общая для '-' и '+'
     if (th != 0) {
       uint8_t dy = big_font ? 2 : 1;
       temp_x -= 4;
       for(uint8_t i = 0; i < 3; i++) {
-        drawPixelXY(getClockX(temp_x + i), temp_y + 1 + dy, color);      
-      }      
+        drawPixelXY(getClockX(temp_x + i), temp_y + 1 + dy, color);
+      }
       // Для плюса - вертикальная черта
       if (th > 0) {
         drawPixelXY(getClockX(temp_x + 1), temp_y + 0 + dy, color);
         drawPixelXY(getClockX(temp_x + 1), temp_y + 2 + dy, color);
       }
-    }    
+    }
   }
-  
-  #endif  
+
+  #endif
 }
 
 #endif

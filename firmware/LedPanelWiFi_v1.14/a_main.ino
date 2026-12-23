@@ -354,7 +354,7 @@ void process() {
     // поэтому отображать эффект "ночные часы"
     if (isTurnedOff && !(isAlarming || isPlayAlarmSound)) {
       // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-      if (abs((long long)(millis() - prevShowTimer)) > 1000) {
+      if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
         FastLED.clear();  
         FastLEDshow();
       }
@@ -365,7 +365,7 @@ void process() {
           customRoutine(MC_CLOCK);    
         } else {
           // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-          if (abs((long long)(millis() - prevShowTimer)) > 1000) {
+          if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
             FastLED.clear();  
             FastLEDshow();
           }
@@ -378,7 +378,7 @@ void process() {
   #if (USE_E131 == 1)
     if (isTurnedOff && workMode != SLAVE) {
       // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-      if (abs((long long)(millis() - prevShowTimer)) > 1000) {
+      if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
         FastLED.clear();  
         FastLEDshow();
       }
@@ -386,7 +386,7 @@ void process() {
   #else
     if (isTurnedOff) {
       // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-      if (abs((long long)(millis() - prevShowTimer)) > 1000) {
+      if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
         FastLED.clear();  
         FastLEDshow();
       }
@@ -462,7 +462,7 @@ void process() {
       // Тогда на мастере лампа активного будильника горит, а на клиентах нет. 
       // Во избежание такого сценария послыать активность будильника каждые 1000 мс 
       #if (USE_E131 == 1)
-        if (abs((long long)(millis() - last_sent_alarm_sync)) > 1000) {
+        if (((uint32_t)(millis() - last_sent_alarm_sync)) > 1000) {
           commandAlarming(isAlarming || isPlayAlarmSound);
           last_sent_alarm_sync = millis();
         }          
@@ -483,7 +483,7 @@ void process() {
       // Тогда на мастере лампа активного AUX горит, а на клиентах нет. 
       // Во избежание такого сценария послыать активность AUX каждые 1000 мс 
       #if (USE_E131 == 1)
-        if (abs((long long)(millis() - last_sent_aux_sync)) > 1000) {
+        if (((uint32_t)(millis() - last_sent_aux_sync)) > 1000) {
           commandAuxActive(isAuxActive);
           last_sent_aux_sync = millis();
         }        
@@ -495,7 +495,7 @@ void process() {
   // мастер в это время транслирует спец-режим (например ноачные часы), то приемнику не придет яркость
   // и он останется с черным экраном, хотя на самом деле мастер что-то передает
   #if (USE_E131 == 1)
-    if (abs((long long)(millis() - last_sent_brightness_sync)) > 1000) {
+    if (((uint32_t)(millis() - last_sent_brightness_sync)) > 1000) {
       uint8_t value = specialMode ? specialBrightness : deviceBrightness;
       commandSetBrightness(value);
       last_sent_brightness_sync = millis();
@@ -1010,8 +1010,10 @@ void parsing() {
   } else {
     
     // Удалить завершающий символ - ';'
-    incomeBuffer.setCharAt(incomeBuffer.length() - 1, '\0');
-    
+    if (incomeBuffer.length() > 0) {
+      incomeBuffer.setCharAt(incomeBuffer.length() - 1, '\0');
+    }
+
     // Прочие команды представляют собой набор целых чисел, разделенных пробелами
     // Некоторые команды могут содержать в себе цвет. Цвет будет извлечен в блоке обработки этой команды.
     // При парсинге этой части - будет 0 <-- '$5 0 RRGGBB;' - '$13 15 00FFAA;' - '$19 14 00FFAA;'
