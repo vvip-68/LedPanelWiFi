@@ -411,6 +411,15 @@ bool     isQueueInitialized = false;        // Массивы очереди в�
 
 String   changed_keys;                      // Строка, содержащая список измененных параметров, чье состояние требуется отправить серверу
 
+#if defined(ESP32)
+  SemaphoreHandle_t webMutex = xSemaphoreCreateMutex();
+  #define WEB_LOCK()   xSemaphoreTake(webMutex, portMAX_DELAY)
+  #define WEB_UNLOCK() xSemaphoreGive(webMutex)
+#else
+  #define WEB_LOCK()
+  #define WEB_UNLOCK()
+#endif
+
 #define  TOPIC_ERR      "err"               // Топик - отправка уведомлений об ошибке клиенту
 #define  TOPIC_ALM      "alm"               // Топик - отправка клиенту сообщений о событиях будильника
 #define  TOPIC_AMD      "amd"               // Топик - отправка клиенту сообщений о событиях авторежимов по времени

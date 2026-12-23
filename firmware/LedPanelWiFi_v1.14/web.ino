@@ -1,5 +1,4 @@
 // --------------- WEB-SERVER CALLBACK ----------------
-
 // Эта страница отображается, если по какой-то причине файловая система не активирована
 // например, прошивка загружена, а файлы WebServer`a не загружены или прошивка скомпилирована
 // без выделения места под файловую систему
@@ -47,8 +46,6 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
       DEBUGLN(error.f_str());
       return;
     }
-
-    if (!isQueueInitialized) InitializeQueues();
 
     String event(docRx["e"].as<const char*>());
     String command(docRx["d"].as<const char*>());
@@ -112,11 +109,15 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
             }
           } else {
             // Поместить пришедшую команду в очередь обработки
-            if (queueLength < QSIZE_IN) {
-              queueLength++;
+            WEB_LOCK();
+            bool queued = queueLength < QSIZE_IN;
+            if (queued) {
               cmdQueue[queueWriteIdx++] = cmd;
               if (queueWriteIdx >= QSIZE_IN) queueWriteIdx = 0;
-            } else {
+              queueLength++;
+            }
+            WEB_UNLOCK();
+            if (!queued) {
               DEBUG(F("Переполнение очереди входящих команд - ")); DEBUG(QSIZE_IN); DEBUG(F("; ")); DEBUGLN(cmd);
               printMemoryInfo();
             }
@@ -152,6 +153,7 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
 // ----------------------------------------------------
 
 void initWebSocket() {
+  InitializeQueues();
   ws.onEvent(onEvent);
   server.addHandler(&ws);
 }
@@ -213,6 +215,7 @@ void SendWebKey(const String& key, const String& value) {
       } else {
         tmp = (first ? "`!`" : "`>`");                // '`!`' - признак начала незавершенной строки
         size_t cut = utf8SafeCut(str, max_part_len);
+        if (cut == 0) cut = max_part_len; // Защита от битого UTF8
         tmp += str.substring(0, cut);
         docTx.clear();
         docTx[key] = tmp;

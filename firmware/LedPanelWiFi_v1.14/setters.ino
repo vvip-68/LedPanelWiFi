@@ -1,6 +1,6 @@
 // Для поддержки работы Web нужно знать какой параметр изменился, чтобы отправить изменения на сервер
 // По этой причине нельзя напрямую присваивать новое значение переменной, нужно выполнить дополнительные действия,
-// чтобы зафиксировать изменение значения. Для этой цели данная страница содержит функции - сеттеры, 
+// чтобы зафиксировать изменение значения. Для этой цели данная страница содержит функции - сеттеры,
 // устанавливающие значения переменных.
 
 #include "timeProcessor.h"
@@ -8,12 +8,15 @@
 // Добавление ключа в список изменившихся параметров, чьи новые значения необходимо отправить на сервер
 void addKeyToChanged(const String& key) {
   String search('|'); search += key; search += '|';
-  // Если ключа еще нет в строке измененных параметров - добавить 
-  if (changed_keys.length() == 0) changed_keys = search; else 
-  if (changed_keys.indexOf(search) < 0) {
+
+  WEB_LOCK();
+  if (changed_keys.length() == 0) {
+    changed_keys = search;
+  } else if (changed_keys.indexOf(search) < 0) {
     changed_keys += key;
     changed_keys += '|';
   }
+  WEB_UNLOCK();
 }
 
 // PS isTurnedOff
@@ -102,14 +105,14 @@ void set_idleTime(uint32_t value) {
   addKeyToChanged("IT");
 }
 
-// AL isAlarming 
+// AL isAlarming
 void set_isAlarming(bool value) {
   if (isAlarming == value) return;
   isAlarming = value;
   #if (USE_E131 == 1)
     commandAlarming(isAlarming || isPlayAlarmSound);
   #endif
-  addKeyToChanged("AL");  
+  addKeyToChanged("AL");
 }
 
 // AL isPlayAlarmSound
@@ -182,7 +185,7 @@ void set_regionID2(uint32_t value) {
 void set_useTemperatureColor(bool value) {
   if (useTemperatureColor == value) return;
   putUseTemperatureColor(value);
-  useTemperatureColor = getUseTemperatureColor(); 
+  useTemperatureColor = getUseTemperatureColor();
   addKeyToChanged("WC");
 }
 
@@ -190,7 +193,7 @@ void set_useTemperatureColor(bool value) {
 void set_useTemperatureColorNight(bool value) {
   if (useTemperatureColorNight == value) return;
   putUseTemperatureColorNight(value);
-  useTemperatureColorNight = getUseTemperatureColorNight(); 
+  useTemperatureColorNight = getUseTemperatureColorNight();
   addKeyToChanged("WN");
 }
 
@@ -220,7 +223,7 @@ void set_IsFarenheit(bool value) {
 void set_ShowTempProps(int8_t value) {
   int8_t old = (showTempDegree ? 0x02 : 0x00) | (showTempLetter ? 0x01 : 0x00);
   if (old == value) return;
-  putShowTempProps(value);  
+  putShowTempProps(value);
   value = getShowTempProps();
   showTempDegree = (value & 0x02) > 0;
   showTempLetter = (value & 0x01) > 0;
@@ -231,7 +234,7 @@ void set_ShowTempProps(int8_t value) {
 void set_ShowTempTextProps(int8_t value) {
   int8_t old = (showTempTextDegree ? 0x02 : 0x00) | (showTempTextLetter ? 0x01 : 0x00);
   if (old == value) return;
-  putShowTempTextProps(value);  
+  putShowTempTextProps(value);
   value = getShowTempTextProps();
   showTempTextDegree = (value & 0x02) > 0;
   showTempTextLetter = (value & 0x01) > 0;
@@ -244,12 +247,12 @@ void set_ShowTempTextProps(int8_t value) {
 // EN thisMode
 void set_thisMode(int8_t value) {
   if (thisMode == value) return;
-  
+
   bool valid = (value == -1) || (value >= 0 && value < MAX_EFFECT) || (value >= SPECIAL_EFFECTS_START);
   if (!valid) return;
 
   valid = (value >= 0 && value < MAX_EFFECT);
-  
+
   // Переключили на новый режим
   thisMode = value;
   effect_name.clear();
@@ -271,10 +274,10 @@ void set_thisMode(int8_t value) {
 
   addKeyToChanged("EF");
   addKeyToChanged("EN");
-     
+
   #if (USE_E131 == 1)
     commandSetMode(thisMode);
-  #endif      
+  #endif
 }
 
 // BS
@@ -287,21 +290,21 @@ void set_GameButtonSpeed(uint8_t spd) {
     addKeyToChanged("BS");
   }
 }
-  
+
 // SM
 void set_CurrentSpecialMode(int8_t spc_mode) {
-  bool valid = spc_mode < MAX_SPEC_EFFECT; 
+  bool valid = spc_mode < MAX_SPEC_EFFECT;
   if (!valid) return;
   int8_t old_value = getCurrentSpecMode();
   if (old_value != spc_mode ) {
     putCurrentSpecMode(spc_mode);
   }
   specialModeId = spc_mode;
-  specialMode = specialModeId != -1;    
+  specialMode = specialModeId != -1;
   addKeyToChanged("SM");
 }
 
-// UT 
+// UT
 void set_EffectTextOverlayUsage(uint8_t effect, bool value) {
   bool valid = effect < MAX_EFFECT;
   if (!valid) return;
@@ -726,7 +729,7 @@ void set_ntpTimeZone(const String& value) {
 // NS ntpServerName
 void set_ntpServerName(const String& value) {
   if (getNtpServer() == value) return;
-  putNtpServer(value);  
+  putNtpServer(value);
   addKeyToChanged("NS");
   TimeProcessor::getInstance().setcustomntp(value.c_str());
 }
@@ -749,13 +752,13 @@ void set_pass(const String& value) {
   addKeyToChanged("NA");
   addKeyToChanged("NX");
 }
-              
+
 // AN apName
 void set_SoftAPName(const String& value) {
   if (getSoftAPName() == value) return;
   putSoftAPName(value);
   addKeyToChanged("AN");
-}              
+}
 
 // AA|AB apPass
 void set_SoftAPPass(const String& value) {
@@ -763,7 +766,7 @@ void set_SoftAPPass(const String& value) {
   putSoftAPPass(value);
   addKeyToChanged("AA");
   addKeyToChanged("AB");
-}              
+}
 
 // DH - ширина точки в больших часах
 void set_useDHCP(bool value) {
@@ -777,17 +780,17 @@ void set_wifi_connected(bool value) {
   if (wifi_connected == value) return;
   wifi_connected = value;
   addKeyToChanged("IP");
-}              
+}
 
 // IP IP_STA[]
 void set_StaticIP(uint8_t p1, uint8_t p2, uint8_t p3, uint8_t p4) {
-  IP_STA[0] = p1; 
-  IP_STA[1] = p2; 
-  IP_STA[2] = p3; 
-  IP_STA[3] = p4; 
+  IP_STA[0] = p1;
+  IP_STA[1] = p2;
+  IP_STA[2] = p3;
+  IP_STA[3] = p4;
   putStaticIP(p1, p2, p3, p4);
   addKeyToChanged("IP");
-}              
+}
 
 // OF needTurnOffClock
 void set_needTurnOffClock(bool value) {
@@ -802,7 +805,7 @@ void set_dawnDuration(uint8_t value) {
   if (dawnDuration == value) return;
   uint8_t alarmWeekDay = getAlarmWeekDay();
   uint8_t alarmEffect = getAlarmEffect();
-  uint8_t alarmDuration = getAlarmDuration();  
+  uint8_t alarmDuration = getAlarmDuration();
   putAlarmParams(alarmWeekDay,value,alarmEffect,alarmDuration);
   dawnDuration = getDawnDuration();
   addKeyToChanged("AD");
@@ -813,7 +816,7 @@ void set_alarmWeekDay(uint8_t value) {
   if (alarmWeekDay == value) return;
   uint8_t dawnDuration = getDawnDuration();
   uint8_t alarmEffect = getAlarmEffect();
-  uint8_t alarmDuration = getAlarmDuration();  
+  uint8_t alarmDuration = getAlarmDuration();
   putAlarmParams(value,dawnDuration,alarmEffect,alarmDuration);
   alarmWeekDay = getAlarmWeekDay();
   addKeyToChanged("AW");
@@ -824,7 +827,7 @@ void set_alarmEffect(uint8_t value) {
   if (alarmEffect == value) return;
   uint8_t alarmWeekDay = getAlarmWeekDay();
   uint8_t dawnDuration = getDawnDuration();
-  uint8_t alarmDuration = getAlarmDuration();  
+  uint8_t alarmDuration = getAlarmDuration();
   putAlarmParams(alarmWeekDay,dawnDuration,value,alarmDuration);
   alarmEffect = getAlarmEffect();
   addKeyToChanged("AE");
@@ -837,7 +840,7 @@ void set_alarmDuration(uint8_t value) {
   uint8_t dawnDuration = getDawnDuration();
   uint8_t alarmEffect = getAlarmEffect();
   putAlarmParams(alarmWeekDay,dawnDuration,alarmEffect,value);
-  alarmDuration = getAlarmDuration();  
+  alarmDuration = getAlarmDuration();
   addKeyToChanged("MD");
 }
 
@@ -862,7 +865,7 @@ void set_isDfPlayerOk(bool value) {
 #if (USE_MP3 == 1)
 // MU useAlarmSound
 void set_useAlarmSound(bool value) {
-  if (useAlarmSound == value) return;  
+  if (useAlarmSound == value) return;
   uint8_t alarmSound = getAlarmSound();
   uint8_t dawnSound = getDawnSound();
   uint8_t maxAlarmVolume = getMaxAlarmVolume();
@@ -873,7 +876,7 @@ void set_useAlarmSound(bool value) {
 
 // MV maxAlarmVolume
 void set_maxAlarmVolume(uint8_t value) {
-  if (maxAlarmVolume == value) return;  
+  if (maxAlarmVolume == value) return;
   bool    useAlarmSound = getUseAlarmSound();
   uint8_t alarmSound = getAlarmSound();
   uint8_t dawnSound = getDawnSound();
@@ -884,7 +887,7 @@ void set_maxAlarmVolume(uint8_t value) {
 
 // MA alarmSound
 void set_alarmSound(int8_t value) {
-  if (alarmSound == value) return;  
+  if (alarmSound == value) return;
   bool useAlarmSound = getUseAlarmSound();
   uint8_t dawnSound = getDawnSound();
   uint8_t maxAlarmVolume = getMaxAlarmVolume();
@@ -895,7 +898,7 @@ void set_alarmSound(int8_t value) {
 
 // MB dawnSound
 void set_dawnSound(int8_t value) {
-  if (dawnSound == value) return;  
+  if (dawnSound == value) return;
   bool    useAlarmSound = getUseAlarmSound();
   uint8_t alarmSound = getAlarmSound();
   uint8_t maxAlarmVolume = getMaxAlarmVolume();
@@ -906,14 +909,14 @@ void set_dawnSound(int8_t value) {
 
 // MP soundFolder
 void set_soundFolder(uint8_t value) {
-  if (soundFolder == value) return;  
+  if (soundFolder == value) return;
   soundFolder = value;
   addKeyToChanged("MP");
 }
 
 // MP soundFile
 void set_soundFile(uint8_t value) {
-  if (soundFile == value) return;  
+  if (soundFile == value) return;
   soundFile = value;
   addKeyToChanged("MP");
 }
@@ -947,7 +950,7 @@ void set_AM1_minute(uint8_t value) {
 void set_AM1_effect_id(int8_t value) {
   if (AM1_effect_id == value) return;
   putAM1effect(value);
-  AM1_effect_id = getAM1effect();  
+  AM1_effect_id = getAM1effect();
   addKeyToChanged("AM1A");
 }
 
@@ -1042,13 +1045,13 @@ void set_dusk_effect_id(int8_t value) {
 #if (USE_SD == 1)
 // SX isSdCardExist -- SD карта подключена к системе
 void set_isSdCardExist(bool value) {
-  if (isSdCardExist == value) return;  
+  if (isSdCardExist == value) return;
   isSdCardExist = value;
   addKeyToChanged("SX");
 }
 // SD isSdCardReady -- на SD-карте есть файлы с эффектами
 void set_isSdCardReady(bool value) {
-  if (isSdCardReady == value) return;  
+  if (isSdCardReady == value) return;
   isSdCardReady = value;
   addKeyToChanged("SD");
 }
@@ -1061,7 +1064,7 @@ void set_SyncWorkMode(eWorkModes value) {
   if (workMode == value) return;
   putSyncWorkMode(value);
   workMode = getSyncWorkMode();
-  addKeyToChanged("E1");  
+  addKeyToChanged("E1");
 }
 
 // E2 - syncMode
@@ -1069,7 +1072,7 @@ void set_SyncDataMode(eSyncModes value) {
   if (syncMode == value) return;
   putSyncDataMode(value);
   syncMode = getSyncDataMode();
-  addKeyToChanged("E2");  
+  addKeyToChanged("E2");
 }
 
 // E3 - syncGroup
@@ -1077,18 +1080,18 @@ void set_SyncGroup(uint8_t value) {
   if (syncGroup == value) return;
   putSyncGroup(value);
   syncGroup = getSyncGroup();
-  addKeyToChanged("E3");  
+  addKeyToChanged("E3");
 }
 
 void set_SyncViewport(int8_t masterX, int8_t masterY, int8_t localX, int8_t localY, int8_t localW, int8_t localH) {
   putSyncViewport(masterX, masterY, localX, localY, localW, localH);
   loadSyncViewport();
-  addKeyToChanged("EMX");  
-  addKeyToChanged("EMY");  
-  addKeyToChanged("ELX");  
-  addKeyToChanged("ELY");  
-  addKeyToChanged("ELW");  
-  addKeyToChanged("ELH");  
+  addKeyToChanged("EMX");
+  addKeyToChanged("EMY");
+  addKeyToChanged("ELX");
+  addKeyToChanged("ELY");
+  addKeyToChanged("ELW");
+  addKeyToChanged("ELH");
 }
 
 #endif
@@ -1096,7 +1099,7 @@ void set_SyncViewport(int8_t masterX, int8_t masterY, int8_t localX, int8_t loca
 void applyTimeZone(const String& value) {
   // value - правило времннОй зоны. Может впереди содержать трехзначный индекс строки в списке: 'MSK-3' или '349_MSK-3'
   // если индекс есть - нужно удалить его
-  String rule = value.indexOf('_') > 0 ? value.substring(4) : value; 
+  String rule = value.indexOf('_') > 0 ? value.substring(4) : value;
   TimeProcessor::getInstance().tzsetup(rule.c_str());
 }
-  
+

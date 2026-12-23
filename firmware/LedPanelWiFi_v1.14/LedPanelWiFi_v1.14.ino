@@ -958,16 +958,18 @@ void setup() {
       if (!index) {
         error = false;
         startTimer = millis();
-
         if (file) file.close();
-        String fileName('/'); fileName += filename;
-        if (LittleFS.exists(fileName)) LittleFS.remove(fileName);
-        file = LittleFS.open(fileName, "w");
-        if (file) {
-          DEBUGLOG(printf_P, PSTR("Создан файл: '%s'\n"), filename.c_str());
-        } else {
+
+        error = filename.indexOf('/') >= 0 || filename.indexOf("..") >= 0;
+        if (!error) {
+          String fileName('/'); fileName += filename;
+          if (LittleFS.exists(fileName)) LittleFS.remove(fileName);
+          file = LittleFS.open(fileName, "w");
+          error = !file;
+        }
+        if (error) {
           DEBUGLOG(printf_P, PSTR("Ошибка загрузки файла: '%s'\n"), filename.c_str());
-          error = true;
+          request->send(400, MIMETYPE_HTML, "File save error!");
         }
       }
 
@@ -1284,7 +1286,7 @@ void startWiFi(uint32_t waitTime) {
           DEBUG('.');
         }
 
-        fadeToBlackBy(leds, NUM_LEDS, 35);
+        if (leds != nullptr) fadeToBlackBy(leds, NUM_LEDS, 35);
         drawPixelXY(offset_x + cnt2, y, CRGB::Green);
         if (dir > 0) {
           if (cnt2++ >= width) dir = -1;
