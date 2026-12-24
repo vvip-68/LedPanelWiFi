@@ -974,13 +974,13 @@ uint8_t line_aux_state = 2;                      // Текущее состоя�
   #else
     #define MAX_BUFFER_SIZE 512                   // Максимальный размер сформированного JSON для отправки данных клиенту в WEB-браузер
   #endif
-  DynamicJsonDocument doc(MAX_BUFFER_SIZE);       // Объект сериализует структуру с данными, которые будут отправлены клиенту
-  DynamicJsonDocument docRx(MAX_BUFFER_SIZE);       // Объект сериализует структуру с данными, которые будут отправлены клиенту
-  DynamicJsonDocument docTx(MAX_BUFFER_SIZE);       // Объект сериализует структуру с данными, которые будут отправлены клиенту
+  DynamicJsonDocument doc(MAX_BUFFER_SIZE);       // Объект сериализует структуру с данными
+  DynamicJsonDocument docRx(MAX_BUFFER_SIZE);     // Объект сериализует структуру с данными, которые будут получены от клиента
+  DynamicJsonDocument docTx(MAX_BUFFER_SIZE);     // Объект сериализует структуру с данными, которые будут отправлены клиенту
 #else
-  ArduinoJson::JsonDocument doc;        // Объект сериализует структуру с данными, которые будут отправлены клиенту
-  ArduinoJson::JsonDocument docRx;        // Объект сериализует структуру с данными, которые будут отправлены клиенту
-  ArduinoJson::JsonDocument docTx;        // Объект сериализует структуру с данными, которые будут отправлены клиенту
+  ArduinoJson::JsonDocument doc;                  // Объект сериализует структуру с данными
+  ArduinoJson::JsonDocument docRx;                // Объект сериализует структуру с данными, которые будут получены от клиента
+  ArduinoJson::JsonDocument docTx;                // Объект сериализует структуру с данными, которые будут отправлены клиенту
 #endif
 // ----------------- ОБЩИЕ ПЕРЕМЕННЫЕ ЭФФЕКТОВ -------------------
 

@@ -8,7 +8,7 @@
 // Добавление ключа в список изменившихся параметров, чьи новые значения необходимо отправить на сервер
 void addKeyToChanged(const String& key) {
   String search('|'); search += key; search += '|';
-
+  // Если ключа еще нет в строке измененных параметров - добавить
   WEB_LOCK();
   if (changed_keys.length() == 0) {
     changed_keys = search;
