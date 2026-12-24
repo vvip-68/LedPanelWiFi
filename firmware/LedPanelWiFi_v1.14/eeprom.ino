@@ -832,7 +832,7 @@ uint8_t getMatrixMapHeight() {
 }
 
 void putMatrixSegmentWidth(uint8_t width) {
-  if (width == 0 && width > 128) width = 16;
+  if (width == 0 || width > 128) width = 16;
   if (width != getMatrixSegmentWidth()) {
     EEPROMwrite(80, width);
   }
@@ -3121,6 +3121,8 @@ bool loadEepromFromFile(const String& pStorage) {
       break;
     }
 
+    // На случай испорченного файла
+    buf[len_text - 1] = '\0'
     text = (char*)buf;
     saveTextLine(c, text);
 
@@ -3131,7 +3133,7 @@ bool loadEepromFromFile(const String& pStorage) {
   free(buf);
 
   if (!ok) {
-    free(buf);
+    //free(buf);
     message = F("Ошибка восстановления настроек из резервной копии: '"); message += fullName; message += '\'';
     DEBUGLN(message);
     return false;

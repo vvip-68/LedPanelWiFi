@@ -948,7 +948,16 @@ void setup() {
   });
 
   server.on("/", HTTP_POST,
-    []([[maybe_unused]] AsyncWebServerRequest * request){ },
+    [](AsyncWebServerRequest * request)
+    {
+      // Вызывается после окончания загрузки - здесь отправляется ответ клиенту.
+      // _tempObject задан только при успехе, память освободит сама библиотека
+      if (request->_tempObject) {
+        request->send(200, MIMETYPE_HTML, "File upload completed!");
+      } else {
+        request->send(400, MIMETYPE_HTML, "File save error!");
+      }
+    },
     [](AsyncWebServerRequest * request, String filename, size_t index, uint8_t *data, size_t len, bool final)
     {
       static unsigned long startTimer;
@@ -956,7 +965,6 @@ void setup() {
       static bool error;
 
       if (!index) {
-        error = false;
         startTimer = millis();
         if (file) file.close();
 
@@ -969,7 +977,6 @@ void setup() {
         }
         if (error) {
           DEBUGLOG(printf_P, PSTR("Ошибка загрузки файла: '%s'\n"), filename.c_str());
-          request->send(400, MIMETYPE_HTML, "File save error!");
         }
       }
 
@@ -979,8 +986,6 @@ void setup() {
           size_t wlen = file.write(data, len);
           error = wlen != len;
           if (error) {
-            request->send(400, MIMETYPE_HTML, "File save error!");
-            request->client()->close();
             DEBUGLOG(printf_P, PSTR("файл: '%s'. Ошибка записи.\n"), filename.c_str());
             file.close();
           }
@@ -1004,7 +1009,7 @@ void setup() {
 
             // Если файл со старыми настройками есть в папке назначения - удалить его
             if (LittleFS.exists(dstFile)) {
-                error = !LittleFS.remove(dstFile);
+              error = !LittleFS.remove(dstFile);
             }
             // Теперь переносим только что загруженный файл в место постоянного размещения и с новым имененм
             if (!error) {
@@ -1013,13 +1018,10 @@ void setup() {
           }
           if (error) {
             // Если была ошибка - сообщаем о неудачном завершении операци
-            request->send(400, MIMETYPE_HTML, "File save error!");
-            request->client()->close();
             DEBUGLOG(printf_P, PSTR("файл: '%s'. Ошибка записи.\n"), filename.c_str());
           } else {
-            // Если всё прошло ок - сообщаем об успешном завершении операции
-            request->send(200, MIMETYPE_HTML, "File upload completed!");
-            request->client()->close();
+            // Если всё прошло ок - отмечаем успешное завершение операции
+            request->_tempObject = malloc(1);
             uint32_t elapsed = millis() - startTimer;
             if (elapsed == 0) elapsed = 1;
             DEBUGLOG(printf_P, PSTR("Загрузка выполнена: %i байт за %.2f сек ( %.2f КБ/сек ).\n"), index + len, elapsed / 1000.0, 1.0 * (index + len) / elapsed);

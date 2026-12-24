@@ -1273,7 +1273,7 @@ String processMacrosInText(const String& text) {
       }
 
       // удаляем макрос
-      textLine.remove(idx, idx2 - idx + 1);
+      // Удаление уже было выше. Тут удалим часть текста? textLine.remove(idx, idx2 - idx + 1);
 
       // Есть еще вхождения макроса?
       idx = textLine.indexOf("{#");
@@ -2293,10 +2293,14 @@ String loadTextByIndex(uint8_t idx) {
     File file = LittleFS.open(fileName, "r");
     if (file) {
       // считываем содержимое файла
-      char* buf = (char*)malloc(1024);
-      memset(buf, '\0', 1024);
+      char* buf = (char*)malloc(1025);
+      if (buf == nullptr) {
+        file.close();
+        return text;
+      }
       size_t len = file.read((uint8_t*)buf, 1024);
       file.close();
+      buf[len <= 1024 ? len : 0] = '\0';
       if (len > 0) {
         text = String(buf);
         preparedText = text;
