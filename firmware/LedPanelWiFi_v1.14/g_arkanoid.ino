@@ -41,7 +41,7 @@ void arkanoidRoutine() {
     // modeCode = MC_ARKANOID;
     shelfMAX = pWIDTH - SHELF_LENGTH;
     buttons = 4;
-    newGameArkan();    
+    newGameArkan();
     FastLEDshow();
     delay(500);
   }
@@ -144,7 +144,7 @@ void arkanoidRoutine() {
       }
     }
 
-    if (checkBlocks()) gameOverArkan();    
+    if (checkBlocks()) gameOverArkan();
 
     drawPixelXY(ballX, ballY, GLOBAL_COLOR_1);
     for (uint8_t i = shelf_x; i < shelf_x + SHELF_LENGTH; i++) {
@@ -153,7 +153,7 @@ void arkanoidRoutine() {
   }
 }
 
-bool checkBlocks() {   
+bool checkBlocks() {
   // возвр ДА если блоков нет
   for (uint8_t j = pHEIGHT - 1; j > pHEIGHT - 1 - BLOCKS_H; j--) {
     for (uint8_t i = 0; i < pWIDTH; i++) {
@@ -166,12 +166,12 @@ bool checkBlocks() {
 }
 
 void redrawBlock(uint8_t blockX, uint8_t blockY) {
-  arkScore++;  
-  if (getPixColorXY(blockX, blockY) == BLOCK_COLOR_2) 
+  arkScore++;
+  if (getPixColorXY(blockX, blockY) == BLOCK_COLOR_2)
     drawPixelXY(blockX, blockY, BLOCK_COLOR_1);
-  else if (getPixColorXY(blockX, blockY) == BLOCK_COLOR_3) 
+  else if (getPixColorXY(blockX, blockY) == BLOCK_COLOR_3)
     drawPixelXY(blockX, blockY, BLOCK_COLOR_2);
-  else 
+  else
     drawPixelXY(blockX, blockY, 0);
 }
 

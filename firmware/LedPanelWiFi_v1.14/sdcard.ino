@@ -13,13 +13,13 @@ void InitializeSD() {
 
   set_isSdCardReady(false);
   set_isSdCardExist(false);
-  
+
   #if (USE_SD == 1 && FS_AS_SD == 0)
-    DEBUGLN(F("Инициализация SD-карты..."));  
+    DEBUGLN(F("Инициализация SD-карты..."));
     sd_card_ok = SD.begin(SD_CS_PIN);
     set_isSdCardExist(sd_card_ok);
   #else
-    DEBUGLN(F("Эмуляция SD-карты в FS."));  
+    DEBUGLN(F("Эмуляция SD-карты в FS."));
     sd_card_ok = true;
     set_isSdCardExist(true);
   #endif
@@ -34,7 +34,7 @@ void InitializeSD() {
 
   #if (USE_SD == 1 && FS_AS_SD == 0)
     File file;
-  
+
     #if defined(ESP32)
       String file_name(F("/t.t"));
     #else
@@ -43,18 +43,18 @@ void InitializeSD() {
 
     file = SD.open(file_name, FILE_WRITE);
     bool ok = file != 0;
-  
-    if (ok) {    
+
+    if (ok) {
       file.println(FIRMWARE_VER);
       file.close();
       ok = SD.remove(file_name);
     }
-    
-    if (!ok) {    
-      DEBUGLN(F("SD-карта только для чтения"));    
+
+    if (!ok) {
+      DEBUGLN(F("SD-карта только для чтения"));
     }
   #endif
-  
+
   DEBUGLN();
 }
 
@@ -67,11 +67,11 @@ void loadDirectory() {
 
   DEBUG(F("Папка с эффектами "));
   DEBUG(directoryName);
-  
+
   #if (USE_SD == 1 && FS_AS_SD == 0)
   if (SD.exists(directoryName)) {
-  #else    
-  if (LittleFS.exists(directoryName)) {    
+  #else
+  if (LittleFS.exists(directoryName)) {
   #endif
     DEBUGLN(F(" обнаружена."));
   } else {
@@ -82,48 +82,48 @@ void loadDirectory() {
   DEBUGLN(F("Загрузка списка файлов с эффектами..."));
 
   uint32_t file_size;
-  
+
   #if (USE_SD == 1 && FS_AS_SD == 0)
-    File folder = SD.open(directoryName);     
+    File folder = SD.open(directoryName);
     while (folder) {
       File entry =  folder.openNextFile();
-      
+
       // Очередной файл найден? Нет - завершить
       if (!entry) break;
-          
+
       if (!entry.isDirectory()) {
-              
+
         file_size = entry.size();
         {
           String file_name(entry.name());
           String fn(file_name);
           fn.toLowerCase();
-          
+
           if (!fn.endsWith(".out") || file_size == 0) {
             entry.close();
-            continue;    
+            continue;
           }
-      
+
           // Если полученное имя файла содержит имя папки (на ESP32 это так, на ESP8266 - только имя файла) - оставить только имя файла
           int16_t p = file_name.lastIndexOf("/");
           if (p >= 0) file_name = file_name.substring(p + 1);
           p = file_name.lastIndexOf(".");
           if (p >= 0) file_name = file_name.substring(0, p);
-                      
+
           nameFiles[countFiles++] = file_name;
         }
-        
+
         if (countFiles >= MAX_FILES) {
-          DEBUG(F("Максимальное количество эффектов: "));        
+          DEBUG(F("Максимальное количество эффектов: "));
           DEBUGLN(MAX_FILES);
           break;
         }
       }
-          
+
       entry.close();
     }
     folder.close();
-    
+
   #else
 
     #if defined(ESP32)
@@ -131,47 +131,47 @@ void loadDirectory() {
     #else
       Dir  folder = LittleFS.openDir(directoryName);
     #endif
-      
+
     while (true) {
 
       #if defined(ESP32)
         File entry = folder.openNextFile();
         if (!entry) break;
-      #else        
+      #else
         if (!folder.next()) break;
         File entry = folder.openFile("r");
       #endif
-                     
+
       if (!entry.isDirectory()) {
-              
+
         file_size = entry.size();
         {
           String file_name(entry.name());
           String fn(file_name);
           fn.toLowerCase();
-          
+
           if (!fn.endsWith(".out") || file_size == 0) {
             entry.close();
-            continue;    
+            continue;
           }
-    
+
           // Если полученное имя файла содержит имя папки (на ESP32 это так, на ESP8266 - только имя файла) - оставить только имя файла
           int16_t p = file_name.lastIndexOf("/");
           if (p >= 0) file_name = file_name.substring(p + 1);
           p = file_name.lastIndexOf(".");
           if (p >= 0) file_name = file_name.substring(0, p);
-                      
+
           nameFiles[countFiles++] = file_name;
         }
-        
+
         if (countFiles >= MAX_FILES) {
-          DEBUG(F("Максимальное количество эффектов: "));        
+          DEBUG(F("Максимальное количество эффектов: "));
           DEBUGLN(MAX_FILES);
           break;
         }
       }
       entry.close();
-    }        
+    }
     #if defined(ESP32)
     folder.close();
     #endif
@@ -213,7 +213,7 @@ String fileSizeToString(uint32_t file_size){
   float    fsize = file_size;
   String   fs_out("байт");
   String   str;
-  
+
   if (fsize > 1024) { fsize /= 1024.0; fs_out = "К"; sz++;}
   if (fsize > 1024) { fsize /= 1024.0; fs_out = "М"; sz++;}
   if (fsize > 1024) { fsize /= 1024.0; fs_out = "Г"; sz++;}
@@ -223,7 +223,7 @@ String fileSizeToString(uint32_t file_size){
   } else {
     char buf[32];
     snprintf(buf, sizeof(buf), "%.2f", fsize);
-    str += buf; str += ' '; str += fs_out;    
+    str += buf; str += ' '; str += fs_out;
   }
 
   return str;
@@ -240,13 +240,13 @@ void sortAndShow(const String& directoryName) {
 
   for (uint8_t x = 0; x < countFiles; x++) {
     String fileName(directoryName); fileName += '/'; fileName += nameFiles[x]; fileName += ".out";
-    
-    #if (USE_SD == 1 && FS_AS_SD == 0)    
+
+    #if (USE_SD == 1 && FS_AS_SD == 0)
     fxdata = SD.open(fileName);
     #else
     fxdata = LittleFS.open(fileName, "r");
     #endif
-    
+
     if (!fxdata) {
       error = true;
       DEBUG("   "); DEBUG(padRight(nameFiles[x],16)); DEBUGLN(F("ERR - ошибка загрузки"));
@@ -269,6 +269,7 @@ void sortAndShow(const String& directoryName) {
       DEBUG(padRight(s_fsize, 29));
       DEBUGLN(F("OK"));
     } else {
+      error = true;
       DEBUG(padRight(s_fsize, 25));
       DEBUGLN(F("ERR - ошибка формата"));
       nameFiles[x] = "";
@@ -300,7 +301,7 @@ void sortAndShow(const String& directoryName) {
 // ----------------------------------
 
 void sdcardRoutine() {
- 
+
  if (loadingFlag || play_file_finished) {
    //modeCode = MC_SDCARD;
 
@@ -313,14 +314,14 @@ void sdcardRoutine() {
 
    // Выбор другого файла - только если установлен loadingFlag
    // Если сюда попали по play_file_finished - блок if (loading) не выполняется - file_idx остается прежним - просто вернуться к началу проигранного файла и воспроизвести его еще раз.
-   // Это позволит длительное время "играть" эффект использую зацикленные короткие фрагменты 
+   // Это позволит длительное время "играть" эффект использую зацикленные короткие фрагменты
    // effectScaleParam2[MC_SDCARD]: 0 - случайный файл; 1 - последовательный перебор; 2 и далее - привести к индексы в массиве nameFiles
-   
+
    if (loadingFlag) {
 
      loadingFlag = false;
      int8_t currentFile = -1;
-     // Указан специальный эффект для бегущей строки? - брать его 
+     // Указан специальный эффект для бегущей строки? - брать его
      if (specialTextEffectParam >= 0)
        currentFile = specialTextEffectParam - 1;
      // Указано случайное воспроизведение файлов с карты?
@@ -335,7 +336,7 @@ void sdcardRoutine() {
         if (countFiles == 1) {
           file_idx = 0;
         } else if (countFiles == 2) {
-          file_idx = (file_idx != 0) ? 0 : 1;   
+          file_idx = (file_idx != 0) ? 0 : 1;
         } else if (currentFile == -1) {
           // Последовательный перебор файлов с SD-карты
           if (sf_file_idx < 0) sf_file_idx = 0;
@@ -363,13 +364,13 @@ void sdcardRoutine() {
     bool error = false;
 
     if (fxdata) fxdata.close();
-    
-    #if (USE_SD == 1 && FS_AS_SD == 0)    
+
+    #if (USE_SD == 1 && FS_AS_SD == 0)
     fxdata = SD.open(fileName);
     #else
     fxdata = LittleFS.open(fileName, "r");
     #endif
-    
+
     if (fxdata) {
       DEBUGLN(F("' -> ok"));
     } else {
@@ -420,7 +421,7 @@ void sdcardRoutine() {
 
     /*
     if (currentFile >= 0) {
-      currentFile++; 
+      currentFile++;
       if (currentFile > countFiles - 1) {
         currentFile = 0;
       }

@@ -64,17 +64,17 @@ void newGameMaze() {
     playerPos[0] = playerPos[0] - 1;
     drawPixelXY(playerPos[0], playerPos[1], 0x000000);
   }
-  
+
   drawPixelXY(playerPos[0], playerPos[1], GLOBAL_COLOR_2);
 
   FastLEDshow();
   delay(25);
 
-  mazeStarted = false;  
+  mazeStarted = false;
 }
 
 void mazeRoutine() {
-  if (loadingFlag || gameOverFlag) {  
+  if (loadingFlag || gameOverFlag) {
     FastLED.clear();
     loadingFlag = false;
     // размеры лабиринта ДОЛЖНЫ БЫТЬ НЕЧЁТНЫЕ независимо от размеров матрицы!
@@ -85,6 +85,10 @@ void mazeRoutine() {
     if (MAZE_HEIGHT % 2 == 0) MAZE_HEIGHT--;
     maxSolves = MAZE_WIDTH * MAZE_WIDTH * 5;
     if (!maze) maze = (char*)malloc(MAZE_WIDTH * MAZE_HEIGHT * sizeof(char));
+    if (!maze) {
+      setRandomMode();
+      return;
+    }
     newGameMaze();
     // modeCode = MC_MAZE;
   }
@@ -198,7 +202,7 @@ void smartMaze() {
   while (sum < MIN_PATH) {                          // пока длина пути меньше заданной
     attempt++;
     if (attempt > 200) break;                       // если совершено более 200 попыток, завершить алгоритм (если зависнет)
-    
+
     //randomSeed(millis());                         // зерно для генератора псевдослучайных чисел
     GenerateMaze(maze, MAZE_WIDTH, MAZE_HEIGHT);    // генерировать лабиринт
     SolveMaze(maze, MAZE_WIDTH, MAZE_HEIGHT);       // найти путь
@@ -317,7 +321,7 @@ void SolveMaze(char *maze, int8_t width, int8_t height) {
   int8_t x, y;
   int8_t dx, dy;
   int8_t forward;
-  // Remove the entry and exit. 
+  // Remove the entry and exit.
   maze[0 * width + 1] = 1;
   maze[(height - 1) * width + (width - 2)] = 1;
 

@@ -3122,7 +3122,7 @@ bool loadEepromFromFile(const String& pStorage) {
     }
 
     // На случай испорченного файла
-    buf[len_text - 1] = '\0'
+    buf[len_text - 1] = '\0';
     text = (char*)buf;
     saveTextLine(c, text);
 
