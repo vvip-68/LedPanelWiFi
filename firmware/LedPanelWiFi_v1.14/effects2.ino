@@ -1,12 +1,12 @@
 // *************************** Поток / Полосы **************************
 
-// По мотивам предложенного пользователем Zordog  
+// По мотивам предложенного пользователем Zordog
 
 #include "palettes.h"
 
 uint8_t gCurrentGradientPaletteNumber = 0;
 
-CRGBPalette16 gCurrentGradientPalette; 
+CRGBPalette16 gCurrentGradientPalette;
 CRGBPalette16 gTargetGradientPalette;
 
 void prizmata2Routine() {
@@ -18,7 +18,7 @@ void shadows2Routine() {
 }
 
 void processStreamRoutine(uint8_t aType) {
-  
+
   if (loadingFlag) {
     // modeCode = MC_PRIZMATA2;
     // modeCode = MC_SHADOWS2;
@@ -37,16 +37,16 @@ void processStreamRoutine(uint8_t aType) {
         gTargetGradientPalette = gGradientShadowsPalettes[ gCurrentGradientPaletteNumber ];
         break;
     }
-        
+
     FastLED.clear();
   }
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   uint8_t sinbpm = thisMode == MC_PRIZMATA2 ? map8(getEffectScaleParamValue(thisMode),1,242) : map8(getEffectScaleParamValue(thisMode),1,212);
-    
+
   EVERY_N_SECONDS(12) { chooseNextPalette(aType); }
   EVERY_N_MILLISECONDS(10) { nblendPaletteTowardPalette( gCurrentGradientPalette, gTargetGradientPalette, 12); }
-  
+
   // Сдвигаем всю матрицу на одну строку вниз
   shiftDown();
 
@@ -113,7 +113,7 @@ CRGBPalette16 myRainbow_p = my_rainbow_with_white_gp;
 uint8_t  the_figCount = 0; // количество фигур в вейерверке - от 4 до (pWIDTH / 4) * (pHEIGHT / 4)
 
 Firework *firework = NULL;
-  
+
 void fireworksRoutine() {
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(MC_FIREWORKS));
@@ -122,21 +122,21 @@ void fireworksRoutine() {
   if      (pWIDTH  > pHEIGHT) the_sizeMax = pWIDTH / 2;
   else if (pHEIGHT > pWIDTH)  the_sizeMax = pHEIGHT / 2;
   else                        the_sizeMax = pWIDTH / 2;
-  
+
   if (loadingFlag) {
     // modeCode = MC_FIREWORKS;
 
     loadingFlag = false;
-    fireworksRoutineRelease();    
-    
+    fireworksRoutineRelease();
+
     the_figCount = map8(getEffectScaleParamValue2(MC_FIREWORKS),4,(pWIDTH / 4) * (pHEIGHT / 4));
     if (firework == NULL) { firework = new Firework[the_figCount]; }
-    if (firework == NULL) { 
+    if (firework == NULL) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
+      return;
     }
-    
+
     for (uint8_t i = 0; i < the_figCount; i++ ) {
       firework[i].the_figState   = false;
       firework[i].the_figMode    = (random8(0, 99) % 4) == 0 ? 0 : 1;   // Соотношение круговых фейерверков к звездочным - 1:3
@@ -179,25 +179,25 @@ void fireworksRoutine() {
         firework[i].the_figSize    = 0;
         firework[i].the_figSizeMax = random8(the_sizeMax/2,the_sizeMax);
         firework[i].the_figHue     = random8(0, 224);
-        firework[i].the_figPos     = 0;         
+        firework[i].the_figPos     = 0;
         firework[i].the_figState   = !firework[i].the_figState;
       }
     }
-    
+
   }
-  
+
 }
 
 void fireworksRoutineRelease() {
 
-  if (firework != NULL) { free(firework); firework = NULL; }
+  if (firework != NULL) { delete[] firework; firework = NULL; }
 
 }
 
 void drawSnowflakesBlend(int x0, int y0, int figSize, CRGB color) {
 
   int16_t pn;
-  
+
   if (figSize == 0) {
     pn = getPixelNumber(x0, y0); if (pn >= 0 && pn < NUM_LEDS) nblend(leds[pn], color, 128);
     return;

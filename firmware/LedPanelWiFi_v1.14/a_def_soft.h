@@ -4,13 +4,13 @@
 // При этом если флаг EEPROM_OK в строке 7 этого файла был изменен и не совпадает со считанными яз ячейки #0 значением -
 // выполняется инициализация параметров значениями по умолчанию (функция loadSettings() в eeprom.ino, ветвь if (isInitialized) -> false )
 
-#define EEPROM_OK     0xE3                         // Флаг, показывающий, что EEPROM инициализирована корректными данными 
+#define EEPROM_OK     0xE3                         // Флаг, показывающий, что EEPROM инициализирована корректными данными
 
 // ******************* ОПРЕДЕЛЕНИЯ ПАРАМЕТРОВ подключения к сети *********************
 
 // Внимание!!! Если вы меняете эти значения ПОСЛЕ того, как прошивка уже хотя бы раз была загружена в плату и выполнялась,
 // чтобы изменения вступили в силу нужно также изменить значение константы EEPROM_OK в строке 7 этого файла (см.выше)
-// или в Arduino IDE в меню "Инструменты" 
+// или в Arduino IDE в меню "Инструменты"
 //  для esp8266 -> "Erase Flash" выбрать значение "All Flash Contents"
 //  для esp32   -> "Erase All Flash Before Sketch Upload" выбрать значение true
 
@@ -39,9 +39,8 @@
 #endif
 
 // ------------------------ Сервер времени ---------------------
-
-#define DEFAULT_NTP_SERVER PSTR("ntp0.ntp-servers.net") // NTP сервер по умолчанию "time.nist.gov"
-#define DEFAULT_AP_NAME    PSTR("PanelAP")              // Имя точки доступа по умолчанию 
+//define DEFAULT_NTP_SERVER PSTR("ntp0.ntp-servers.net") // NTP сервер по умолчанию "time.nist.gov"
+#define DEFAULT_AP_NAME    PSTR("PanelAP")              // Имя точки доступа по умолчанию
 #define DEFAULT_AP_PASS    PSTR("12341234")             // Пароль точки доступа по умолчанию
 
 // ------------ Настройки региона погоды и часового пояса
@@ -51,7 +50,7 @@
                                                  // Найдите указанный файл определения временнЫх зон, найдите поиском ваш город или ближайший, расположенный в том же часовом поясе. Возьмите значение поля "value" и вставьте
                                                  // его сюда, внутрь конструкции PSTR(""). Или оставьте это значение как есть. По умолчанию - это часовой пояс для Москвы. В WebUI на закладке "Часы" вы сможете настроить свою временнУю зону
 #endif
-                                                 
+
 #ifndef WEATHER_REGION_YDX
 #define WEATHER_REGION_YDX 62                    // Код региона погоды по Yandex
 #endif
@@ -134,7 +133,7 @@
 #define MC_SLIDE                49
 #define MC_SDCARD               50
 
-#define MAX_EFFECT_SUPPORT      51         // Количество эффектов, максимально поддерживаемых прошивкой (служит для выделения памяти под массивы параметров) 
+#define MAX_EFFECT_SUPPORT      51         // Количество эффектов, максимально поддерживаемых прошивкой (служит для выделения памяти под массивы параметров)
 
 uint8_t MAX_EFFECT = 0;                    // Количество эффектов, реально определенных в прошивке с учетом ключей компиляции
 
@@ -153,15 +152,15 @@ uint8_t MAX_EFFECT = 0;                    // Количество эффект�
 #define IDX_LINE F("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
 
 // Строка, определяющая порядок воспроизведения эффектов, если не используется Random-режим. По умолчанию порядок следования - от эффекта ID=0 до ID=MAX_EFFECT-1;
-// В EEPROM хранятся блоки описания параметров эффектов (с адреса EFFECT_EEPROM и далее 10 байт на эффект). 
+// В EEPROM хранятся блоки описания параметров эффектов (с адреса EFFECT_EEPROM и далее 10 байт на эффект).
 // В блоке байт 'order' хранит порядковый номер очередности воспроизведения эффектов, начиная с 0. Значение в этом байте 255 означает "не использовать"
 // Инициализация строки порядка очередности происходит в процедуре loadEffectOrder() в eeprom.ino - читаются последовательно все блоки эффектов, из каждого блока извлекается порядковый номер
-// и ID эффекта приведенный к символу из IDX_LINE записывается в соответствующую позицию строки effect_order.  
+// и ID эффекта приведенный к символу из IDX_LINE записывается в соответствующую позицию строки effect_order.
 // Пример строки effect_order = "FR1H5aShik" - определено 10 эффектов в порядке их использования. Позиция буквы (индекс) в строке - порядок чередования эффектов.
 // Буква, кодирующая ID эффекта - по индексу буквы в строке IDX_LINE определяется ID эффекта. Например буква F соответствует эффекту с ID=15 - MC_NOISE_RAINBOW
 String  effect_order;
 
-// текущей индекс в строке effect_order - изменяется от 0 до конец строки, после чего возвращается в 0 
+// текущей индекс в строке effect_order - изменяется от 0 до конец строки, после чего возвращается в 0
 // при режиме последовательного перебора избранных эффектовю При случайном выборе эффекта соответствует позиции
 // текущего выбранного эффекта в строке доступных (избранных) эффектов effect_order
 uint8_t effect_order_idx = 0;
@@ -179,25 +178,25 @@ enum  eModes   {NORMAL, COLOR, TEXT}        parseMode; // Текущий реж�
 uint8_t CLOCK_SIZE = 0;                     // Размер горизонтальных часов: 0 - авто; 1 - цифры 3x5; 2 - цифры 5х7
 uint8_t CLOCK_ORIENT = 0;                   // Ориентация отображения часов: 0 горизонтальные, 1 вертикальные
 uint8_t CLOCK_MOVE_DIVIDER = 3;             // Делитель такта таймера эффектов для движения часов оверлея (режим прокручивания часов по горизонтали)
-uint8_t CLOCK_MOVE_CNT = CLOCK_MOVE_DIVIDER;// Текущее значения счетчика сдвига 
+uint8_t CLOCK_MOVE_CNT = CLOCK_MOVE_DIVIDER;// Текущее значения счетчика сдвига
 
 uint8_t clockScrollSpeed = D_CLOCK_SPEED;   // Скорость прокрутки часов
-uint8_t c_size = 0;                         // тип часов: 0 - авто; 1 - шрифт 3x5; 2 - шрифт 5х7; вычисляется в зависимости от настроек и параметров матрицы 
+uint8_t c_size = 0;                         // тип часов: 0 - авто; 1 - шрифт 3x5; 2 - шрифт 5х7; вычисляется в зависимости от настроек и параметров матрицы
 bool time_h12 = false;                      // Время - в 12-часовом формате
 
 int8_t   CLOCK_XC    = 0;                   // Текущая позиция центра часов (разделительные точки) по оси Х с учетом скроллинга
 
 int8_t   CLOCK_X     = 0;                   // Прямоугольник полного размера области часов, рассчитанный для текущего размера часов по максимуму возможной занимаемой области
-uint8_t  CLOCK_W     = 0;              
-uint8_t  CLOCK_H     = 0;              
+uint8_t  CLOCK_W     = 0;
+uint8_t  CLOCK_H     = 0;
 
 int8_t   TEMP_X      = 0;                   // Прямоугольник полного размера области температуры, рассчитанный для текущего размера часов по максимуму возможной занимаемой области
-uint8_t  TEMP_W      = 0;              
-uint8_t  TEMP_H      = 0;              
+uint8_t  TEMP_W      = 0;
+uint8_t  TEMP_H      = 0;
 
 int8_t   CALENDAR_X  = 0;                   // Прямоугольник полного размера области календаря, рассчитанный для текущего размера часов по максимуму возможной занимаемой области
-uint8_t  CALENDAR_W  = 0;              
-uint8_t  CALENDAR_H  = 0;              
+uint8_t  CALENDAR_W  = 0;
+uint8_t  CALENDAR_H  = 0;
 
 uint8_t  clock_show_variant = 0;            // флаги вариантов размещения календаря и темепратуры - относительно часов или произвольно по указанному смещению
                                             //   флаги b7b6b5b4b3b2b1b0 - b1b0 - отображ календаря 00 - в позиции часов, 11 - произвольно; 01 и 10 - зарезервировано
@@ -208,7 +207,7 @@ uint8_t  clock_show_alignment = 0;          // Флаги выравнивани
                                             //                          - b5b4 - выравнивание температуры 00 - центр 01 - лево 10 - право 11 - зарезервировано
 uint8_t  hide_on_text_running = 3;          // Флаги: скрывать при бегущей строке b0 - часы  b1 - календарь  b2 - температуру
 
-uint8_t  clock_cycle_phase = 0;             // Фаза цикла отображения часов 0-3 (T1-T4) 
+uint8_t  clock_cycle_phase = 0;             // Фаза цикла отображения часов 0-3 (T1-T4)
 uint32_t showDateStateLastChange = 0;       // Время, когда отображение часов сменилось на отображение календаря и наоборот
 
 uint8_t  clock_cycle_T1 = 240;              // Время фазы циклов T1/T3 отображения элементов часов
@@ -221,13 +220,13 @@ bool     clockDotSpace = true;              // Точки в больших ча
 int8_t   calendarYearWidth = 2;             // Отображение года в календаре - 2/4 цифры
 int8_t   calendarYearLines = 2;             // Отображение года в календаре - 1/2 строки
 
-int8_t   clockOffsetX = 0;                  // Смещение часов относительно центра (коррекция положения по оси X)  
-int8_t   clockOffsetY = 0;                  // Смещение часов относительно центра (коррекция положения по оси Y)  
-int8_t   tempOffsetX = 0;                   // Смещение температуры относительно центра (коррекция положения по оси X)  
-int8_t   tempOffsetY = 0;                   // Смещение температуры относительно центра (коррекция положения по оси Y)  
-int8_t   calendarOffsetX = 0;               // Смещение календаря относительно центра (коррекция положения по оси X)  
-int8_t   calendarOffsetY = 0;               // Смещение календаря относительно центра (коррекция положения по оси Y)  
-int8_t   textOffsetY = 0;                   // Смещение бегущей строки относительно центра (коррекция положения по оси Y)  
+int8_t   clockOffsetX = 0;                  // Смещение часов относительно центра (коррекция положения по оси X)
+int8_t   clockOffsetY = 0;                  // Смещение часов относительно центра (коррекция положения по оси Y)
+int8_t   tempOffsetX = 0;                   // Смещение температуры относительно центра (коррекция положения по оси X)
+int8_t   tempOffsetY = 0;                   // Смещение температуры относительно центра (коррекция положения по оси Y)
+int8_t   calendarOffsetX = 0;               // Смещение календаря относительно центра (коррекция положения по оси X)
+int8_t   calendarOffsetY = 0;               // Смещение календаря относительно центра (коррекция положения по оси Y)
+int8_t   textOffsetY = 0;                   // Смещение бегущей строки относительно центра (коррекция положения по оси Y)
 
 int8_t   debug_hours = -1;                  // Для отладки позиционирования часов / температуры / календаря
 int8_t   debug_mins = -1;
@@ -239,13 +238,13 @@ int8_t   debug_move = 0;                    // Сдвиг центральног
 bool     debug_cross = false;               // Отображать центральное перекрестье относительно которого высчитывается позиция часов / календаря / температуры
 bool     debug_frame = false;               // Отображать рамку размещения области часов / температуры / календаря для отладки их расположения на матрице
 
-// Часы могут отображаться: 
-// - вертикальные при высоте матрицы >= 11 и ширине >= 7; 
+// Часы могут отображаться:
+// - вертикальные при высоте матрицы >= 11 и ширине >= 7;
 // - горизонтальные при ширене матрицы >= 15 и высоте >= 5
 // минимальная ширина горизонтальных часов - 15 символов, т.к если большие часы не помещаются по ширине - автоматически используются маленькие часы
 
 bool allowVertical, allowHorizontal;
-bool allow_two_row = false;                 // высота матрицы позволяет размещать календарь и часы с температурой в две строки или вертикальные часы 
+bool allow_two_row = false;                 // высота матрицы позволяет размещать календарь и часы с температурой в две строки или вертикальные часы
 
 uint8_t  COLOR_MODE = 0;                    // Режим цвета часов
                                             //  0 - монохром
@@ -257,12 +256,12 @@ uint8_t  COLOR_MODE = 0;                    // Режим цвета часов
 uint8_t  nightClockBrightness = 16;         // Яркость отображения ночных часов
 uint8_t  nightClockColor = 0;               // Цвет ночных часов: 0 - R; 1 - G; 2 - B; 3 - C; 4 - M; 5 - Y; 6 - W;
 bool     needTurnOffClock = false;          // Выключать индикатор часов TM1637 при выключении устройства (true); если False - при отключении панели индикатор TM1637 продолжает показывать текущее время
- 
+
 
 int8_t   hrs = 0, mins = 0, sec = 0;        // Для получения текущего времени. Инициализировано как 01.01.1970 00:00
 int8_t   secs = 0, aday = 1, amnth = 1;
 int16_t  ayear = 1970;
-bool     dotFlag;                           // флаг: в часах рисуется точки 
+bool     dotFlag;                           // флаг: в часах рисуется точки
 
 int8_t   lastClockX, lastClockW;
 int8_t   lastCalendarX, lastCalendarW;
@@ -286,7 +285,7 @@ bool     validClockX, validCalendarX, validTemperatureX;
   #define LET_WIDTH 10                      // ширина буквы шрифта
   #define LET_HEIGHT 16                     // высота буквы шрифта
   #define SPACE 2                           // пробел между буквами
-#else  
+#else
   #define LET_WIDTH 8                       // ширина буквы шрифта
   #define LET_HEIGHT 13                     // высота буквы шрифта
   #define SPACE 1                           // пробел между буквами
@@ -297,12 +296,12 @@ uint8_t  textScrollSpeed = D_TEXT_SPEED;    // Скорость прокрутк
 uint16_t TEXT_INTERVAL = 600;               // Интервал (время в секундах) между отображением строк
                                             // следующая бегущая строка будет отображена через указанное кол-во секунд
                                             // 0 - отключено, следующая строка отображается после завершения текущей
-                                         
+
 uint8_t  COLOR_TEXT_MODE = 0;               // Режим цвета текста бегущей строки и самой бегущей строки
                                             //  0 - монохром
                                             //  1 - радужная смена (каждая цифра)
                                             //  2 - каждая цифра свой цвет
-                                         
+
 // --- Параметры отображения текущей бегущей строки
 static const char FS_TEXT_STORAGE[] PROGMEM = "/web/a/txt"; // Все строки хранятся в файловой системе микроконтроллера в папке '/web/a/txt'
 static const char FS_BACK_STORAGE[] PROGMEM = "/web/a";     // Backup хранится в файловой системе микроконтроллера в папке '/web/a'
@@ -312,7 +311,7 @@ uint8_t  TEXTS_MAX_COUNT = 0;               // Сколько строк под�
 String   textIndecies;                      // Индексы (порядок следования) текстов бегущей строки (строка с индексом '0' из хранилиша)
 String   textStates;                        // Строка статусов бегущих строк - длина TEXTS_MAX_COUNT (кол-во строк), каждый символ - 0..5 - статус строки
 int16_t  textShowTime = -1;                 // Если больше нуля - сколько времени отображать бегущую строку в секундах; Если 0 - используется textShowCount; В самой строке спец-макросом может быть указано кол-во секунд
-uint8_t  textShowCount = 1;                 // Сколько раз прокручивать текст бегущей строки поверх эффектов; По умолчанию - 1; В самой строке спец-макросом может быть указано число 
+uint8_t  textShowCount = 1;                 // Сколько раз прокручивать текст бегущей строки поверх эффектов; По умолчанию - 1; В самой строке спец-макросом может быть указано число
 uint8_t  textCurrentCount = 0;              // Сколько раз текст очередной бегущей строки поверх эффектов уже показан
 bool     useSpecialTextColor = false;       // В текущей бегущей строке был задан цвет, которым она должна отображаться
 uint32_t specialTextColor = 0xffffff;       // Цвет отображения бегущей строки, может быть указан макросом в строке. Если не указан - используются глобальные настройки цвета бегущей строки
@@ -342,27 +341,27 @@ int16_t  offset;                            // Смещение позиции �
 bool     isPTextCentered;                   // Текущая бегущая строка содержит макрос {P} и флаг отображения остатка секунд по центру матрицы
 bool     noCounterInText;                   // В бегущей строке с макросом {P} остатка секунд в тексте не отображать
 int16_t  pTextCount;                        // Счетчик сколько раз уже отобразилась текущая строка с макросом {P}
-int8_t   currentTimerEffectId = -1;         // Для какого эффекта установлен текущий таймер 
+int8_t   currentTimerEffectId = -1;         // Для какого эффекта установлен текущий таймер
 
 #if (USE_TEXT_CACHE == 1)
 String   textLines[36];                     // Кэш хранения текстов бегущей строки в оперативной памяти
 #endif
 
-// --- 
+// ---
 
 uint32_t textStartTime = 0;                 // Время начала отображения текущей бегущей строки
 uint32_t textLastTime = 0;                  // Время завершения отображения последней показанной бегущей строки
 uint32_t textLastSend = 0;                  // Время последней отправки очередной строки списка строк в телефон
 uint32_t textAllowBegin = 0;                // Для строк с макросом {S} - время начала допустимого интервала отображения unixTime
 uint32_t textAllowEnd = 4294967295;         // Для строк с макросом {S} - время конца допустимого интервала отображения unixTime
-String   textAllowWeekDays;                 // Для строк с макросом {S} - дни недели допустимого интервала отображения unixTime 
+String   textAllowWeekDays;                 // Для строк с макросом {S} - дни недели допустимого интервала отображения unixTime
 
 bool     loadingTextFlag = false;           // Флаг инициализации показа строки в режиме MC_TEXT (показ IP адреса); для новой строки оверлейного текста используется специальный вызов prepareNextText() в custom.ino
 bool     showTextNow = false;               // флаг: что в настоящий момент нужно отображать оверлеем: true - оверлей бегущей строки; false - оверлей часов;
 bool     fullTextFlag = false;              // флаг: текст бегущей строки показан полностью (строка убежала)
 bool     gameOverFlag = false;              // флаг: демо-игра завершена
 
-// --- 
+// ---
 
 typedef struct  {                           // Структура описателя событий постоянного контроля
   time_t moment;                            // unixtime - ближайший момент времени наступления события
@@ -412,6 +411,15 @@ bool     isQueueInitialized = false;        // Массивы очереди в�
 
 String   changed_keys;                      // Строка, содержащая список измененных параметров, чье состояние требуется отправить серверу
 
+#if defined(ESP32)
+  SemaphoreHandle_t webMutex = xSemaphoreCreateMutex();
+  #define WEB_LOCK()   xSemaphoreTake(webMutex, portMAX_DELAY)
+  #define WEB_UNLOCK() xSemaphoreGive(webMutex)
+#else
+  #define WEB_LOCK()
+  #define WEB_UNLOCK()
+#endif
+
 #define  TOPIC_ERR      "err"               // Топик - отправка уведомлений об ошибке клиенту
 #define  TOPIC_ALM      "alm"               // Топик - отправка клиенту сообщений о событиях будильника
 #define  TOPIC_AMD      "amd"               // Топик - отправка клиенту сообщений о событиях авторежимов по времени
@@ -425,7 +433,7 @@ String   changed_keys;                      // Строка, содержаща�
 // ---------------------------------------------------------------
 
 bool     useSoftAP = false;                 // использовать режим точки доступа
-bool     wifi_connected = false;            // true - подключение к wifi сети выполнена  
+bool     wifi_connected = false;            // true - подключение к wifi сети выполнена
 bool     ap_connected = false;              // true - работаем в режиме точки доступа;
 bool     wifi_print_ip = false;             // Включен режим отображения текущего IP на индикаторе TM1637
 bool     wifi_print_ip_text = false;        // Включен режим отображения текущего IP на матрице
@@ -452,10 +460,10 @@ bool     init_weather = false;              // Флаг: true - погода п�
   String   dayTime;                           // "Темное время суток" / "Светлое время суток"
   bool     isNight;                           // день / ночь
   bool     isFarenheit;                       // true - в Фаренгейтах, false - в Цельсиях
-  int8_t   temperature;                       // Текущая температура 
+  int8_t   temperature;                       // Текущая температура
   int16_t  weather_code;                      // код погодных условий для OpenWeatherMap
 
-  String   icon;                              // код иконки, содержит зашифрованный статус погодных условий 
+  String   icon;                              // код иконки, содержит зашифрованный статус погодных условий
   uint32_t weather_t = 0;                     // Время, прошедшее с запроса данных с сервера погоды (таймаут)
   uint8_t  weather_cnt = 0;                   // Счетчик попыток получить данные от сервера
   uint32_t weather_time;                      // Время последнего получения погоды;
@@ -535,9 +543,9 @@ class    Mp3Notify;
   #endif
   #if (CONFIG_IDF_TARGET_ESP32)
     #define mp3Serial Serial2
-  #else  
+  #else
     #define mp3Serial Serial1
-  #endif  
+  #endif
 #endif
 
 DfMp3    dfPlayer(mp3Serial);
@@ -545,7 +553,7 @@ DfMp3    dfPlayer(mp3Serial);
 int16_t  alarmSoundsCount = 0;              // Кол-во файлов звуков в папке '01' на SD-карте
 int16_t  dawnSoundsCount = 0;               // Кол-во файлов звуков в папке '02' на SD-карте
 int16_t  noteSoundsCount = 0;               // Кол-во файлов звуков в папке '03' на SD-карте
-uint8_t  soundFolder = 0;                   // Текущая используемая папка со звуками 
+uint8_t  soundFolder = 0;                   // Текущая используемая папка со звуками
 uint8_t  soundFile = 0;                     // Текущий используемый файл звука в папке
 int8_t   fadeSoundDirection = 1;            // направление изменения громкости звука: 1 - увеличение; -1 - уменьшение
 uint8_t  fadeSoundStepCounter = 0;          // счетчик шагов изменения громкости, которое осталось сделать
@@ -583,7 +591,7 @@ uint8_t  maxAlarmVolume = 30;               // Максимальная гром
   uint32_t fade_time;                       // Для плавного изменения яркости индикатора при сработавшем будильнике
   uint8_t  lastDisplay[4];                  // Содержимое вывода на индикатор TM1637 (последнее выведенное)
   uint8_t  currDisplay[4];                  // Содержимое вывода на индикатор TM1637 (подготовленное к выводу)
-  uint8_t  lastDisplayBrightness;           // Текушая яркость дисплея (последнее примененное значение 
+  uint8_t  lastDisplayBrightness;           // Текушая яркость дисплея (последнее примененное значение
   uint8_t  currDisplayBrightness;           // Яркость дисплея, которую требуется установить
   bool     lastDotState;                    // Текущее (последнее установленное) состояние точки на дисплее
   bool     currDotState;                    // Новое состояние точки на дисплее, которое требуется показать
@@ -718,7 +726,7 @@ String   effect_name;                       // текущий режим - на�
 #define  SCORE_SIZE 1                       // размер символов счёта в игре. 0 - маленький для 8х8 (шрифт 3х5), 1 - большой (шрифт 5х7)
 
 bool     gameDemo = true;                   // Игры Тетрис, Лабиринт, Змейка работают в демо-режиме
-bool     gamePaused = false;                // Игра на паузе (при ручном управлении игрой) 
+bool     gamePaused = false;                // Игра на паузе (при ручном управлении игрой)
 uint8_t  buttons;                           // Эмуляция кнопок управления играми в демо-режиме
 
 // ---------------------------------------------------------------
@@ -728,8 +736,8 @@ timerMinim effectTimer(D_EFFECT_SPEED);     // Таймер скорости э�
 timerMinim clockTimer(D_CLOCK_SPEED);       // Таймер смещения оверлея часов
 timerMinim textTimer(D_TEXT_SPEED);         // Таймер смещения оверлея часов
 timerMinim halfsecTimer(500);               // Полусекундный таймер точек часов
-timerMinim idleTimer(idleTime);             // Таймер бездействия ручного управления для автоперехода в демо-режим 
-timerMinim dawnTimer(1000);                 // Таймер шага рассвета для будильника "рассвет" 
+timerMinim idleTimer(idleTime);             // Таймер бездействия ручного управления для автоперехода в демо-режим
+timerMinim dawnTimer(1000);                 // Таймер шага рассвета для будильника "рассвет"
 timerMinim alarmSoundTimer(4294967295);     // Таймер выключения звука будильника
 timerMinim fadeSoundTimer(4294967295);      // Таймер плавного включения / выключения звука
 timerMinim saveSettingsTimer(15000);        // Таймер отложенного сохранения настроек
@@ -740,7 +748,7 @@ timerMinim weatherTimer(1000 * 60 * SYNC_WEATHER_PERIOD); // Получаем т
 
 // ********************* ДЛЯ ПАРСЕРА КОМАНДНЫХ ПАКЕТОВ *************************
 
-#define    PARSE_AMOUNT  16                 // максимальное количество значений в массиве, который хотим получить 
+#define    PARSE_AMOUNT  16                 // максимальное количество значений в массиве, который хотим получить
 int32_t    intData[PARSE_AMOUNT];           // массив численных значений после парсинга - для WiFi часы время синхронизации может быть отрицательным +
                                             // период синхронизации может быть больше 255 мин - нужен тип int32_t
 
@@ -753,15 +761,15 @@ e131_packet_t *e131_packet;                 // Пакет данных форм�
 
 // Режимы работы панели - Самостоятельный без поддержки синхронизации, Мастер (ведущий), Слушатель (подчиненный)
 enum  eWorkModes   {
-  STANDALONE, 
-  MASTER, 
+  STANDALONE,
+  MASTER,
   SLAVE
-} workMode, prevWorkMode; 
+} workMode, prevWorkMode;
 
 // Режим синхронизации
-enum  eSyncModes   {                        // Данные в E1.31 пакете  
+enum  eSyncModes   {                        // Данные в E1.31 пакете
   PHYSIC,                                   // соответствуют физическому порядку следования диодов в цепочке соединения матрицы (самый быстрый)
-  LOGIC,                                    // соответствуют логическому порядку, начиная с левого верхнего угла X,Y=0,0, далее вправо по X? затем вниз по Y (медленный, но позволяет правильно работать устройствам с разным типом подключения и размером матриц)  
+  LOGIC,                                    // соответствуют логическому порядку, начиная с левого верхнего угла X,Y=0,0, далее вправо по X? затем вниз по Y (медленный, но позволяет правильно работать устройствам с разным типом подключения и размером матриц)
   COMMAND                                   // пакет не содержит данных RGB светодиодов. Мастер отправляет ведомым команды на включение того или иного режима, которые ведомые устройства обрабатывают самостоятельно.
 } syncMode, prevSyncMode;
 
@@ -777,10 +785,10 @@ uint8_t    e131_cid[16];                    // Идентификатор уст
 
 uint16_t   frameCnt = 0;                    // Количество принятых фреймов по потоку E1.31 за интервал времени
 uint32_t   last_fps_time = 0;               // Последнее время отображения / расчета FPS потока
-                             
+
                                             // В режиме синхронизации SLAVE / COMMAND
 uint8_t    syncEffectSpeed;                 // Скорость эффекта
-uint8_t    syncEffectContrast;              // Контраст эффекта 
+uint8_t    syncEffectContrast;              // Контраст эффекта
 uint8_t    syncEffectParam1;                // Параметр эффекта 1
 uint8_t    syncEffectParam2;                // Параметр эффекта 2
 
@@ -803,7 +811,7 @@ bool       e131_wait_command = false;       // Устройство работа
 // ************************* УПРАВЛЕНИЕ МАТРИЦЕЙ *******************************
 
 String     host_name;                            // Имя для регистрации в сети
-uint16_t   CURRENT_LIMIT = 10000;                // лимит по току в миллиамперах, автоматически управляет яркостью (пожалей свой блок питания!) 0 - выключить лимит
+uint16_t   CURRENT_LIMIT = 7500;                 // лимит по току в миллиамперах, автоматически управляет яркостью (пожалей свой блок питания!) 0 - выключить лимит
 
 uint8_t    mapWIDTH = WIDTH;                     // полная ширина ширина матрицы 1..128 при использовании карты индексов
 uint8_t    mapHEIGHT = HEIGHT;                   // полная высота матрицы 1..128 при использовании карты индексов
@@ -831,16 +839,19 @@ uint8_t    minDim   = min(pWIDTH, pHEIGHT);
 String     mapFiles[MAX_MAP_FILES];              // Список имен файлов карт индексов, найденных в корне файловой системы
 uint8_t    mapListLen = 0;
 
-struct CRGB *leds = nullptr;                     // обращение к светодиодам матрицы через этот массив
-struct CRGB *overlayClock = nullptr;             // буфер оверлея часов
-struct CRGB *overlayCalendar = nullptr;          // буфер оверлея календаря
-struct CRGB *overlayTemperature = nullptr;       // буфер оверлея температуры
-struct CRGB *overlayText = nullptr;              // буфер оверлея текста
+CRGB *leds = nullptr;                     // обращение к светодиодам матрицы через этот массив
+CRGB *overlayClock = nullptr;             // буфер оверлея часов
+CRGB *overlayCalendar = nullptr;          // буфер оверлея календаря
+CRGB *overlayTemperature = nullptr;       // буфер оверлея температуры
+CRGB *overlayText = nullptr;              // буфер оверлея текста
 
 #if FASTLED_VERSION >= 3009000
-  #include "xymap.h"
+  // В ранних 3.9.x xymap.h подключается отдельно, в новых он уже входит в FastLED.h
+  #if __has_include("xymap.h")
+    #include "xymap.h"
+  #endif
   // FastLED 3.9 требует для некоторых функций объект маппинга координат X,Y в индекс диода
-  uint16_t XYfunc(uint16_t x, uint16_t y, uint16_t width, uint16_t height);     // forward-declaratiuon функции маппинга, сама функция объявлена в effects.ino
+  uint16_t XYfunc(uint16_t x, uint16_t y, uint16_t width, uint16_t height);     // forward-declaration, сама функция объявлена в effects.ino
   XYMap xyMap = XYMap::constructWithUserFunction(pWIDTH, pHEIGHT, XYfunc, 0);   // Создание объекта маппинга
 #endif
 
@@ -861,7 +872,7 @@ struct CRGB *overlayText = nullptr;              // буфер оверлея т
   uint8_t vBUTTON_TYPE;                          // Тип кнопки, если родключено: 0 - сенсорная 1 - тактовая
   bool    vWAIT_PLAY_FINISHED;                   // Когда переключаться на следующий эффект после показа ролика с SD-карты
   bool    vREPEAT_PLAY;                          // Когда переключаться на следующий эффект после показа ролика с SD-карты
-  
+
   uint8_t vPOWER_ON;                             // Уровень сигнала на реле для включения HIGH (0x01) или LOW (0x00)  - линия управления пимтанием матрицы
   uint8_t vPOWER_OFF;                            // Уровень сигнала на реле для вЫключения HIGH (0x01) или LOW (0x00)
   int8_t  vPOWER_PIN;                            // Пин управления реле
@@ -903,19 +914,19 @@ uint8_t    tmpSaveMode = 0;
 uint8_t    resourcesMode = 0;
 bool       mandatoryStopText = false;
 bool       needRestart = false;
-uint32_t   needRestartTime = 0;  
+uint32_t   needRestartTime = 0;
 
 bool       use_round_3x5 = false;                // В малых часах - скругленный шрифт
 uint8_t    clockW, clockH;                       // Ширина и высота блока отображения часов (зависит от текущего времени из за разной ширины цифр текушего времени)
 int8_t     clockX, clockY;                       // Левый нижний угол блока текущего отображения часов
 int8_t     clockX_H10_pos, clockX_H01_pos;       // Позиция отображения десятков/единиц часов и минут относительно двоеточия разделителя времени
-int8_t     clockX_M10_pos, clockX_M01_pos;    
-int8_t     clockY_H10_pos, clockY_H01_pos;    
-int8_t     clockY_M10_pos, clockY_M01_pos;    
+int8_t     clockX_M10_pos, clockX_M01_pos;
+int8_t     clockY_H10_pos, clockY_H01_pos;
+int8_t     clockY_M10_pos, clockY_M01_pos;
 int8_t     clockX_dot_pos;
 bool       show_clockH10_zero;                   // Показывать ли десятки часов, если они 0
 
-#if (USE_WEATHER == 1)      
+#if (USE_WEATHER == 1)
 uint8_t    temperatureW, temperatureH;           // Ширина и высота блока отображения часов (зависит от текущего времени из за разной ширины цифр текушего времени)
 int8_t     temperatureX, temperatureY;           // Левый нижний угол блока текущего отображения часов
 int8_t     temperatureX_T10_pos, temperatureX_T01_pos;
@@ -934,13 +945,13 @@ int8_t     calendarX, calendarY;                 // Левый нижний уг
 int8_t     calendarX_DT1_pos;
 int8_t     calendarX_DT2_pos;
 int8_t     calendarX_D10_pos,   calendarX_D01_pos;
-int8_t     calendarX_M10_pos,   calendarX_M01_pos;    
-int8_t     calendarX_Y1000_pos, calendarX_Y0100_pos;    
-int8_t     calendarX_Y0010_pos, calendarX_Y0001_pos;    
+int8_t     calendarX_M10_pos,   calendarX_M01_pos;
+int8_t     calendarX_Y1000_pos, calendarX_Y0100_pos;
+int8_t     calendarX_Y0010_pos, calendarX_Y0001_pos;
 int8_t     calendarY_D10_pos,   calendarY_D01_pos;
-int8_t     calendarY_M10_pos,   calendarY_M01_pos;    
-int8_t     calendarY_Y1000_pos, calendarY_Y0100_pos;    
-int8_t     calendarY_Y0010_pos, calendarY_Y0001_pos;    
+int8_t     calendarY_M10_pos,   calendarY_M01_pos;
+int8_t     calendarY_Y1000_pos, calendarY_Y0100_pos;
+int8_t     calendarY_Y0010_pos, calendarY_Y0001_pos;
 
 unsigned long prevSendTimer = 0;
 unsigned long prevShowTimer = 0;
@@ -959,13 +970,17 @@ uint8_t line_aux_state = 2;                      // Текущее состоя�
 
 #if ARDUINOJSON_VERSION_MAJOR == 6
   #if defined(ESP32)
-    #define MAX_BUFFER_SIZE 2048                  // Максимальный размер сформированного JSON для отправки данных клиенту в WEB-браузер 
+    #define MAX_BUFFER_SIZE 2048                  // Максимальный размер сформированного JSON для отправки данных клиенту в WEB-браузер
   #else
-    #define MAX_BUFFER_SIZE 512                   // Максимальный размер сформированного JSON для отправки данных клиенту в WEB-браузер 
+    #define MAX_BUFFER_SIZE 512                   // Максимальный размер сформированного JSON для отправки данных клиенту в WEB-браузер
   #endif
-  DynamicJsonDocument doc(MAX_BUFFER_SIZE);       // Объект сериализует структуру с данными, которые будут отправлены клиенту 
+  DynamicJsonDocument doc(MAX_BUFFER_SIZE);       // Объект сериализует структуру с данными
+  DynamicJsonDocument docRx(MAX_BUFFER_SIZE);     // Объект сериализует структуру с данными, которые будут получены от клиента
+  DynamicJsonDocument docTx(MAX_BUFFER_SIZE);     // Объект сериализует структуру с данными, которые будут отправлены клиенту
 #else
-  ArduinoJson::V721PB22::JsonDocument doc;        // Объект сериализует структуру с данными, которые будут отправлены клиенту
+  ArduinoJson::JsonDocument doc;                  // Объект сериализует структуру с данными
+  ArduinoJson::JsonDocument docRx;                // Объект сериализует структуру с данными, которые будут получены от клиента
+  ArduinoJson::JsonDocument docTx;                // Объект сериализует структуру с данными, которые будут отправлены клиенту
 #endif
 // ----------------- ОБЩИЕ ПЕРЕМЕННЫЕ ЭФФЕКТОВ -------------------
 
@@ -980,9 +995,9 @@ uint32_t   lastMillisY;
 static const char DELIM_LINE[] PROGMEM = "-------------------------------------------";
 
 static const char MIMETYPE_HTML[] PROGMEM = "text/html";
-    
+
 static const char sE131[]    PROGMEM = "E131";
-static const char sMASTER[]  PROGMEM = "MASTER"; 
+static const char sMASTER[]  PROGMEM = "MASTER";
 static const char sSLAVE[]   PROGMEM = "SLAVE";
 static const char sPHYSIC[]  PROGMEM = "PHYSIC";
 static const char sLOGIC[]   PROGMEM = "LOGIC";

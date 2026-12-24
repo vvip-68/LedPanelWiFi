@@ -7,8 +7,8 @@
  #include <TZ.h>                        // TZ declarations https://github.com/esp8266/Arduino/blob/master/cores/esp8266/TZ.h
  #include <sntp.h>
 
-  #ifdef __NEWLIB__ 
-    #if __NEWLIB__ >= 4 
+  #ifdef __NEWLIB__
+    #if __NEWLIB__ >= 4
       extern "C" {
           #include <sys/_tz_structs.h>
       };
@@ -21,8 +21,8 @@
   #include <time.h>
   #include <esp_sntp.h>
   #if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
-    #ifdef __NEWLIB__ 
-      #if __NEWLIB__ >= 4 
+    #ifdef __NEWLIB__
+      #if __NEWLIB__ >= 4
         extern "C" {
             #include <sys/_tz_structs.h>
         };
@@ -33,15 +33,15 @@
 
 #ifndef DEBUGLN
   #define DEBUGLN(x)          if (vDEBUG_SERIAL) Serial.println(x)
-#endif  
+#endif
 
 #ifndef DEBUG
   #define DEBUG(x)            if (vDEBUG_SERIAL) Serial.print(x)
-#endif  
+#endif
 
 #ifndef DEBUGLOG
   #define DEBUGLOG(func, ...) if (vDEBUG_SERIAL) Serial.func(__VA_ARGS__)
-#endif  
+#endif
 
 #ifndef TZONE
 #define TZONE PSTR("GMT0")              // default Time-Zone
@@ -61,13 +61,13 @@ TimeProcessor::TimeProcessor()
 #ifdef ESP8266
     settimeofday_cb( [this]{ timeavailable();} );
 #endif
-   
+
 #ifdef ESP32
     sntp_set_time_sync_notification_cb( [](struct timeval *tv){ timeavailable(tv);} );
     #if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
         // Эта строчка вводит контроллер в циклическую перезагрузку
-        // esp_sntp_servermode_dhcp(1); 
-    #else    
+        // esp_sntp_servermode_dhcp(1);
+    #else
         sntp_servermode_dhcp(1);
     #endif
 #endif
@@ -130,7 +130,7 @@ void TimeProcessor::tzsetup(const char* tz){
         return;
 
     /*
-     * newlib has issues with TZ strings with quoted <+-nn> names 
+     * newlib has issues with TZ strings with quoted <+-nn> names
      * this has been fixed in https://github.com/esp8266/Arduino/pull/7702 for esp8266 (still not in stable as of Nov 16 2020)
      * but it also affects ESP32 and who knows when to expect a fix there
      * So let's fix such zones in-place untill core support for both platforms available
@@ -139,7 +139,7 @@ void TimeProcessor::tzsetup(const char* tz){
       String _tz(tz);
       String _tzfix(FPSTR(P_LOC));
       if (_tz.indexOf('<',1) > 0){  // there might be two <> quotes
-    	//LOG(print, "2nd pos: "); LOG(println, _tz.indexOf('<',1)); 
+    	//LOG(print, "2nd pos: "); LOG(println, _tz.indexOf('<',1));
         _tzfix += _tz.substring(_tz.indexOf('>')+1, _tz.indexOf('<',1));
         _tzfix += FPSTR(P_LOC);
       }
@@ -175,14 +175,14 @@ void TimeProcessor::onSTADisconnected([[maybe_unused]] const WiFiEventStationMod
 void TimeProcessor::_onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info){
     switch (event){
     #if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
-      case IP_EVENT_STA_GOT_IP:
+      case ARDUINO_EVENT_WIFI_STA_GOT_IP:
           esp_sntp_setservername(1, (char*)ntp2);
           if (userntp.length() > 0)
               esp_sntp_setservername(CUSTOM_NTP_INDEX, userntp.c_str());
           esp_sntp_init();
           DEBUGLOG(println, F("\nTIME: Синхронизация с NTP"));
           break;
-      case WIFI_EVENT_STA_DISCONNECTED:
+      case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
           esp_sntp_stop();
           break;
     #else
@@ -264,9 +264,9 @@ void TimeProcessor::setcustomntp(const char* ntp){
       sntp_setservername(CUSTOM_NTP_INDEX, userntp.c_str());
     #endif
     #ifdef ESP32
-      #if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)        
+      #if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
         esp_sntp_setservername(CUSTOM_NTP_INDEX, userntp.c_str());
-      #else 
+      #else
         sntp_setservername(CUSTOM_NTP_INDEX, userntp.c_str());
       #endif
     #endif
@@ -286,29 +286,29 @@ String TimeProcessor::getserver(uint8_t idx){
       }
   #endif
   #ifdef ESP32
-    #if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)   
+    #if ESP_ARDUINO_VERSION >= ESP_ARDUINO_VERSION_VAL(3, 0, 0)
       if (esp_sntp_getservername(idx)){
-          return String(esp_sntp_getservername(idx));  
+          return String(esp_sntp_getservername(idx));
       } else {
           const ip_addr_t * _ip = esp_sntp_getserver(idx);
           IPAddress addr(_ip->u_addr.ip4.addr);
           return addr.toString();
       }
-    #else  
+    #else
       if (sntp_getservername(idx)){
-          return String(sntp_getservername(idx));  
+          return String(sntp_getservername(idx));
       } else {
           const ip_addr_t * _ip = sntp_getserver(idx);
           IPAddress addr(_ip->u_addr.ip4.addr);
           return addr.toString();
       }
-    #endif    
+    #endif
   #endif
 };
 
 /**
  * Attach user-defined call-back function that would be called on time-set event
- * 
+ *
  */
 void TimeProcessor::attach_callback(callback_function_t callback){
     timecb = std::move(callback);
@@ -433,23 +433,23 @@ int weekday(time_t t){
 }
 
 uint8_t isAM() { // returns true if time now is AM
-    return !isPM(*TimeProcessor::getInstance().now()); 
+    return !isPM(*TimeProcessor::getInstance().now());
 }
 
 uint8_t isAM(time_t t) { // returns true if given time is AM
-    return !isPM(t);  
+    return !isPM(t);
 }
 
 uint8_t isPM() { // returns true if PM
-    return isPM(*TimeProcessor::getInstance().now()); 
+    return isPM(*TimeProcessor::getInstance().now());
 }
 
 uint8_t isPM(time_t t) { // returns true if PM
-    return (hour(t) >= 12); 
+    return (hour(t) >= 12);
 }
 
-const time_t* now() { 
-    return TimeProcessor::now(); 
+const time_t* now() {
+    return TimeProcessor::now();
 };
 
 // leap year calulator expects year argument as years offset from 1970

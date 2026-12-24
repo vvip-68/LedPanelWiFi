@@ -245,7 +245,7 @@ void sendE131Screen() {
   // - задержка 15 мс - FPS 32-35, немного тормозит видео в Youtube на двух компах
   // - задержка 25 мс - FPS 32-27, видео в Youtube на двух компах подтормаживает, но меньше
   // - задержка 50 мс - FPS 13-15, теперь бегущая строка на матрице и эффекты идут рывками...
-  if (abs((long long)(millis() - last_sent_screen_sync)) < 15) return;
+  if (((uint32_t)(millis() - last_sent_screen_sync)) < 15) return;
   last_sent_screen_sync = millis();
   
   if (syncMode == PHYSIC) {

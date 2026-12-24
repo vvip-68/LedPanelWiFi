@@ -619,7 +619,7 @@ void doEffectWithOverlay(uint8_t aMode) {
 void FastLEDshow() { 
   // Если при трансляции отправлять пакеты чаще E131_FRAME_DELAY мс - они забивают сеть до зависания роутера
   #if (USE_E131 == 1)
-    if (abs((long long)(millis() - prevSendTimer)) > E131_FRAME_DELAY) {
+    if (((uint32_t)(millis() - prevSendTimer)) > E131_FRAME_DELAY) {
       if (workMode == MASTER && (syncMode == PHYSIC || syncMode == LOGIC)) {
         sendE131Screen();
         delay(e131_send_delay);

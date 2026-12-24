@@ -5,9 +5,9 @@
 //
 // Также в интерфейс передаются списки названий эффектов, параметров и некоторые другие строки из скетча
 // для правильного соответствия выбранному языку.
-// 
+//
 // Языковые особенности имеют также макросы бегущей строки, связанные с датами - названия месяцев, дней недели,
-// обозначение времени - дни, часы, минуты. Все эти строки задаются в этом файле и используются варианты языка 
+// обозначение времени - дни, часы, минуты. Все эти строки задаются в этом файле и используются варианты языка
 // в зависимости от выбранного значения LANG
 //
 // Для добавления своего языка интерфейса скопируйте все содержимое блока разметки языка
@@ -19,7 +19,7 @@
 // В папке firmware/data/lang найдите файл rus.json и скопироуйте его в файл, с именем, соответствующем вышему языку,
 // с буквами той же сигнатуры, которую вы задали шагом выше, только в строчном регистре
 //
-// Файл языка Web-интерфейса - это JSON файл, содержащий пары строк ключ-значение. 
+// Файл языка Web-интерфейса - это JSON файл, содержащий пары строк ключ-значение.
 // Ключ - в левой части пары, отделен от значения двоеточием ':'
 // Выполните перевод строк значений на ваш язык, оставляя ключ неизменным - на русском языка.
 //
@@ -29,18 +29,18 @@
 //
 // Измените здесь при необходимости сигнатуру языка, используемого в интерфейсе
 // В этом файле есть поддержка языков Русского (сигнатура 'RUS'), Английского (сигнатура 'ENG') и Испанского (сигнатура 'ESP')
-// 
+//
 #ifndef LANG
 #define LANG 'RUS'
 #endif
 
-// ============================================== RUS ============================================== 
+// ============================================== RUS ==============================================
 
 #if (LANG == 'RUS')
   #define UI F("RUS")
-  
-  // Список и порядок эффектов, передаваемый в Web-интерфейс. 
-  // Порядок имен эффектов в списке должен соответствовать списку эффектов, определенному в файле a_def_soft.h 
+
+  // Список и порядок эффектов, передаваемый в Web-интерфейс.
+  // Порядок имен эффектов в списке должен соответствовать списку эффектов, определенному в файле a_def_soft.h
   // в строках, начиная с 89. Данный список передается в Web-клиент, для чего требуется буфер. Буфер имеет размер MAX_BUFFER_SIZE
   // Если даннвя строка (UTF-8, два байта на символ) не влезет в буфер - эффекты не будут переданы в Web-интерфейс, плашки эффектов будут отсутствовать,
   // в логах браузера будет строчка
@@ -50,32 +50,32 @@
   // и нестабильной работе прошивки на ESP8266. На ESP32 памяти больше - размер буфера можно увеличиватью
 
   static const char EFFECT_LIST[] PROGMEM =
-    "Часы,Лампа,Снегопад,Кубик,Радуга,Пейнтбол,Огонь,The Matrix,Червячки,Звездопад,Конфетти," 
-    "Цветной шум,Облака,Лава,Плазма,Бензин на воде,Павлин,Зебра,Шумящий лес,Морской прибой,Смена цвета," 
-    "Светлячки,Водоворот,Циклон,Мерцание,Северное сияние,Тени,Лабиринт,Змейка,Тетрис,Арканоид," 
+    "Часы,Лампа,Снегопад,Кубик,Радуга,Пейнтбол,Огонь,The Matrix,Червячки,Звездопад,Конфетти,"
+    "Цветной шум,Облака,Лава,Плазма,Бензин на воде,Павлин,Зебра,Шумящий лес,Морской прибой,Смена цвета,"
+    "Светлячки,Водоворот,Циклон,Мерцание,Северное сияние,Тени,Лабиринт,Змейка,Тетрис,Арканоид,"
     "Палитра,Спектрум,Синусы,Вышиванка,Дождь,Камин,Стрелки,Узоры,Рубик,Звёзды,Штора,Трафик,Рассвет,Поток,Фейерверк,Полосы"
 
   // Эффекты Анимации, Погоды, Слайды и SD-карта могут быть отключены условиями USE_ANIMATION = 0 и USE_SD = 0
   // Список эффектов передается в WebUI позиционно: эффект "Часы" имеют ID=0, эффект "SD-карта" имеет ID=47 (см. определение в a_def_soft.h)
-  // При включении на стороне WebUI в контроллер передается ID (точнее позиция эффекта в списке). 
+  // При включении на стороне WebUI в контроллер передается ID (точнее позиция эффекта в списке).
   // Чтобы при отключении например "Анимациия","Погода","Слайды" не было смещения - нумерации эффектов вместо отсутствующих передается пустая строка
   // Тогда при получении списка WebUI пропустит пустые эффекты, но позиции останутся правильными и эффект "SD-карта" будет иметь ID=47, а не 44
-  
+
   #if (USE_ANIMATION == 1)
     ",Анимация,Погода,Слайды"
-  #else  
+  #else
     ",,,"
   #endif
-  
-  #if (USE_SD == 1)   
+
+  #if (USE_SD == 1)
     ",SD-Карта"
-  #else  
+  #else
     ","
   #endif
   ;                 // <-- эта точка с запятой закрывает оператор static const char EFFECT_LIST[] PROGMEM =
 
   // ****************** ОПРЕДЕЛЕНИЯ ПАРАМЕТРОВ БУДИЛЬНИКА ********************
-  
+
   #if (USE_MP3 == 1)
   // SD карточка в MP3 плеере (DFPlayer) содержит в корне три папки - "01","02" и "03"
   // Папка "01" содержит MP3 файлы звуков, проигрываемых при наступлении события будильника
@@ -87,23 +87,23 @@
   // Так, файл записанный в папку первым получает номер 1, второй - 2 и так далее и никак не зависит от имен файлов
   // Данные массивы содержат отображаемые в приложении имена звуков в порядке, соответствующем нумерации записанных в папки файлов.
   //
-  // Для формирования правильного порядка файлов звуков переименуйте их на компьютере во временной папке так, чтобы они 
-  // формировали нужный порядок, например - задайте им просто числовые имена вроде 001.mp3, 002.mp3 и так далее или 
+  // Для формирования правильного порядка файлов звуков переименуйте их на компьютере во временной папке так, чтобы они
+  // формировали нужный порядок, например - задайте им просто числовые имена вроде 001.mp3, 002.mp3 и так далее или
   // задайте числовой префикс существующему имени, например 01_birds.mpr, 02_thunder.mp3 и так далее
   // Файлы в папке должны быть отсортированы в порядке имен.
-  // Далее создайте на чистой microSD-карте папку в которую будут помещены звуковые файлы и скопируйте их в 
+  // Далее создайте на чистой microSD-карте папку в которую будут помещены звуковые файлы и скопируйте их в
   // упорядоченном списке.
-  
+
   // Список звуков для комбобокса "Звук будильника" в приложении на смартфоне
-  static const char ALARM_SOUND_LIST[] PROGMEM = 
+  static const char ALARM_SOUND_LIST[] PROGMEM =
     "One Step Over,In the Death Car,Труба зовет,Маяк,Mister Sandman,Шкатулка,Banana Phone,Carol of the Bells";
-  
-  // Список звуков для комбобокса "Звук рассвета" в приложении на смартфоне  
+
+  // Список звуков для комбобокса "Звук рассвета" в приложении на смартфоне
   static const char DAWN_SOUND_LIST[] PROGMEM =
     "Птицы,Гроза,Прибой,Дождь,Ручей,Мантра,La Petite Fille De La Mer";
-  
+
   // Список звуков для макроса {A} бегущей строки
-  static const char NOTIFY_SOUND_LIST[] PROGMEM = 
+  static const char NOTIFY_SOUND_LIST[] PROGMEM =
     "Piece Of Сake,Swiftly,Pristine,Goes Without Saying,Inflicted,Eventually,Point Blank,Spring Board,"
     "To The Point,Serious Strike,Jingle Bells,Happy New Year,Christmas Bells,Door Knock,Alarm Signal,"
     "Viber Message,Viber Call,Text Message,Old Clock 1,Old Clock 2,Old Clock 3";
@@ -111,11 +111,11 @@
 
   // Список названия анимаций. Анимации определены в файле 'animation.ino'
   #define LANG_IMAGE_LIST_DEF
-  static const char LANG_IMAGE_LIST[] PROGMEM = 
+  static const char LANG_IMAGE_LIST[] PROGMEM =
     "Сердце,Марио,Погода";
 
   // Список названий узоров
-  static const char LANG_PATTERNS_LIST[] PROGMEM = 
+  static const char LANG_PATTERNS_LIST[] PROGMEM =
     "Зигзаг,Ноты,Ромб,Сердце,Елка,Клетка,Смайлик,Зигзаг,Полосы,Волны,Чешуя,Портьера,Плетенка,Снежинка,Квадратики,Греция,Круги,Рулет,"
     "Узор 1,Узор 2,Узор 3,Узор 4,Узор 5,Узор 6,Узор 7,Узор 8,Узор 9,Узор 10,Узор 11,Узор 12,Узор 13,Узор 14";
 
@@ -130,9 +130,9 @@
   static const char Y_CODE_08[] PROGMEM = "метель";                                            // snowstorm
   static const char Y_CODE_09[] PROGMEM = "туман";                                             // fog
   static const char Y_CODE_10[] PROGMEM = "пасмурно";                                          // overcast
-  static const char Y_CODE_11[] PROGMEM = "пасмурно, временами дождь";                         // overcast, light rain 
+  static const char Y_CODE_11[] PROGMEM = "пасмурно, временами дождь";                         // overcast, light rain
   static const char Y_CODE_12[] PROGMEM = "пасмурно, временами снег";                          // overcast, light snow
-  static const char Y_CODE_13[] PROGMEM = "пасмурно, временами снег с дождем";                 // overcast, wet snow 
+  static const char Y_CODE_13[] PROGMEM = "пасмурно, временами снег с дождем";                 // overcast, wet snow
   static const char Y_CODE_14[] PROGMEM = "пасмурно, дождь";                                   // overcast, rain
   static const char Y_CODE_15[] PROGMEM = "пасмурно, снег с дождем";                           // overcast, wet snow
   static const char Y_CODE_16[] PROGMEM = "пасмурно, снег";                                    // overcast, show
@@ -158,7 +158,7 @@
   static const char W_CODE_312[] PROGMEM = "Сильный дождь";                                    // heavy intensity drizzle rain
   static const char W_CODE_313[] PROGMEM = "Ливень, дождь и морось";                           // shower rain and drizzle
   static const char W_CODE_314[] PROGMEM = "Сильный ливень, дождь и морось";                   // heavy shower rain and drizzle
-  static const char W_CODE_321[] PROGMEM = "Моросящий дождь";                                  // shower drizzle  
+  static const char W_CODE_321[] PROGMEM = "Моросящий дождь";                                  // shower drizzle
   static const char W_CODE_500[] PROGMEM = "Небольшой дождь";                                  // light rain
   static const char W_CODE_501[] PROGMEM = "Умеренный дождь";                                  // moderate rain
   static const char W_CODE_502[] PROGMEM = "Ливень";                                           // heavy intensity rain
@@ -239,7 +239,7 @@
   static const char SDayShort_5[] PROGMEM = "птн";
   static const char SDayShort_6[] PROGMEM = "сбт";
   static const char SDayShort_7[] PROGMEM = "вск";
-  
+
   static const char SDayShrt_1[] PROGMEM = "пн";
   static const char SDayShrt_2[] PROGMEM = "вт";
   static const char SDayShrt_3[] PROGMEM = "ср";
@@ -251,7 +251,7 @@
   static const char SDayForm_1[] PROGMEM = " дней";        // Пробел в начале обязателен
   static const char SDayForm_2[] PROGMEM = " день";
   static const char SDayForm_3[] PROGMEM = " дня";
- 
+
   static const char SHourForm_1[] PROGMEM = " час";        // Пробел в начале обязателен
   static const char SHourForm_2[] PROGMEM = " часа";
   static const char SHourForm_3[] PROGMEM = " часов";
@@ -267,14 +267,14 @@
   // Примеры строк для "Бегущей строки", которые будут заполнены этими значениями при установленном флаге INITIALIZE_TEXTS == 1 в a_def_hard.h (в строке 62)
   // на шаге инициализации при первом запуске прошивки на микроконтроллере.
   // Данные примеры содержат некоторые варианты использования макросов в бегущей строке.
-  
+
   #if (INITIALIZE_TEXTS == 1)
   static const char textLine_0[] PROGMEM = "##";
   static const char textLine_1[] PROGMEM = "";
   static const char textLine_2[] PROGMEM = "До {C#00D0FF}Нового года {C#FFFFFF}осталось {C#10FF00}{R01.01.***+}{S01.12.****#31.12.**** 23:59:59}{E21}";
   static const char textLine_3[] PROGMEM = "До {C#0019FF}Нового года{C#FFFFFF} {P01.01.****#4}";
   static const char textLine_4[] PROGMEM = "С {C#00D0FF}Новым {C#0BFF00}{D:yyyy} {C#FFFFFF}годом!{S01.01.****#31.01.**** 23:59:59}{E21}";
-  static const char textLine_5[] PROGMEM = "В {C#10FF00}Красноярске {C#FFFFFF}{WS} {WT}";
+  static const char textLine_5[] PROGMEM = "В {C#10FF00}Буграх {C#FFFFFF}{WS} {WT}";
   static const char textLine_6[] PROGMEM = "Show must go on!{C#000002}";
   static const char textLine_7[] PROGMEM = "{C#FF000F}Крибле! {C#000001}Крабле!! {C#00FF00}Бумс!!!{E24}";
   static const char textLine_8[] PROGMEM = "Крепитесь, люди - скоро {C#FF0300}лето!{S01.01.****#10.04.****}";
@@ -284,7 +284,7 @@
   static const char textLine_C[] PROGMEM = "С наступающим Новым {C#00C911}{D:yyy+}{C#FFFFFF} годом!{S01.12.****#31.12.****}";
   static const char textLine_D[] PROGMEM = "Берегите себя и тех, кто вам дорог!";
   static const char textLine_E[] PROGMEM = "";
-  static const char textLine_F[] PROGMEM = "В {C#10FF00}Красноярске {C#FFFFFF}{WS} {WT}";
+  static const char textLine_F[] PROGMEM = "В {C#10FF00}Буграх {C#FFFFFF}{WS} {WT}";
   static const char textLine_G[] PROGMEM = "Вот оно что, {C#FF0000}Михалыч{C#FFFFFF}!..";
   static const char textLine_H[] PROGMEM = "Сегодня {D:d MMMM yyyy} года, {D:dddd}";
   static const char textLine_I[] PROGMEM = "";
@@ -306,10 +306,10 @@
   static const char textLine_Y[] PROGMEM = "Подъем через {P7:30#Z#60#60#12345}!";
   static const char textLine_Z[] PROGMEM = "-Доброе утро!";
   #endif
-  
+
   // Строки результатов выполнения операций и некоторых других сообщений, передаваемых
   // из прошивки в Web-приложение для отображения
-  
+
   static const char MSG_FILE_DELETED[] PROGMEM       = "Файл удален";
   static const char MSG_FILE_DELETE_ERROR[] PROGMEM  = "Ошибка удаления файла";
   static const char MSG_FILE_SAVED[] PROGMEM         = "Файл сохранен";
@@ -339,40 +339,40 @@
 
   static const char WTR_LANG_YA[]                    = "ru";      // Яндекс.Погода - кажется понимает только "ru" и "en"
   static const char WTR_LANG_OWM[]                   = "ru";      // OpenWeatherMap = 2-[ бкувенный код языка - ru,en,de,fr,it и так далее. Если язык не знает - возвращает как для en
-  
+
 #endif
 
-// ============================================== ENG ============================================== 
+// ============================================== ENG ==============================================
 
 #if (LANG == 'ENG')
   #define UI F("ENG")
 
-  // List of effects names and order in sequence trensferring to Web-application. 
+  // List of effects names and order in sequence trensferring to Web-application.
   // Order of Names MUST correspont to order of effect ID definitions declared in a_def_soft.h file
   // starting from line 89
-  
+
   static const char EFFECT_LIST[] PROGMEM =
     "Clock,Lamp,Showfall,Cube,Rainbow,Paintball,Fire,The Matrix,Worms,Starfall,Confetti,"
     "Color noise,Clouds,Lava,Plasma,Iridescent,Peacock,Zebra,Noisy forest,Sea surf,Color change,"
     "Fireflies,Whirlpool,Cyclone,Flicker,Northern lights,Shadows,Maze,Snake,Tetris,Arkanoid,"
     "Palette,Spectrum,Sinuses,Embroidery,Rain,Fireplace,Arrows,Patterns,Rubic,Stars,"
     "Curtain,Traffic,Dawn,Stream,Fireworks,Stripes"
-    
+
   #if (USE_ANIMATION == 1)
     ",Animation,Weather,Slides"
-  #else  
+  #else
     ",,,"
   #endif
 
   #if (USE_SD == 1)
     ",SD-card"
-  #else  
+  #else
     ","
   #endif
   ;         // <-- this ';' closes the operator static const char EFFECT_LIST[] PROGMEM =
-  
+
   // ****************** SOUNDS OF ALARMS, DAWN and RUNNING TEXT MACRO {A} ********************
-  
+
   #if (USE_MP3 == 1)
   // SD card in MP3 player (DFPlayer) contains under root folder three folders with names - "1","2" and "3"
   // Folder "1" contains MP3 sound files, playing on event of alarm
@@ -383,7 +383,7 @@
   // Indecies of files are defined by file allocation table (FAT) of SD-card, which defining at time of copy files into SD-card folder on clear (just formatted) SD-card
   // So, file was written into folder first of all gets index 1, next - 2 and so on and do not depends on names of files
   // These definitions contain names of sounds displayed in comboboxes inside application in order that must match to indecies of files were written into folders.
-  
+
   // To form the correct order of sound files, rename them on your computer in a temporary folder so that they
   // formed the desired order, for example - just give them numeric names like 001.mp3, 002.mp3 and so on or
   // set a numeric prefix to an existing name, for example 01_birds.mpr, 02_thunder.mp3, and so on
@@ -392,28 +392,28 @@
   // an ordered list.
 
   // List of sounds for "Alarm sound" combobox in phone application or Web-interface
-  static const char ALARM_SOUND_LIST[] PROGMEM =  
+  static const char ALARM_SOUND_LIST[] PROGMEM =
     "One Step Over,In the Death Car,Horn call,Lighthouse,Mister Sandman,Сasket,Banana Phone,Carol of the Bells";
-  
+
   // List of sounds for "Dawn sound" combobox in phone application or Web-interface
-  static const char DAWN_SOUND_LIST[] PROGMEM =   
+  static const char DAWN_SOUND_LIST[] PROGMEM =
     "Birds,Thunderstorm,Surf,Rain,Creek,The Mantra,La Petite Fille De La Mer";
-  
+
   // List of sounds for {A} macros of running text in phone application or Web-interface
-  static const char NOTIFY_SOUND_LIST[] PROGMEM = 
+  static const char NOTIFY_SOUND_LIST[] PROGMEM =
     "Piece Of Cake,Swiftly,Pristine,Goes Without Saying,Inflicted,Eventually,Point Blank,Spring Board,"
     "To The Point,Serious Strike,Jingle Bells,Happy New Year,Christmas Bells,Door Knock,Alarm Signal,"
     "Viber Message,Viber Call,Text Message,Old Clock 1,Old Clock 2,Old Clock 3";
-  
+
   #endif
 
   // List of animation names. Animations are defined in file 'animation.ino'
   #define LANG_IMAGE_LIST_DEF
-  static const char LANG_IMAGE_LIST[] PROGMEM = 
+  static const char LANG_IMAGE_LIST[] PROGMEM =
     "Heart,Mario,Weather";
-  
+
   // List names of Patterns effect
-  static const char LANG_PATTERNS_LIST[] PROGMEM = 
+  static const char LANG_PATTERNS_LIST[] PROGMEM =
     "Zigzag,Notes,Rhomb,Heart,Fir tree,Cells,Smile,Zigzag-2,Streaks,Waves,Scales,Curtain,Wicker,Snowflake,Squares,Greece,Circles,Roll,"
     "Pattern 1,Pattern 2,Pattern 3,Pattern 4,Pattern 5,Pattern 6,Pattern 7,Pattern 8,Pattern 9,Pattern 10,Pattern 11,Pattern 12,Pattern 13,Pattern 14";
 
@@ -428,9 +428,9 @@
   static const char Y_CODE_08[] PROGMEM = "Snowstorm";                              // snowstorm
   static const char Y_CODE_09[] PROGMEM = "Fog";                                    // fog
   static const char Y_CODE_10[] PROGMEM = "Overcast clouds";                        // overcast
-  static const char Y_CODE_11[] PROGMEM = "Overcast clouds, light rain";            // overcast, light rain 
+  static const char Y_CODE_11[] PROGMEM = "Overcast clouds, light rain";            // overcast, light rain
   static const char Y_CODE_12[] PROGMEM = "Overcast clouds, light snow";            // overcast, light snow
-  static const char Y_CODE_13[] PROGMEM = "Overcast clouds, wet snow";              // overcast, wet snow 
+  static const char Y_CODE_13[] PROGMEM = "Overcast clouds, wet snow";              // overcast, wet snow
   static const char Y_CODE_14[] PROGMEM = "Overcast clouds, rain";                  // overcast, rain
   static const char Y_CODE_15[] PROGMEM = "Overcast clouds, wet snow";              // overcast, wet snow
   static const char Y_CODE_16[] PROGMEM = "Overcast clouds, show";                  // overcast, show
@@ -456,7 +456,7 @@
   static const char W_CODE_312[] PROGMEM = "Heavy intensity drizzle rain";          // heavy intensity drizzle rain
   static const char W_CODE_313[] PROGMEM = "Shower rain and drizzle";               // shower rain and drizzle
   static const char W_CODE_314[] PROGMEM = "Heavy shower rain and drizzle";         // heavy shower rain and drizzle
-  static const char W_CODE_321[] PROGMEM = "Shower drizzle";                        // shower drizzle  
+  static const char W_CODE_321[] PROGMEM = "Shower drizzle";                        // shower drizzle
   static const char W_CODE_500[] PROGMEM = "Light rain";                            // light rain
   static const char W_CODE_501[] PROGMEM = "Moderate rain";                         // moderate rain
   static const char W_CODE_502[] PROGMEM = "Heavy intensity rain";                  // heavy intensity rain
@@ -537,7 +537,7 @@
   static const char SDayShort_5[] PROGMEM = "Fri";
   static const char SDayShort_6[] PROGMEM = "Sat";
   static const char SDayShort_7[] PROGMEM = "Sun";
-  
+
   static const char SDayShrt_1[] PROGMEM = "Mo";
   static const char SDayShrt_2[] PROGMEM = "Tu";
   static const char SDayShrt_3[] PROGMEM = "We";
@@ -549,7 +549,7 @@
   static const char SDayForm_1[] PROGMEM = " days";          // Start space is mandatory
   static const char SDayForm_2[] PROGMEM = " day";
   static const char SDayForm_3[] PROGMEM = " days";
- 
+
   static const char SHourForm_1[] PROGMEM = " hour";         // Start space is mandatory
   static const char SHourForm_2[] PROGMEM = " hours";
   static const char SHourForm_3[] PROGMEM = " hours";
@@ -604,7 +604,7 @@
   static const char textLine_Y[] PROGMEM = "Wake up in {P7:30#Z#60#60#12345}!";
   static const char textLine_Z[] PROGMEM = "-Good morning!";
   #endif
-  
+
   // Lines of results of operations and some other messages transmitted
   // from the firmware to the Web application to display
 
@@ -640,22 +640,22 @@
 
 #endif
 
-// ============================================== ESP ============================================== 
+// ============================================== ESP ==============================================
 
 #if (LANG == 'ESP')
   #define UI F("ESP")
-  
-  // Lista y orden de los efectos, transmitido al interfaz web. 
-  // El orden de los nombres de los efectos en la lista debe coincidir con la lista de los efectos determinada en el archivo a_def_soft.h 
-  // en las lineas desde 89 
-  
+
+  // Lista y orden de los efectos, transmitido al interfaz web.
+  // El orden de los nombres de los efectos en la lista debe coincidir con la lista de los efectos determinada en el archivo a_def_soft.h
+  // en las lineas desde 89
+
   static const char EFFECT_LIST[] PROGMEM =
     "Reloj,Lámpara,Nevada,Cubo,Arco iris,Paintball,Fuego,The Matrix,Gusanos,Lluvia de estrellas,Confeti,"
     "Ruido de color,Nubes,Lava,Plasma,Arco iris,Pavo real,Cebra,Bosque ruidoso,Surf,Cambio de color,"
     "Luciérnagas,Remolino,Ciclón,Parpadeo,Luces del Norte,Sombras,Laberinto,Serpiente,Tetris,Arkanoid,"
     "Paleta,Espectro,Senos,Vyshyvanka,Lluvia,Chimenea,Flechas,Patrones,Rubik,Estrellas,Cortina,Tráfico,"
     "Amanecer,Corriente,Fuegos art,Rayas"
-  
+
   #if (USE_ANIMATION == 1)
     ",Animación,Clima,Diapositivas"
   #else
@@ -664,13 +664,13 @@
 
   #if (USE_SD == 1)
     ",Tarjeta SD"
-  #else  
+  #else
     ","
   #endif
   ;         // <-- esto ';' cierra el operador static const char EFFECT_LIST[] PROGMEM =
 
   // ****************** DEFINICION DE LOS PARAMETROS DEL DESPERTADOR ********************
-  
+
   #if (USE_MP3 == 1)
   // Tarjeta SD en el reproductor de MP3 (DFPlayer) contiene en su raiz tres carpetas - "01","02" и "03"
   // Carpeta "01" contiene los archivos MP3 de los sonidos que estan sonando cuando ocurre el evento de despertador
@@ -683,36 +683,36 @@
   // Estos matrizes contienen los nombres de los sonidos que se muestran en la aplicacion en el orden que coincide con la numeracion de los archivos en la carpeta.
   //
   // Para formar el orden correcto de los archivos de los sonidos cambia sus nombres en el ordenador en la carpeta temporal asi que ellos
-  // se mantengan en el orden necesario, por ejemplo - dales simples nombres numericos  001.mp3, 002.mp3 etc. o 
+  // se mantengan en el orden necesario, por ejemplo - dales simples nombres numericos  001.mp3, 002.mp3 etc. o
   // dales un prefijo numerico a su nombre actual, por ejemplo 01_birds.mpr, 02_thunder.mp3 etc.
   // Los archivos en la carpeta deben ser ordenados en el orden de sus nombres.
-  // Ahora hay que crear en la tarjeta SD vacia una carpeta para meter alli los archivos de sonidos, y hay que copiarlos alli 
+  // Ahora hay que crear en la tarjeta SD vacia una carpeta para meter alli los archivos de sonidos, y hay que copiarlos alli
   // como una lista ordenada.
-  
+
   // Lista de los sonidos para la caja combo "El Sonido del Despertador" en la aplicacion en el movil
-  static const char ALARM_SOUND_LIST[] PROGMEM = 
+  static const char ALARM_SOUND_LIST[] PROGMEM =
     "One Step Over,In the Death Car,La Trompeta Esta Llamando,Farola,Mister Sandman,Ataud,Banana Phone,Carol of the Bells";
-  
+
   // Lista de los sonidos para la caja combo "El Sonido del Ocaso" en la aplicacion en el movil
-  static const char DAWN_SOUND_LIST[] PROGMEM = 
+  static const char DAWN_SOUND_LIST[] PROGMEM =
     "Aves,Tormenta,Surf,Lluvia,Arroyo,Mantra,La Petite Fille De La Mer";
-  
+
   // Lista de los sonidos `para el macro {A} de letrero de desplazamiento
-  static const char NOTIFY_SOUND_LIST[] PROGMEM = 
+  static const char NOTIFY_SOUND_LIST[] PROGMEM =
     "Piece Of Сake,Swiftly,Pristine,Goes Without Saying,Inflicted,Eventually,Point Blank,Spring Board,"
     "To The Point,Serious Strike,Jingle Bells,Happy New Year,Christmas Bells,Door Knock,Alarm Signal,"
     "Viber Message,Viber Call,Text Message,Old Clock 1,Old Clock 2,Old Clock 3";
-  
+
   #endif
 
   // Lista de los nombres de animaciones. Las animaciones estan definidos en el archivo 'animation.ino'
   #define LANG_IMAGE_LIST_DEF
-  static const char LANG_IMAGE_LIST[] PROGMEM = 
+  static const char LANG_IMAGE_LIST[] PROGMEM =
     "Corazon,Mario,Tiempo";
 
   // Lista de nombres de los patrones
-  static const char LANG_PATTERNS_LIS[] PROGMEM = 
-    "Zigzag,Notas musicales,Rombo,Corazón,Arbol de Navidad,Celda,Carita sonriente,Zigzag,Rayas,Ondas,Escamas,Cortinas,Trenza,Copo de nieve,Cuadrados,Grecia,Círculos,Rollo," 
+  static const char LANG_PATTERNS_LIST[] PROGMEM =
+    "Zigzag,Notas musicales,Rombo,Corazón,Arbol de Navidad,Celda,Carita sonriente,Zigzag,Rayas,Ondas,Escamas,Cortinas,Trenza,Copo de nieve,Cuadrados,Grecia,Círculos,Rollo,"
     "Patron 1,Patron 2,Patron 3,Patron 4,Patron 5,Patron 6,Patron 7,Patron 8,Patron 9,Patron 10,Patron 11,Patron 12,Patron 13,Patron 14";
 
   // Condiciones del tiempo por Yandex
@@ -726,9 +726,9 @@
   static const char Y_CODE_08[] PROGMEM = "tormenta de nieve";                               // snowstorm
   static const char Y_CODE_09[] PROGMEM = "niebla";                                          // fog
   static const char Y_CODE_10[] PROGMEM = "Principalmente nublado";                          // overcast
-  static const char Y_CODE_11[] PROGMEM = "nublado, a veces lluvia";                         // overcast, light rain 
+  static const char Y_CODE_11[] PROGMEM = "nublado, a veces lluvia";                         // overcast, light rain
   static const char Y_CODE_12[] PROGMEM = "nublado, a veces nieve";                          // overcast, light snow
-  static const char Y_CODE_13[] PROGMEM = "nublado con nieve y lluvia ocasionales";          // overcast, wet snow 
+  static const char Y_CODE_13[] PROGMEM = "nublado con nieve y lluvia ocasionales";          // overcast, wet snow
   static const char Y_CODE_14[] PROGMEM = "nublado, lluvia";                                 // overcast, rain
   static const char Y_CODE_15[] PROGMEM = "nublado, nieve y lluvia";                         // overcast, wet snow
   static const char Y_CODE_16[] PROGMEM = "nublado, nieve";                                  // overcast, show
@@ -754,7 +754,7 @@
   static const char W_CODE_312[] PROGMEM = "Lluvia Pesada";                                  // heavy intensity drizzle rain
   static const char W_CODE_313[] PROGMEM = "Aguacero, lluvia y llovizna";                    // shower rain and drizzle
   static const char W_CODE_314[] PROGMEM = "Fuerte aguacero, lluvia y llovizna";             // heavy shower rain and drizzle
-  static const char W_CODE_321[] PROGMEM = "lluvia torrencial";                              // shower drizzle  
+  static const char W_CODE_321[] PROGMEM = "lluvia torrencial";                              // shower drizzle
   static const char W_CODE_500[] PROGMEM = "Lluvia pequeña";                                 // light rain
   static const char W_CODE_501[] PROGMEM = "lluvia moderada";                                // moderate rain
   static const char W_CODE_502[] PROGMEM = "Ducha";                                          // heavy intensity rain
@@ -835,7 +835,7 @@
   static const char SDayShort_5[] PROGMEM = "vier";
   static const char SDayShort_6[] PROGMEM = "sab";
   static const char SDayShort_7[] PROGMEM = "dom";
-  
+
   static const char SDayShrt_1[] PROGMEM = "L";
   static const char SDayShrt_2[] PROGMEM = "M";
   static const char SDayShrt_3[] PROGMEM = "X";
@@ -848,7 +848,7 @@
   static const char SDayForm_1[] PROGMEM = " dias";         // El espacio al principio es obligatorio
   static const char SDayForm_2[] PROGMEM = " dia";
   static const char SDayForm_3[] PROGMEM = " dia";
- 
+
   static const char SHourForm_1[] PROGMEM = " hora";        // El espacio al principio es obligatorio
   static const char SHourForm_2[] PROGMEM = " hora";
   static const char SHourForm_3[] PROGMEM = " horas";
@@ -863,8 +863,8 @@
 
   // Ejemplos de frases para "Letrero de desplazamiento", que van a ser rellenados con esos parametros si esta marcado INITIALIZE_TEXTS == 1 en a_def_hard.h (en linea 62)
   // en el paso de inicializacion al primer comienzo del firmware del microcontrolador.
-  // Estos ejemplos contienes algunos variantes del uso de los macros en el letrero de desplazamiento. 
-  
+  // Estos ejemplos contienes algunos variantes del uso de los macros en el letrero de desplazamiento.
+
   #if (INITIALIZE_TEXTS == 1)
   static const char textLine_0[] PROGMEM = "##";
   static const char textLine_1[] PROGMEM = "¡Todo estará bien!";
@@ -903,10 +903,10 @@
   static const char textLine_Y[] PROGMEM = "Levantote desde{P7:30#Z#60#60#12345}!";
   static const char textLine_Z[] PROGMEM = "¡BUENOS DIAS!";
   #endif
-  
+
   // Líneas de resultados de ejecución de operaciones y algunos otros mensajes transmitidos
   // del firmware a la aplicación web para mostrar
-  
+
   static const char MSG_FILE_DELETED[] PROGMEM       = "Archivo eliminado";
   static const char MSG_FILE_DELETE_ERROR[] PROGMEM  = "Error de eliminación de archivos";
   static const char MSG_FILE_SAVED[] PROGMEM         = "Archivo guardado";
@@ -933,17 +933,17 @@
   static const char MODE_LOAD_PICTURE[] PROGMEM      = "Carga de imagen";
   static const char MODE_DRAW[] PROGMEM              = "Dibujo";
   static const char MODE_DAWN[] PROGMEM              = "Amanecer";
-  
+
   static const char WTR_LANG_YA[]                    = "es";      // Yandex.Weather: parece entender solo "ru" y "en"
   static const char WTR_LANG_OWM[]                   = "es";      // OpenWeatherMap = 2 - [código de idioma alfabético-ru,en,de,fr, it y así sucesivamente. Si el idioma no sabe - devuelve tanto para en
-  
+
 #endif
 
-// ============================================== LAT ============================================== 
+// ============================================== LAT ==============================================
 
 #if (LANG == 'LAT')
   #define UI F("LAT")
-  // Web saskarnei nodoto efektu saraksts un secība. 
+  // Web saskarnei nodoto efektu saraksts un secība.
   // Efektu nosaukumu secībai sarakstā jāsakrīt ar a_def_soft.h failā definēto efektu sarakstu
   // rindās, kas sākas ar 89. Šis saraksts tiek nodots tīmekļa klientam, kuram ir nepieciešams buferis. Bufera lielums ir MAX_BUFFER_SIZE
   // Ja dotā virkne (UTF-8, divi baiti uz katru rakstzīmi) neiekļaujas buferī - efekti netiks pārsūtīti uz tīmekļa saskarni, efektu joslas nebūs redzamas,
@@ -954,24 +954,24 @@
   // un nestabilu programmaparatūras darbību ESP8266. ESP32 ir vairāk atmiņas - bufera lielumu var palielināt.
 
   static const char EFFECT_LIST[] PROGMEM =
-  "Pulkstenis,Lampas,Sniegputenis,Kubs,Varavīksne,Peintbols,Ugunsgrēks,The Matrix,Tārpi,Zvaigžņu kritums,Confetti," 
-  "Krāsu troksnis,Mākoņi,Lava,Plazma,Benzīns ūdenī,Pāvs,Zebra,Skaļš mežs,Jūras sērfošana,Krāsu maiņa," 
-  "Ugunspuķes,Virpulis,Ciklons,Mirgošana,Ziemeļblāzma,Ēnas,Labirints,Čūska,Tetris,Arkanoids," 
+  "Pulkstenis,Lampas,Sniegputenis,Kubs,Varavīksne,Peintbols,Ugunsgrēks,The Matrix,Tārpi,Zvaigžņu kritums,Confetti,"
+  "Krāsu troksnis,Mākoņi,Lava,Plazma,Benzīns ūdenī,Pāvs,Zebra,Skaļš mežs,Jūras sērfošana,Krāsu maiņa,"
+  "Ugunspuķes,Virpulis,Ciklons,Mirgošana,Ziemeļblāzma,Ēnas,Labirints,Čūska,Tetris,Arkanoids,"
   "Palete,Spektrs,Sinusas,Vyshhyvanka,Lietus,Kamīns,Strēlītes,Raksti,Rubiks,Zvaigznes,Aizkars,Satiksme,Rītausma,Plūsma,Uguņošana,Svītras"
 
   // Animācijas, laikapstākļu, diapozitīvu un SD kartes efektus var atspējot ar nosacījumiem USE_ANIMATION = 0 un USE_SD = 0
   // Efektu saraksts WebUI tiek nodots pozicionāli: efektam “Clock” ir ID=0, efektam “SD-card” ir ID=47 (skatīt definīciju a_def_soft.h)
-  // Ja tas ir iespējots WebUI pusē, ID (precīzāk, efekta pozīcija sarakstā) tiek nodots kontrolierim. 
+  // Ja tas ir iespējots WebUI pusē, ID (precīzāk, efekta pozīcija sarakstā) tiek nodots kontrolierim.
   // Lai, atslēdzot, piemēram, “Animācija”, “Laikapstākļi”, “Slaidi”, netiktu veikta nobīde - trūkstošo efektu numerācija tiek nodota kā tukša virkne
   // Tad, iegūstot sarakstu, WebUI izlaidīs tukšos efektus, bet pozīcijas paliks pareizas, un efektam “SD karte” būs ID=47, nevis 44.
   #if (USE_ANIMATION == 1)
   ",Animācija,Laikapstākļi,Slaidi"
-  #else 
+  #else
   ",,,"
   #endif
-  #if (USE_SD == 1) 
+  #if (USE_SD == 1)
   ",SD-karte"
-  #else 
+  #else
   ","
   #endif
   ; // <-- šis semikolslēdzis noslēdz operatoru static const char EFFECT_LIST[] PROGMEM =
@@ -989,19 +989,19 @@
   // Šajos masīvos ir programmā parādīto skaņu nosaukumi tādā secībā, kas atbilst mapēs ierakstīto failu numerācijai.
   //
   // Lai izveidotu pareizu skaņu failu secību, pārdēvējiet tos datorā pagaidu mapē, lai tie būtu šādi
-  // piemēram, dodiet tiem tikai ciparu nosaukumus, piemēram, 001.mp3, 002.mp3 utt. vai 
+  // piemēram, dodiet tiem tikai ciparu nosaukumus, piemēram, 001.mp3, 002.mp3 utt. vai
   // piešķirt esošajam nosaukumam ciparu prefiksu, piemēram, 01_birds.mpr, 02_thunder.mp3 un tā tālāk.
   // Failiem mapē jābūt sakārtotiem nosaukumu secībā.
   // Pēc tam tīrā microSD kartē izveidojiet mapi, kurā tiks ievietoti skaņu faili, un nokopējiet tos uz
   // sakārtotu sarakstu.
   // Skaņu saraksts viedtālruņa lietojumprogrammas kombo lodziņā “Trauksmes signāla skaņa”
-  static const char ALARM_SOUND_LIST[] PROGMEM = 
+  static const char ALARM_SOUND_LIST[] PROGMEM =
   "One Step Over,In the Death Car,Trompete sauс,Bāka,Mister Sandman,Zārks,Banana Phone,Carol of the Bells";
-  // Skaņu saraksts izvēles rūtiņai “Rītausmas skaņa” viedtālruņa lietotnē. 
+  // Skaņu saraksts izvēles rūtiņai “Rītausmas skaņa” viedtālruņa lietotnē.
   static const char DAWN_SOUND_LIST[] PROGMEM =
   "Putni,Vētra,Sērfot,Lietus,Straume,Mantra,La Petite Fille De La Mer";
   // Skaņu saraksts {A} makro skrejvirkne
-  static const char NOTIFY_SOUND_LIST[] PROGMEM = 
+  static const char NOTIFY_SOUND_LIST[] PROGMEM =
   "Piece Of Сake,Swiftly,Pristine,Goes Without Saying,Inflicted,Eventually,Point Blank,Spring Board,"
   "To The Point,Serious Strike,Jingle Bells,Happy New Year,Christmas Bells,Door Knock,Alarm Signal,"
   "Viber Message,Viber Call,Text Message,Old Clock 1,Old Clock 2,Old Clock 3";
@@ -1009,11 +1009,11 @@
 
   // Animācijas nosaukumu saraksts. Animācijas ir definētas failā 'animation.ino'.
   #define LANG_IMAGE_LIST_DEF
-  static const char LANG_IMAGE_LIST[] PROGMEM = 
+  static const char LANG_IMAGE_LIST[] PROGMEM =
   "Sirds,Mario,Laikapstākļi";
 
   // Modeļu nosaukumu saraksts
-  static const char LANG_PATTERNS_LIST[] PROGMEM = 
+  static const char LANG_PATTERNS_LIST[] PROGMEM =
   "Zigzags,Notis,Rombs,Sirds,Ziemassvētku eglīte,Šūna,Smaidiņš,Zigzaga,Svītras,Viļņi,Svari,Aizkars,Tīkls,Sniegpārsla,Kvadrātiņi,Grieķija,Apļi,Rulete,"
   "Raksts 1,Raksts 2,Raksts 3,Raksts 4,Raksts 5,Raksts 6,Raksts 7,Raksts 8,Raksts 9,Raksts 10,Raksts 11,Raksts 12,Raksts 13,Raksts 14";
 
@@ -1028,9 +1028,9 @@
   static const char Y_CODE_08[] PROGMEM = "putenis"; // snowstorm
   static const char Y_CODE_09[] PROGMEM = "migla"; // fog
   static const char Y_CODE_10[] PROGMEM = "apmācies"; // overcast
-  static const char Y_CODE_11[] PROGMEM = "apmācies, brīžiem līst"; // overcast, light rain 
+  static const char Y_CODE_11[] PROGMEM = "apmācies, brīžiem līst"; // overcast, light rain
   static const char Y_CODE_12[] PROGMEM = "apmācies, brīžiem sniegs"; // overcast, light snow
-  static const char Y_CODE_13[] PROGMEM = "apmācies, brīžiem sniegs un lietus"; // overcast, wet snow 
+  static const char Y_CODE_13[] PROGMEM = "apmācies, brīžiem sniegs un lietus"; // overcast, wet snow
   static const char Y_CODE_14[] PROGMEM = "apmācies, lietus"; // overcast, rain
   static const char Y_CODE_15[] PROGMEM = "apmācies, sniegs un lietus"; // overcast, wet snow
   static const char Y_CODE_16[] PROGMEM = "apmācies, sniegs"; // overcast, show
@@ -1056,7 +1056,7 @@
   static const char W_CODE_312[] PROGMEM = "Spēcīgs lietus"; // heavy intensity drizzle rain
   static const char W_CODE_313[] PROGMEM = "Spēcīgs lietus, lietus un smidzinošs lietus"; // shower rain and drizzle
   static const char W_CODE_314[] PROGMEM = "Spēcīga lietusgāze, lietus un smidzinošs lietus"; // heavy shower rain and drizzle
-  static const char W_CODE_321[] PROGMEM = "Smidzinošs lietus"; // shower drizzle 
+  static const char W_CODE_321[] PROGMEM = "Smidzinošs lietus"; // shower drizzle
   static const char W_CODE_500[] PROGMEM = "Neliels lietus"; // light rain
   static const char W_CODE_501[] PROGMEM = "Mērens lietus"; // moderate rain
   static const char W_CODE_502[] PROGMEM = "Spēcīgs lietus"; // heavy intensity rain
@@ -1236,170 +1236,170 @@
   static const char WTR_LANG_OWM[] = "lv"; // OpenWeatherMap = 2-[ valodas kods - ru,en,de,fr,it n tā tālāk. Ja valoda nezina - atgriežas kā par en
 #endif
 
-// ============================================== POL ============================================== 
+// ============================================== POL ==============================================
 
-#if (LANG == 'POL') 
-  #define UI F("POL") 
-  
-  // Lista i kolejność efektów przekazywanych do interfejsu internetowego. 
-  // Kolejność nazw efektów na liście musi odpowiadać kolejności efektów zdefiniowanych w pliku a_def_soft.h 
-  // w wierszach zaczynających się od 89. Lista ta jest przekazywana do klienta internetowego, który wymaga bufora. Bufor ma rozmiar MAX_BUFFER_SIZE 
-  // Jeśli ten ciąg (UTF-8, dwa bajty na znak) nie zmieści się w buforze, efekty nie zostaną przesłane do interfejsu internetowego, paski efektów będą brakować, 
+#if (LANG == 'POL')
+  #define UI F("POL")
+
+  // Lista i kolejność efektów przekazywanych do interfejsu internetowego.
+  // Kolejność nazw efektów na liście musi odpowiadać kolejności efektów zdefiniowanych w pliku a_def_soft.h
+  // w wierszach zaczynających się od 89. Lista ta jest przekazywana do klienta internetowego, który wymaga bufora. Bufor ma rozmiar MAX_BUFFER_SIZE
+  // Jeśli ten ciąg (UTF-8, dwa bajty na znak) nie zmieści się w buforze, efekty nie zostaną przesłane do interfejsu internetowego, paski efektów będą brakować,
   // logi przeglądarki będą zawierać wiersz
-  // {"e": "stt","d": "{\"LE\":null}"} 
-  // json='{"LE":null}' 
-  // W tym przypadku należy albo skrócić nazwy efektów, albo zwiększyć rozmiar bufora. Jednak zwiększenie rozmiaru bufora może prowadzić do niedoboru pamięci 
-  // i niestabilnej pracy oprogramowania sprzętowego w ESP8266. ESP32 ma więcej pamięci — rozmiar bufora można zwiększyć 
+  // {"e": "stt","d": "{\"LE\":null}"}
+  // json='{"LE":null}'
+  // W tym przypadku należy albo skrócić nazwy efektów, albo zwiększyć rozmiar bufora. Jednak zwiększenie rozmiaru bufora może prowadzić do niedoboru pamięci
+  // i niestabilnej pracy oprogramowania sprzętowego w ESP8266. ESP32 ma więcej pamięci — rozmiar bufora można zwiększyć
 
-  static const char EFFECT_LIST[] PROGMEM = 
-    "Zegar, Lampa, Opady śniegu, Kostka, Tęcza, Paintball, Ogień, Matrix, Robaki, Spadające gwiazdy, Konfetti," 
-    "Kolorowy szum, Chmury, Lawa, Plazma, Benzyna na wodzie, Paw, Zebra, Szumiący Las, Fale morskie, Zmiana koloru," 
-    "Świetliki, Wir, Cyklon, Migotanie, Zorza polarna, Cienie, Labirynt, Wąż, Tetris, Arkanoid," 
-    "Paleta, Widmo, Sinusoida, Haftowana koszula, Deszcz, Kominek, Strzałki, Wzory, Rubik, Gwiazdy, Zasłona, Ruch uliczny, Świt, Strumień, Fajerwerki, Paski" 
+  static const char EFFECT_LIST[] PROGMEM =
+    "Zegar, Lampa, Opady śniegu, Kostka, Tęcza, Paintball, Ogień, Matrix, Robaki, Spadające gwiazdy, Konfetti,"
+    "Kolorowy szum, Chmury, Lawa, Plazma, Benzyna na wodzie, Paw, Zebra, Szumiący Las, Fale morskie, Zmiana koloru,"
+    "Świetliki, Wir, Cyklon, Migotanie, Zorza polarna, Cienie, Labirynt, Wąż, Tetris, Arkanoid,"
+    "Paleta, Widmo, Sinusoida, Haftowana koszula, Deszcz, Kominek, Strzałki, Wzory, Rubik, Gwiazdy, Zasłona, Ruch uliczny, Świt, Strumień, Fajerwerki, Paski"
 
-  // Efekty Animacje, pogodę, slajdy i kartę SD można wyłączyć, spełniając warunki USE_ANIMATION = 0 i USE_SD = 0 
-  // Lista efektów jest przekazywana do WebUI pozycyjnie: efekt „Zegar” ma ID=0, efekt „Karta SD” ma ID=47 (zobacz definicję w a_def_soft.h) 
-  // Po włączeniu po stronie WebUI, ID (a dokładniej pozycja efektu na liście) jest przekazywane do kontrolera. 
-  // Tak, że przy wyłączaniu np. „Animacji”, „Pogody”, „Slajdów” nie następuje przesunięcie - do numeracji efektów przekazywany jest pusty ciąg zamiast brakujących 
-  // Wtedy przy odbieraniu listy WebUI pominie puste efekty, ale pozycje pozostaną poprawne, a efekt „Karta SD” będzie miał ID=47, a nie 44 
-  
-  #if (USE_ANIMATION == 1) 
-    ",Animacja,Pogoda,Slajdy" 
-  #else   
-    ",,," 
-  #endif 
-  
-  #if (USE_SD == 1)    
-    ",Karta SD" 
-  #else   
-    "," 
-  #endif 
-  ; // <-- ten średnik zamyka instrukcję static const char EFFECT_LIST[] PROGMEM = 
+  // Efekty Animacje, pogodę, slajdy i kartę SD można wyłączyć, spełniając warunki USE_ANIMATION = 0 i USE_SD = 0
+  // Lista efektów jest przekazywana do WebUI pozycyjnie: efekt „Zegar” ma ID=0, efekt „Karta SD” ma ID=47 (zobacz definicję w a_def_soft.h)
+  // Po włączeniu po stronie WebUI, ID (a dokładniej pozycja efektu na liście) jest przekazywane do kontrolera.
+  // Tak, że przy wyłączaniu np. „Animacji”, „Pogody”, „Slajdów” nie następuje przesunięcie - do numeracji efektów przekazywany jest pusty ciąg zamiast brakujących
+  // Wtedy przy odbieraniu listy WebUI pominie puste efekty, ale pozycje pozostaną poprawne, a efekt „Karta SD” będzie miał ID=47, a nie 44
 
-  // ******************** DEFINICJE PARAMETRÓW ALARMU ******************** 
-  
+  #if (USE_ANIMATION == 1)
+    ",Animacja,Pogoda,Slajdy"
+  #else
+    ",,,"
+  #endif
+
+  #if (USE_SD == 1)
+    ",Karta SD"
+  #else
+    ","
+  #endif
+  ; // <-- ten średnik zamyka instrukcję static const char EFFECT_LIST[] PROGMEM =
+
+  // ******************** DEFINICJE PARAMETRÓW ALARMU ********************
+
   #if (USE_MP3 == 1)
-  // Karta SD w odtwarzaczu MP3 (DFPlayer) zawiera trzy foldery w katalogu głównym - „01”, „02” i „03” 
-  // Folder „01” zawiera pliki MP3 dźwięków odtwarzanych po wystąpieniu zdarzenia alarmowego 
-  // Folder „02” zawiera pliki MP3 dźwięków odtwarzanych po wystąpieniu zdarzenia wschodu słońca 
-  // Folder „03” zawiera pliki MP3 dźwięków odtwarzanych w makrze {A} tickera 
+  // Karta SD w odtwarzaczu MP3 (DFPlayer) zawiera trzy foldery w katalogu głównym - „01”, „02” i „03”
+  // Folder „01” zawiera pliki MP3 dźwięków odtwarzanych po wystąpieniu zdarzenia alarmowego
+  // Folder „02” zawiera pliki MP3 dźwięków odtwarzanych po wystąpieniu zdarzenia wschodu słońca
+  // Folder „03” zawiera pliki MP3 dźwięków odtwarzanych w makrze {A} tickera
   // DFPlayer nie ma możliwości odczytu nazw plików, a jedynie możliwość uzyskania liczby plików w folderze.
-  // Polecenie odtworzenia dźwięku oznacza - odtwórz plik o indeksie (numerze) N z folderu M 
-  // Numery plików są określane przez tablicę alokacji plików (FAT) karty SD i są tworzone w kolejności kolejki nagrywania plików na czystym dysku flash 
-  // W ten sposób plik zapisany jako pierwszy do folderu otrzymuje numer 1, drugi - 2 itd. i nie zależy od nazw plików 
+  // Polecenie odtworzenia dźwięku oznacza - odtwórz plik o indeksie (numerze) N z folderu M
+  // Numery plików są określane przez tablicę alokacji plików (FAT) karty SD i są tworzone w kolejności kolejki nagrywania plików na czystym dysku flash
+  // W ten sposób plik zapisany jako pierwszy do folderu otrzymuje numer 1, drugi - 2 itd. i nie zależy od nazw plików
   // Te tablice zawierają nazwy dźwięków wyświetlanych w aplikacji w kolejności odpowiadającej numeracji plików zapisanych w folderach.
-  // 
-  // Aby utworzyć prawidłową kolejność plików dźwiękowych, zmień ich nazwy na komputerze w folderze tymczasowym, aby 
-  // utwórz żądaną kolejność, na przykład - nadaj im po prostu nazwy numeryczne, takie jak 001.mp3, 002.mp3 itd. lub 
-  // nadaj numeryczny prefiks do istniejącej nazwy, na przykład 01_birds.mpr, 02_thunder.mp3 itd. 
-  // Pliki w folderze powinny być sortowane według kolejności nazw. 
-  // Następnie utwórz folder na czystej karcie microSD, w którym zostaną umieszczone pliki dźwiękowe i skopiuj je 
-  // w postaci uporządkowanej listy. 
-  
-  // Lista dźwięków dla pola kombi „Dźwięk alarmu” w aplikacji na smartfony 
-  static const char ALARM_SOUND_LIST[] PROGMEM = 
-    "Jeden krok dalej, W samochodzie śmierci, Dzwoni trąbka, Latarnia morska, Pan Sandman, Pudełko, Telefon bananowy, Kolęda dzwonów"; 
-  
-  // Lista dźwięków dla pola kombi „Dźwięk świtu” w aplikacji na smartfony   
-  static const char DAWN_SOUND_LIST[] PROGMEM = 
-    "Ptaki, Burza, Fale, Deszcz, Strumień, Mantra, La Petite Fille De La Mer"; 
-  
-  // Lista dźwięków dla makra tickera {A} 
-  static const char NOTIFY_SOUND_LIST[] PROGMEM = 
-    "Kawałek ciasta,Szybko,Nieskazitelny,Rozumie się samo przez się,Zadany,Ostatecznie,Zupełnie,Spring Board," 
-    "Do rzeczy,Poważne uderzenie,Dzwonki,Szczęśliwego Nowego Roku,Dzwonki świąteczne,Pukanie do drzwi,Sygnał alarmowy," 
-    "Wiadomość Viber,Połączenie Viber,Wiadomość tekstowa,Stary zegar 1,Stary zegar 2,Stary zegar 3"; 
-  #endif 
+  //
+  // Aby utworzyć prawidłową kolejność plików dźwiękowych, zmień ich nazwy na komputerze w folderze tymczasowym, aby
+  // utwórz żądaną kolejność, na przykład - nadaj im po prostu nazwy numeryczne, takie jak 001.mp3, 002.mp3 itd. lub
+  // nadaj numeryczny prefiks do istniejącej nazwy, na przykład 01_birds.mpr, 02_thunder.mp3 itd.
+  // Pliki w folderze powinny być sortowane według kolejności nazw.
+  // Następnie utwórz folder na czystej karcie microSD, w którym zostaną umieszczone pliki dźwiękowe i skopiuj je
+  // w postaci uporządkowanej listy.
 
-  // Lista nazw animacji. Animacje są zdefiniowane w pliku 'animation.ino' 
-  #define LANG_IMAGE_LIST_DEF 
-  static const char LANG_IMAGE_LIST[] PROGMEM = 
-    "Serce,Mario,Pogoda"; 
+  // Lista dźwięków dla pola kombi „Dźwięk alarmu” w aplikacji na smartfony
+  static const char ALARM_SOUND_LIST[] PROGMEM =
+    "Jeden krok dalej, W samochodzie śmierci, Dzwoni trąbka, Latarnia morska, Pan Sandman, Pudełko, Telefon bananowy, Kolęda dzwonów";
 
-  // Lista nazw wzorów 
-  static const char LANG_PATTERNS_LIST[] PROGMEM = 
-    "Zygzak, Nuty, Diament, Serce, Choinka, Klatka, Buźka, Zygzak, Paski, Fale, Wagi, Zasłona, Warkocz, Płatek śniegu, Kwadraty, Grecja, Koła, Rolka," 
-    "Wzór 1, Wzór 2, Wzór 3, Wzór 4, Wzór 5, Wzór 6, Wzór 7, Wzór 8, Wzór 9, Wzór 10, Wzór 11, Wzór 12, Wzór 13, Wzór 14"; 
+  // Lista dźwięków dla pola kombi „Dźwięk świtu” w aplikacji na smartfony
+  static const char DAWN_SOUND_LIST[] PROGMEM =
+    "Ptaki, Burza, Fale, Deszcz, Strumień, Mantra, La Petite Fille De La Mer";
 
-  // Warunki pogodowe z Yandex 
-  static const char Y_CODE_01[] PROGMEM = "pochmurno z przejaśnieniami, lekki deszcz"; // pochmurno, lekki deszcz 
-  static const char Y_CODE_02[] PROGMEM = "cpochmurno z przejaśnieniami, lekki śnieg"; // pochmurno, lekki śnieg 
-  static const char Y_CODE_03[] PROGMEM = "pochmurno z przejaśnieniami, lekki śnieg z deszczem"; // pochmurno,mokry śnieg 
-  static const char Y_CODE_04[] PROGMEM = "zmienne zachmurzenie"; // częściowo pochmurno 
-  static const char Y_CODE_05[] PROGMEM = "zmienne zachmurzenie, deszcz"; // częściowe zachmurzenie, deszcz 
-  static const char Y_CODE_06[] PROGMEM = "zmiennezmienne zachmurzenie, śnieg"; // częściowo pochmurno, pokaż 
+  // Lista dźwięków dla makra tickera {A}
+  static const char NOTIFY_SOUND_LIST[] PROGMEM =
+    "Kawałek ciasta,Szybko,Nieskazitelny,Rozumie się samo przez się,Zadany,Ostatecznie,Zupełnie,Spring Board,"
+    "Do rzeczy,Poważne uderzenie,Dzwonki,Szczęśliwego Nowego Roku,Dzwonki świąteczne,Pukanie do drzwi,Sygnał alarmowy,"
+    "Wiadomość Viber,Połączenie Viber,Wiadomość tekstowa,Stary zegar 1,Stary zegar 2,Stary zegar 3";
+  #endif
+
+  // Lista nazw animacji. Animacje są zdefiniowane w pliku 'animation.ino'
+  #define LANG_IMAGE_LIST_DEF
+  static const char LANG_IMAGE_LIST[] PROGMEM =
+    "Serce,Mario,Pogoda";
+
+  // Lista nazw wzorów
+  static const char LANG_PATTERNS_LIST[] PROGMEM =
+    "Zygzak, Nuty, Diament, Serce, Choinka, Klatka, Buźka, Zygzak, Paski, Fale, Wagi, Zasłona, Warkocz, Płatek śniegu, Kwadraty, Grecja, Koła, Rolka,"
+    "Wzór 1, Wzór 2, Wzór 3, Wzór 4, Wzór 5, Wzór 6, Wzór 7, Wzór 8, Wzór 9, Wzór 10, Wzór 11, Wzór 12, Wzór 13, Wzór 14";
+
+  // Warunki pogodowe z Yandex
+  static const char Y_CODE_01[] PROGMEM = "pochmurno z przejaśnieniami, lekki deszcz"; // pochmurno, lekki deszcz
+  static const char Y_CODE_02[] PROGMEM = "cpochmurno z przejaśnieniami, lekki śnieg"; // pochmurno, lekki śnieg
+  static const char Y_CODE_03[] PROGMEM = "pochmurno z przejaśnieniami, lekki śnieg z deszczem"; // pochmurno,mokry śnieg
+  static const char Y_CODE_04[] PROGMEM = "zmienne zachmurzenie"; // częściowo pochmurno
+  static const char Y_CODE_05[] PROGMEM = "zmienne zachmurzenie, deszcz"; // częściowe zachmurzenie, deszcz
+  static const char Y_CODE_06[] PROGMEM = "zmiennezmienne zachmurzenie, śnieg"; // częściowo pochmurno, pokaż
   static const char Y_CODE_07[] PROGMEM = "zmienne zachmurzenie śnieg z deszczem"; // częściowe zachmurzenie, mokry śnieg
-  static const char Y_CODE_08[] PROGMEM = "zamieć"; // śnieżyca 
-  static const char Y_CODE_09[] PROGMEM = "mgła"; // mgła 
-  static const char Y_CODE_10[] PROGMEM = "cloudy"; // zachmurzenie statyczne 
-  static const char Y_CODE_11[] PROGMEM = "zachmurzenie, okresowo deszcz"; // pochmurno, lekki deszcz 
-  static const char Y_CODE_12[] PROGMEM = "pochmurno, okresowo śnieg"; // pochmurno, lekki śnieg 
-  static const char Y_CODE_13[] PROGMEM = "pochmurno, sporadyczne opady śniegu i deszczu"; // pochmurno, mokry śnieg 
-  static const char Y_CODE_14[] PROGMEM = "pochmurno, deszcz"; // pochmurno, deszcz 
-  static const char Y_CODE_15[] PROGMEM = "pochmurno, śnieg z deszczem"; // pochmurno, mokry śnieg 
-  static const char Y_CODE_16[] PROGMEM = "pochmurno, śnieg"; // pochmurno, pokaż 
-  static const char Y_CODE_17[] PROGMEM = "pochmurno, deszcz z burzą"; // zachmurzenie duże, burza z deszczem 
-  static const char Y_CODE_18[] PROGMEM = "clara"; // czyste niebo bez chmur 
+  static const char Y_CODE_08[] PROGMEM = "zamieć"; // śnieżyca
+  static const char Y_CODE_09[] PROGMEM = "mgła"; // mgła
+  static const char Y_CODE_10[] PROGMEM = "cloudy"; // zachmurzenie statyczne
+  static const char Y_CODE_11[] PROGMEM = "zachmurzenie, okresowo deszcz"; // pochmurno, lekki deszcz
+  static const char Y_CODE_12[] PROGMEM = "pochmurno, okresowo śnieg"; // pochmurno, lekki śnieg
+  static const char Y_CODE_13[] PROGMEM = "pochmurno, sporadyczne opady śniegu i deszczu"; // pochmurno, mokry śnieg
+  static const char Y_CODE_14[] PROGMEM = "pochmurno, deszcz"; // pochmurno, deszcz
+  static const char Y_CODE_15[] PROGMEM = "pochmurno, śnieg z deszczem"; // pochmurno, mokry śnieg
+  static const char Y_CODE_16[] PROGMEM = "pochmurno, śnieg"; // pochmurno, pokaż
+  static const char Y_CODE_17[] PROGMEM = "pochmurno, deszcz z burzą"; // zachmurzenie duże, burza z deszczem
+  static const char Y_CODE_18[] PROGMEM = "clara"; // czyste niebo bez chmur
 
-  // Warunki pogodowe z OpenWeatherMap 
-  static const char W_CODE_200[] PROGMEM = "Burza, lekki deszcz"; // burza z lekkim deszczem 
-  static const char W_CODE_201[] PROGMEM = "Deszcz z burzą"; // burza z deszczem 
-  static const char W_CODE_202[] PROGMEM = "Burza, deszcz"; // burza z ulewnym deszczem 
-  static const char W_CODE_210[] PROGMEM = "Mała burza"; // lekka burza 
-  static const char W_CODE_211[] PROGMEM = "Burza"; // burza 
-  static const char W_CODE_212[] PROGMEM = "Silna burza"; // silna burza 
-  static const char W_CODE_221[] PROGMEM = "Przerywane burze"; // poszarpana burza 
-  static const char W_CODE_230[] PROGMEM = "Burza,lekki deszcz"; // burza z mżawką 
-  static const char W_CODE_231[] PROGMEM = "Burza z mżawką"; // burza z mżawką 
+  // Warunki pogodowe z OpenWeatherMap
+  static const char W_CODE_200[] PROGMEM = "Burza, lekki deszcz"; // burza z lekkim deszczem
+  static const char W_CODE_201[] PROGMEM = "Deszcz z burzą"; // burza z deszczem
+  static const char W_CODE_202[] PROGMEM = "Burza, deszcz"; // burza z ulewnym deszczem
+  static const char W_CODE_210[] PROGMEM = "Mała burza"; // lekka burza
+  static const char W_CODE_211[] PROGMEM = "Burza"; // burza
+  static const char W_CODE_212[] PROGMEM = "Silna burza"; // silna burza
+  static const char W_CODE_221[] PROGMEM = "Przerywane burze"; // poszarpana burza
+  static const char W_CODE_230[] PROGMEM = "Burza,lekki deszcz"; // burza z mżawką
+  static const char W_CODE_231[] PROGMEM = "Burza z mżawką"; // burza z mżawką
   static const char W_CODE_232[] PROGMEM = "Burza z ulewną mżawką"; // burza z ulewną mżawką
-  static const char W_CODE_300[] PROGMEM = "Lekki deszcz"; // intensywność światła mżawka 
-  static const char W_CODE_301[] PROGMEM = "Mżawka";  
-  static const char W_CODE_302[] PROGMEM = "Ulewny deszcz"; // silna mżawka 
-  static const char W_CODE_310[] PROGMEM = "Lekki deszcz"; // intensywność światła mżawka 
-  static const char W_CODE_311[] PROGMEM = "Mżawka"; // mżawka 
-  static const char W_CODE_312[] PROGMEM = "Ulewny deszcz"; // ulewa o dużej intensywności 
-  static const char W_CODE_313[] PROGMEM = "Ulewa, deszcz i mżawka"; // przelotny deszcz i mżawka 
-  static const char W_CODE_314[] PROGMEM = "Ulewny deszcz, deszcz i mżawka"; // ulewny deszcz i mżawka 
-  static const char W_CODE_321[] PROGMEM = "Ulewny deszcz i mżawka"; // mżawka   
-  static const char W_CODE_500[] PROGMEM = "Lekki deszcz"; // lekki deszcz 
-  static const char W_CODE_501[] PROGMEM = "Umiarkowany deszcz"; // umiarkowany deszcz 
-  static const char W_CODE_502[] PROGMEM = "Deszcz"; // intensywny deszcz 
-  static const char W_CODE_503[] PROGMEM = "Ulewny deszcz"; // bardzo ulewny deszcz 
-  static const char W_CODE_504[] PROGMEM = "Ulewny deszcz"; // ekstremalny deszcz 
-  static const char W_CODE_511[] PROGMEM = "Grad"; // marznący deszcz 
-  static const char W_CODE_520[] PROGMEM = "Lekki deszcz"; // intensywność światła, deszcz, 
-  static const char W_CODE_521[] PROGMEM = "Mżawka"; // deszcz prysznicowy 
-  static const char W_CODE_522[] PROGMEM = "Ulewny deszcz"; // intensywny deszcz 
-  static const char W_CODE_531[] PROGMEM = "Czasami pada deszcz"; // nierówny deszcz 
-  static const char W_CODE_600[] PROGMEM = "Lekkie opady śniegu"; // lekki śnieg 
-  static const char W_CODE_601[] PROGMEM = "Śnieg"; // 
+  static const char W_CODE_300[] PROGMEM = "Lekki deszcz"; // intensywność światła mżawka
+  static const char W_CODE_301[] PROGMEM = "Mżawka";
+  static const char W_CODE_302[] PROGMEM = "Ulewny deszcz"; // silna mżawka
+  static const char W_CODE_310[] PROGMEM = "Lekki deszcz"; // intensywność światła mżawka
+  static const char W_CODE_311[] PROGMEM = "Mżawka"; // mżawka
+  static const char W_CODE_312[] PROGMEM = "Ulewny deszcz"; // ulewa o dużej intensywności
+  static const char W_CODE_313[] PROGMEM = "Ulewa, deszcz i mżawka"; // przelotny deszcz i mżawka
+  static const char W_CODE_314[] PROGMEM = "Ulewny deszcz, deszcz i mżawka"; // ulewny deszcz i mżawka
+  static const char W_CODE_321[] PROGMEM = "Ulewny deszcz i mżawka"; // mżawka
+  static const char W_CODE_500[] PROGMEM = "Lekki deszcz"; // lekki deszcz
+  static const char W_CODE_501[] PROGMEM = "Umiarkowany deszcz"; // umiarkowany deszcz
+  static const char W_CODE_502[] PROGMEM = "Deszcz"; // intensywny deszcz
+  static const char W_CODE_503[] PROGMEM = "Ulewny deszcz"; // bardzo ulewny deszcz
+  static const char W_CODE_504[] PROGMEM = "Ulewny deszcz"; // ekstremalny deszcz
+  static const char W_CODE_511[] PROGMEM = "Grad"; // marznący deszcz
+  static const char W_CODE_520[] PROGMEM = "Lekki deszcz"; // intensywność światła, deszcz,
+  static const char W_CODE_521[] PROGMEM = "Mżawka"; // deszcz prysznicowy
+  static const char W_CODE_522[] PROGMEM = "Ulewny deszcz"; // intensywny deszcz
+  static const char W_CODE_531[] PROGMEM = "Czasami pada deszcz"; // nierówny deszcz
+  static const char W_CODE_600[] PROGMEM = "Lekkie opady śniegu"; // lekki śnieg
+  static const char W_CODE_601[] PROGMEM = "Śnieg"; //
   static const char W_CODE_602[] PROGMEM = "Opady śniegu";
-  static const char W_CODE_611[] PROGMEM = "Deszcz ze śniegiem "; // Deszcz ze śniegiem 
-  static const char W_CODE_612[] PROGMEM = "Lekkie opady śniegu";     																														 
-  static const char W_CODE_613[] PROGMEM = "Deszcz ze śniegiem,śnieg"; // Przelotny deszcz ze śniegiem 
-  static const char W_CODE_615[] PROGMEM = "Mokry śnieg"; // Lekki deszcz i śnieg 
-  static const char W_CODE_616[] PROGMEM = "Deszcz i śnieg"; // Deszcz i śnieg 
-  static const char W_CODE_620[] PROGMEM = "Lekkie opady śniegu"; // Lekki deszcz śniegu 
-  static const char W_CODE_621[] PROGMEM = "Opady śniegu, zamieć"; // Opady śniegu 
-  static const char W_CODE_622[] PROGMEM = "Intensywne opady śniegu"; // Ulewny śnieg 
-  static const char W_CODE_701[] PROGMEM = "Mgła"; // mgła 
+  static const char W_CODE_611[] PROGMEM = "Deszcz ze śniegiem "; // Deszcz ze śniegiem
+  static const char W_CODE_612[] PROGMEM = "Lekkie opady śniegu";
+  static const char W_CODE_613[] PROGMEM = "Deszcz ze śniegiem,śnieg"; // Przelotny deszcz ze śniegiem
+  static const char W_CODE_615[] PROGMEM = "Mokry śnieg"; // Lekki deszcz i śnieg
+  static const char W_CODE_616[] PROGMEM = "Deszcz i śnieg"; // Deszcz i śnieg
+  static const char W_CODE_620[] PROGMEM = "Lekkie opady śniegu"; // Lekki deszcz śniegu
+  static const char W_CODE_621[] PROGMEM = "Opady śniegu, zamieć"; // Opady śniegu
+  static const char W_CODE_622[] PROGMEM = "Intensywne opady śniegu"; // Ulewny śnieg
+  static const char W_CODE_701[] PROGMEM = "Mgła"; // mgła
   static const char W_CODE_711[] PROGMEM = "Zamglenie"; // Zamglenie
-  static const char W_CODE_721[] PROGMEM = "Lekka mgła"; // Mgła 
-  static const char W_CODE_731[] PROGMEM = "wichry pyłowe"; // wiry piasku/ pyłu 
-  static const char W_CODE_741[] PROGMEM = "Mgła"; // mgła 
-  static const char W_CODE_751[] PROGMEM = "Wichry piaskowe"; // piasek 
-  static const char W_CODE_761[] PROGMEM = "Wichry Pyłu"; // 
-  static const char W_CODE_762[] PROGMEM = "Popiół wulkaniczny"; // popiół wulkaniczny 
-  static const char W_CODE_771[] PROGMEM = "Wiatr wulkaniczny"; // szkwały 
-  static const char W_CODE_781[] PROGMEM = "Tornado"; // tornado 
+  static const char W_CODE_721[] PROGMEM = "Lekka mgła"; // Mgła
+  static const char W_CODE_731[] PROGMEM = "wichry pyłowe"; // wiry piasku/ pyłu
+  static const char W_CODE_741[] PROGMEM = "Mgła"; // mgła
+  static const char W_CODE_751[] PROGMEM = "Wichry piaskowe"; // piasek
+  static const char W_CODE_761[] PROGMEM = "Wichry Pyłu"; //
+  static const char W_CODE_762[] PROGMEM = "Popiół wulkaniczny"; // popiół wulkaniczny
+  static const char W_CODE_771[] PROGMEM = "Wiatr wulkaniczny"; // szkwały
+  static const char W_CODE_781[] PROGMEM = "Tornado"; // tornado
   static const char W_CODE_800[] PROGMEM = "Czyste niebo"; // czyste niebo
-  static const char W_CODE_801[] PROGMEM = "Małe zachmurzenie"; // mało chmur: 11-25% 
-  static const char W_CODE_802[] PROGMEM = "Częściowe zachmurzenie"; // zachmurzenie rozproszone: 25-50% 
-  static const char W_CODE_803[] PROGMEM = "Pochmurno z przejaśnieniami"; // chmury rozproszone: 51-84% 
-  static const char W_CODE_804[] PROGMEM = "Pochmurnie"; // zachmurzone chmury:85-100% 
+  static const char W_CODE_801[] PROGMEM = "Małe zachmurzenie"; // mało chmur: 11-25%
+  static const char W_CODE_802[] PROGMEM = "Częściowe zachmurzenie"; // zachmurzenie rozproszone: 25-50%
+  static const char W_CODE_803[] PROGMEM = "Pochmurno z przejaśnieniami"; // chmury rozproszone: 51-84%
+  static const char W_CODE_804[] PROGMEM = "Pochmurnie"; // zachmurzone chmury:85-100%
 
-  // Stałe do wyświetlania daty w bieżącym wierszu 
-  
+  // Stałe do wyświetlania daty w bieżącym wierszu
+
   static const char SMonth_01[]  PROGMEM = "stycznia";
   static const char SMonth_02[]  PROGMEM = "lutego";
   static const char SMonth_03[]  PROGMEM = "marca";
@@ -1441,7 +1441,7 @@
   static const char SDayShort_5[] PROGMEM = "pią";
   static const char SDayShort_6[] PROGMEM = "sob";
   static const char SDayShort_7[] PROGMEM = "nie";
-  
+
   static const char SDayShrt_1[] PROGMEM = "pn";
   static const char SDayShrt_2[] PROGMEM = "wt";
   static const char SDayShrt_3[] PROGMEM = "śr";
@@ -1450,26 +1450,26 @@
   static const char SDayShrt_6[] PROGMEM = "sb";
   static const char SDayShrt_7[] PROGMEM = "nd";
 
-  static const char SDayForm_1[] PROGMEM = " dni"; // Spacja na początku jest wymagana 
-  static const char SDayForm_2[] PROGMEM = " dzień"; 
-  static const char SDayForm_3[] PROGMEM = " dni"; 
- 
+  static const char SDayForm_1[] PROGMEM = " dni"; // Spacja na początku jest wymagana
+  static const char SDayForm_2[] PROGMEM = " dzień";
+  static const char SDayForm_3[] PROGMEM = " dni";
+
   static const char SHourForm_1[] PROGMEM = " godzina";        // Пробел в начале обязателен
   static const char SHourForm_2[] PROGMEM = " godziny";
   static const char SHourForm_3[] PROGMEM = " godzin";
-																							  
-  static const char SMinuteForm_1[] PROGMEM = " minut"; // Spacja na początku jest wymagana 
+
+  static const char SMinuteForm_1[] PROGMEM = " minut"; // Spacja na początku jest wymagana
   static const char SMinuteForm_2[] PROGMEM = " minuta";
-  static const char SMinuteForm_3[] PROGMEM = " minuty"; 
+  static const char SMinuteForm_3[] PROGMEM = " minuty";
 
   static const char SSecondForm_1[] PROGMEM = " sekund"; // Spacja na początku jest wymagana
-  static const char SSecondForm_2[] PROGMEM = " sekunda"; 
-  static const char SSecondForm_3[] PROGMEM = " sekundy"; 
+  static const char SSecondForm_2[] PROGMEM = " sekunda";
+  static const char SSecondForm_3[] PROGMEM = " sekundy";
 
-  // Przykłady wierszy dla „Treading line”, które zostaną wypełnione tymi wartościami, gdy flaga INITIALIZE_TEXTS == 1 zostanie ustawiona w a_def_hard.h (w wierszu 62) 
-  // na etapie inicjalizacji, gdy oprogramowanie sprzętowe jest po raz pierwszy uruchamiane na mikrokontrolerze. 
-  // Te przykłady zawierają przykłady użycia makr w działającym wierszu. 
-  
+  // Przykłady wierszy dla „Treading line”, które zostaną wypełnione tymi wartościami, gdy flaga INITIALIZE_TEXTS == 1 zostanie ustawiona w a_def_hard.h (w wierszu 62)
+  // na etapie inicjalizacji, gdy oprogramowanie sprzętowe jest po raz pierwszy uruchamiane na mikrokontrolerze.
+  // Te przykłady zawierają przykłady użycia makr w działającym wierszu.
+
   #if (INITIALIZE_TEXTS == 1)
   static const char textLine_0[] PROGMEM = "##";
   static const char textLine_1[] PROGMEM = "";
@@ -1508,10 +1508,10 @@
   static const char textLine_Y[] PROGMEM = "Wstań po {P7:30#Z#60#60#12345}!";
   static const char textLine_Z[] PROGMEM = "-Dzień dobry!";
   #endif
-   
-  // Wyniki wierszy operacji i kilka innych wiadomości,przeniesiono 
-  // z oprogramowania sprzętowego do aplikacji internetowej w celu wyświetlenia 
-  
+
+  // Wyniki wierszy operacji i kilka innych wiadomości,przeniesiono
+  // z oprogramowania sprzętowego do aplikacji internetowej w celu wyświetlenia
+
   static const char MSG_FILE_DELETED[] PROGMEM       = "Plik usunięty";
   static const char MSG_FILE_DELETE_ERROR[] PROGMEM  = "Błąd usuwania pliku";
   static const char MSG_FILE_SAVED[] PROGMEM         = "Plik zapisany";
@@ -1539,13 +1539,13 @@
   static const char MODE_DRAW[] PROGMEM              = "Rysowanie";
   static const char MODE_DAWN[] PROGMEM              = "Wschód";
 
-  static const char WTR_LANG_YA[] = "pl"; // Yandex.Weather - najwyraźniej rozumie tylko „ru” i „en” 
-  static const char WTR_LANG_OWM[] = "pl"; // OpenWeatherMap = 2-[literowy kod języka - ru,en,de,fr,it itd. Jeżeli nie zna języka, zwraca to samo co dla en 
-    
+  static const char WTR_LANG_YA[] = "pl"; // Yandex.Weather - najwyraźniej rozumie tylko „ru” i „en”
+  static const char WTR_LANG_OWM[] = "pl"; // OpenWeatherMap = 2-[literowy kod języka - ru,en,de,fr,it itd. Jeżeli nie zna języka, zwraca to samo co dla en
+
 #endif
 
 
-// ================================================================================================= 
+// =================================================================================================
 
 #ifndef UI
 #error Не определен язык интерфейса в файле 'a_def_lang.h'
