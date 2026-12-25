@@ -272,7 +272,7 @@ void process() {
   // Если сработал будильник - отрабатывать его эффект, даже если идет стриминг с мастера
   if (workMode == SLAVE && (e131_streaming || e131_wait_command) && (!(isAlarming || isPlayAlarmSound))) {
     // Если идет прием потока данных с MASTER-устройства - проверить наличие пакета от мастера
-    if (e131 && !e131->isEmpty()) {
+    if (e131 && e131_packet && !e131->isEmpty()) {
       // Получен пакет данных.
       e131_last_packet = millis();
       e131->pull(e131_packet);
