@@ -16,7 +16,7 @@ void drawPattern(uint8_t ptrn, uint8_t W, uint8_t H) {
 
   uint8_t y_offs = 0;
   uint8_t x_offs = 0;
-    
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   uint8_t variant = map8(getEffectScaleParamValue(MC_PATTERNS),0,4);
   uint8_t spd1 = map8(255-getEffectSpeedValue(MC_PATTERNS), 6, 15);
@@ -25,32 +25,32 @@ void drawPattern(uint8_t ptrn, uint8_t W, uint8_t H) {
   switch(variant) {
     case 1:
       // снизу вверх
-      columnIdx = -((pWIDTH % W) / 2) + 1;      
-      lineIdx++;      
+      columnIdx = -((pWIDTH % W) / 2) + 1;
+      lineIdx++;
       if (lineIdx >= H) lineIdx = 0;
       y_offs = lineIdx;
       x_offs = columnIdx;
       break;
     case 2:
       // сверху вниз
-      columnIdx = -((pWIDTH % W) / 2) + 1;      
-      lineIdx--;      
+      columnIdx = -((pWIDTH % W) / 2) + 1;
+      lineIdx--;
       if (lineIdx < 0) lineIdx = H - 1;
       y_offs = lineIdx;
       x_offs = columnIdx;
       break;
     case 3:
       // справа налево
-      lineIdx = 0;      
-      columnIdx++;      
+      lineIdx = 0;
+      columnIdx++;
       if (columnIdx >= W) columnIdx = 0;
       y_offs = lineIdx;
       x_offs = columnIdx;
       break;
     case 4:
       // слева направо
-      lineIdx = 0;      
-      columnIdx--;      
+      lineIdx = 0;
+      columnIdx--;
       if (columnIdx < 0) columnIdx = W - 1;
       y_offs = lineIdx;
       x_offs = columnIdx;
@@ -61,13 +61,13 @@ void drawPattern(uint8_t ptrn, uint8_t W, uint8_t H) {
       x_offs = beatsin8(spd2, 1, 32); // for X and Y texture move
       break;
   }
-  
+
   for (uint8_t y = 0; y < pHEIGHT; y++) {
     for (uint8_t x = 0; x < pWIDTH; x++) {
       uint8_t in = (uint8_t) pgm_read_byte( & (patterns[ptrn][(y_offs + y) % H][(x_offs + x) % W]));
       CHSV color = colorMR[in];
       CHSV color2 = color.v != 0 ? CHSV(color.h, color.s, effectBrightness) : color;
-      drawPixelXY(x, pHEIGHT - y - 1, color2); 
+      drawPixelXY(x, pHEIGHT - y - 1, color2);
     }
   }
 }
@@ -82,11 +82,11 @@ void drawPicture_XY(uint8_t iconIdx, uint8_t X, uint8_t Y, uint8_t W, uint8_t H)
 
   for (uint8_t x = 0; x < W; x++) {
     for (uint8_t y = 0; y < H; y++) {
-      uint8_t in = (uint8_t)pgm_read_byte(&(patterns[iconIdx][y][x])); 
+      uint8_t in = (uint8_t)pgm_read_byte(&(patterns[iconIdx][y][x]));
       if (in != 0) {
-        CHSV color = colorMR[in];        
+        CHSV color = colorMR[in];
         CHSV color2 = color.v != 0 ? CHSV(color.h, color.s, effectBrightness) : color;
-        drawPixelXY(X+x,Y+H-y, color2); 
+        drawPixelXY(X+x,Y+H-y, color2);
       }
     }
   }
@@ -110,12 +110,12 @@ void patternRoutine() {
       colorMR[6] = CHSV(0,0,255);
       isWhite = true;
     }
-  }  
+  }
 
   hue++;
   if (!isWhite) colorMR[6] = CHSV(hue, 255, 255);
   colorMR[7] = CHSV(hue + 80, 255, 255);
   colorMR[8] = CHSV(hue + 160, 255, 255);
 
-  drawPattern(patternIdx, 10, 10);  
+  drawPattern(patternIdx, 10, 10);
 }

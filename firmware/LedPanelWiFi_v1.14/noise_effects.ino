@@ -13,7 +13,7 @@ uint8_t colorLoop = 1;
 uint8_t ihue = 0;
 
 void madnessNoise() {
-  
+
   if (loadingFlag) {
     // modeCode = MC_NOISE_MADNESS;
     loadingFlag = false;
@@ -21,20 +21,20 @@ void madnessNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
   }
-  
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   scale = map8(getEffectScaleParamValue(MC_NOISE_MADNESS),0,100);
   fillnoise8();
-  for (uint8_t i = 0; i < pWIDTH; i++) {
-    for (uint8_t j = 0; j < pHEIGHT; j++) {
+  for (uint16_t i = 0; i < pWIDTH; i++) {
+    for (uint16_t j = 0; j < pHEIGHT; j++) {
       CRGB thisColor = CHSV(noise[j * maxDim + i], 255, map8(noise[i * maxDim + j], effectBrightness / 2, effectBrightness));
       drawPixelXY(i, j, thisColor);
     }
   }
-  
+
   ihue += 1;
 }
 
@@ -46,12 +46,12 @@ void rainbowNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     currentPalette = RainbowColors_p;
     colorLoop = 1;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_RAINBOW),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_RAINBOW),0,100);
   fillNoiseLED();
 }
 
@@ -63,12 +63,12 @@ void rainbowStripeNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     currentPalette = RainbowStripeColors_p;
     colorLoop = 1;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_RAINBOW_STRIP),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_RAINBOW_STRIP),0,100);
   fillNoiseLED();
 }
 
@@ -81,8 +81,8 @@ void zebraNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     fill_solid( currentPalette, 16, CRGB::Black);
     // and set every fourth one to white.
     currentPalette[0] = CRGB::White;
@@ -91,7 +91,7 @@ void zebraNoise() {
     currentPalette[12] = CRGB::White;
     colorLoop = 1;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_ZEBRA),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_ZEBRA),0,100);
   fillNoiseLED();
 }
 
@@ -103,12 +103,12 @@ void forestNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     currentPalette = ForestColors_p;
     colorLoop = 0;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_FOREST),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_FOREST),0,100);
   fillNoiseLED();
 }
 
@@ -120,12 +120,12 @@ void oceanNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     currentPalette = OceanColors_p;
     colorLoop = 0;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_OCEAN),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_OCEAN),0,100);
   fillNoiseLED();
 }
 
@@ -137,12 +137,12 @@ void plasmaNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     currentPalette = PartyColors_p;
     colorLoop = 1;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_PLASMA),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_PLASMA),0,100);
   fillNoiseLED();
 }
 
@@ -154,12 +154,12 @@ void cloudNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     currentPalette = CloudColors_p;
     colorLoop = 0;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_CLOUD),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_CLOUD),0,100);
   fillNoiseLED();
 }
 
@@ -171,12 +171,12 @@ void lavaNoise() {
     if (noise == nullptr) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       setRandomMode();
-      return;      
-    }        
+      return;
+    }
     currentPalette = LavaColors_p;
     colorLoop = 0;
   }
-  scale = map8(getEffectScaleParamValue(MC_NOISE_LAVA),0,100); 
+  scale = map8(getEffectScaleParamValue(MC_NOISE_LAVA),0,100);
   fillNoiseLED();
 }
 
@@ -187,9 +187,9 @@ void fillNoiseLED() {
     dataSmoothing = 200 - (speed * 4);
   }
 
-  for (uint8_t i = 0; i < maxDim; i++) {
+  for (uint16_t i = 0; i < maxDim; i++) {
     uint16_t ioffset = scale * i;
-    for (uint8_t j = 0; j < maxDim; j++) {
+    for (uint16_t j = 0; j < maxDim; j++) {
       uint16_t joffset = scale * j;
 
       uint8_t data = inoise8(x + ioffset, y + joffset, z);
@@ -214,8 +214,8 @@ void fillNoiseLED() {
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
-  for (uint8_t i = 0; i < pWIDTH; i++) {
-    for (uint8_t j = 0; j < pHEIGHT; j++) {
+  for (uint16_t i = 0; i < pWIDTH; i++) {
+    for (uint16_t j = 0; j < pHEIGHT; j++) {
       uint8_t index = noise[j * maxDim + i];
       uint8_t bri =   noise[i * maxDim + j];
       // if this palette is a 'loop', add a slowly-changing base value
@@ -224,12 +224,12 @@ void fillNoiseLED() {
       }
       // brighten up, as the color palette itself often contains the
       // light/dark dynamic range desired
-      if ( bri > map8(effectBrightness,0,127) ) { 
+      if ( bri > map8(effectBrightness,0,127) ) {
         bri = effectBrightness; // 255;
       } else {
         bri = dim8_raw( bri * 2);
       }
-      CRGB color = ColorFromPalette( currentPalette, index, bri);      
+      CRGB color = ColorFromPalette( currentPalette, index, bri);
       drawPixelXY(i, j, color);
     }
   }
@@ -237,9 +237,9 @@ void fillNoiseLED() {
 }
 
 void fillnoise8() {
-  for (uint8_t i = 0; i < maxDim; i++) {
+  for (uint16_t i = 0; i < maxDim; i++) {
     int16_t ioffset = scale * i;
-    for (uint8_t j = 0; j < maxDim; j++) {
+    for (uint16_t j = 0; j < maxDim; j++) {
       int16_t joffset = scale * j;
       noise[i * maxDim + j] = inoise8(x + ioffset, y + joffset, z);
     }
@@ -248,18 +248,17 @@ void fillnoise8() {
 }
 
 void createNoise() {
-  if (noise == nullptr) { 
-    noise = new uint8_t[maxDim * maxDim]; 
+  if (noise == nullptr) {
+    noise = new uint8_t[maxDim * maxDim]();
     if (noise == nullptr) {
       DEBUGLN(F("createNoise() - недостаточно памяти для эффекта"));
-      setRandomMode();
     }
-  }    
+  }
 }
 
 void releaseNoise() {
-  if (noise != nullptr) { 
-    delete[] noise; 
-    noise = nullptr; 
-  }  
+  if (noise != nullptr) {
+    delete[] noise;
+    noise = nullptr;
+  }
 }

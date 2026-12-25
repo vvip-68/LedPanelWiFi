@@ -11,7 +11,7 @@
 /*
  * COUNTRY macro allows to select a specific country pool for ntp requests, like ru.pool.ntp.org, eu.pool.ntp.org, etc...
  * otherwise a general pool "pool.ntp.org" is used as a fallback and vniiftri.ru's ntp is used as a primary
- * 
+ *
  */
 #if !defined NTP1ADDRESS && !defined NTP2ADDRESS
 #ifdef COUNTRY
@@ -126,7 +126,7 @@ public:
 
     /**
      * Attach user-defined call-back function that would be called on time-set event
-     * 
+     *
      */
     void attach_callback(callback_function_t callback);
 
@@ -151,22 +151,22 @@ public:
      */
     String getFormattedShortTime();
 
-    /** 
-     * Количество часов, начиная с полуночи.  0 — 23 
+    /**
+     * Количество часов, начиная с полуночи.  0 — 23
      */
     int getHours()
     {
         return localtime(now())->tm_hour;
     }
 
-    /** 
-     * Количество минут в одном часе.  0 — 59 
+    /**
+     * Количество минут в одном часе.  0 — 59
      */
     int getMinutes()
     {
         return localtime(now())->tm_min;
     }
-    
+
     /**
      * функция допечатывает в переданную строку заданный таймстамп в дату/время в формате "9999-99-99T99:99"
      * @param _tstamp - преобразовать заданный таймстамп, если не задан используется текущее локальное время
@@ -184,7 +184,7 @@ public:
     }
 
     /**
-     * возвращает true если текущее время :00 секунд 
+     * возвращает true если текущее время :00 секунд
      */
     static bool seconds00(){
         if ((localtime(now())->tm_sec))
@@ -200,14 +200,14 @@ public:
 
     /**
      * @brief enable ntp sync
-     * 
+     *
      */
     void enable();
 
 
     /**
      * @brief disable ntp sync
-     * 
+     *
      */
     void disable();
 
@@ -225,7 +225,7 @@ public:
 #define SECS_PER_YEAR ((time_t)(SECS_PER_DAY * 365UL)) // TODO: ought to handle leap years
 #define SECS_YR_2000  ((time_t)(946684800UL)) // the time at the start of y2k
 
-int hour();            // the hour now 
+int hour();            // the hour now
 int hour(time_t t);    // the hour for the given time
 int minute();
 int minute(time_t t);

@@ -8,18 +8,18 @@
 void initializeEEPROM() {
 
   // Инициализация EEPROM? подготовка к работе
-  
+
   EEPROM.begin(EEPROM_MAX);
   delay(100);
 
   eeprom_id = EEPROMread(0);
   isEEPROMInitialized =  eeprom_id == EEPROM_OK;
-  
+
   if (!isEEPROMInitialized) {
     clearEEPROM();
     vDEBUG_SERIAL = DEBUG_SERIAL;
   } else {
-    vDEBUG_SERIAL = getDebugSerialEnable();  
+    vDEBUG_SERIAL = getDebugSerialEnable();
   }
 
 }
@@ -33,7 +33,7 @@ void loadSettings() {
   //    3 - время автосмены режимов в сек                                                                    // getAutoplayTime()             // putAutoplayTime(autoplayTime / 1000L)     // autoplayTime - мс; в ячейке - в сек
   //    4 - время бездействия до переключения в авторежим в минутах                                          // getIdleTime()                 // putIdleTime(idleTime / 60L / 1000L)       // idleTime - мс; в ячейке - в мин
   //    5 - использовать синхронизацию времени через NTP                                                     // getUseNtp()                   // putUseNtp(useNtp)
-  //    6 - 12/24-часовой формат времени                                                                     // getTime12()                   // putTime12(time_h12) 
+  //    6 - 12/24-часовой формат времени                                                                     // getTime12()                   // putTime12(time_h12)
   //    7 - градусы Сельсия / Фаренгейта                                                                     // getIsFarenheit()              // putIsFarengeit(isFarenheit)
   //    8 - шрифт 3х5 - 0 - квадратный, 1 - круглый                                                          // getSmallFontType()            // putSmallFontType(use_round_3x5)
   //    9 - выключать индикатор часов при выключении лампы true - выключать / false - не выключать           // getTurnOffClockOnLampOff()    // putTurnOffClockOnLampOff(needTurnOffClock)
@@ -55,18 +55,18 @@ void loadSettings() {
   //   25 - Будильник, Номер мелодии будильника (из папки 01 на SD карте)                                    // getAlarmSound()               // putAlarmSounds(useAlarmSound, maxAlarmVolume, alarmSound, dawnSound)
   //   26 - Будильник, Номер мелодии рассвета (из папки 02 на SD карте)                                      // getDawnSound()                // putAlarmSounds(useAlarmSound, maxAlarmVolume, alarmSound, dawnSound)
   //   27 - Будильник, Максимальная громкость будильника                                                     // getMaxAlarmVolume()           // putAlarmSounds(useAlarmSound, maxAlarmVolume, alarmSound, dawnSound)
-  //   28 - Номер последнего активного спец-режима или -1, если были включены обычные эффекты                // getCurrentSpecMode()          // putCurrentSpecMode(xxx)                     
+  //   28 - Номер последнего активного спец-режима или -1, если были включены обычные эффекты                // getCurrentSpecMode()          // putCurrentSpecMode(xxx)
   //   29 - Номер последнего активированного вручную режима                                                  // getCurrentManualMode()        // putCurrentManualMode(xxx)
   //   30 - Отображать часы оверлеем в режимах                                                               // getClockOverlayEnabled()      // putClockOverlayEnabled(clockOverlayEnabled)
   //   31 - Использовать случайную последовательность в демо-режиме                                          // getRandomMode()               // putRandomMode(useRandomSequence)
   // **32 -  не используется
   //   33 - Режим 1 по времени - часы                                                                        // getAM1hour()                  // putAM1hour(AM1_hour)
-  //   34 - Режим 1 по времени - минуты                                                                      // getAM1minute()                // putAM1minute(AM1_minute) 
+  //   34 - Режим 1 по времени - минуты                                                                      // getAM1minute()                // putAM1minute(AM1_minute)
   //   35 - Режим 1 по времени - -3 - выкл. (не исп.); -2 - выкл. (черный экран); -1 - ночн.часы, 0 - случ., // getAM1effect()                // putAM1effect(AM1_effect_id)
-  //   36 - Режим 2 по времени - часы                                      ^^^ 1,2..N - эффект EFFECT_LIST   // getAM2hour()                  // putAM2hour(AM2_hour) 
+  //   36 - Режим 2 по времени - часы                                      ^^^ 1,2..N - эффект EFFECT_LIST   // getAM2hour()                  // putAM2hour(AM2_hour)
   //   37 - Режим 2 по времени - минуты                                                                      // getAM2minute()                // putAM2minute(AM2_minute)
   //   38 - Режим 2 по времени - = " = как для режима 1                                                      // getAM2effect()                // putAM2effect(AM2_effect_id)
-  //   39 - Цвет ночных часов:  0 - R; 1 - G; 2 - B; 3 - C; 4 - M; 5 - Y; 6 - W;                             // getNightClockColor()          // putNightClockColor(nightClockColor)          
+  //   39 - Цвет ночных часов:  0 - R; 1 - G; 2 - B; 3 - C; 4 - M; 5 - Y; 6 - W;                             // getNightClockColor()          // putNightClockColor(nightClockColor)
   //   40 - Будильник, время: понедельник : часы                                                             // getAlarmHour(1)               // putAlarmTime(1, alarmHour[0], alarmMinute[0])  // for (byte i=0; i<7; i++) alarmHour[i] = getAlarmHour(i+1)
   //   41 - Будильник, время: понедельник : минуты                                                           // getAlarmMinute(1)             // putAlarmTime(1, alarmHour[0], alarmMinute[0])  // for (byte i=0; i<7; i++) alarmMinute[i] = getAlarmMinute(i+1)
   //   42 - Будильник, время: вторник : часы                                                                 // getAlarmHour(2)               // putAlarmTime(2, alarmHour[1], alarmMinute[1])  // for (byte i=0; i<7; i++) putAlarmTime(i+1, alarmHour[i], alarmMinute[i])
@@ -82,7 +82,7 @@ void loadSettings() {
   //   52 - Будильник, время: воскресенье : часы                                                             // getAlarmHour(7)               // putAlarmTime(7, alarmHour[6], alarmMinute[6])
   //   53 - Будильник, время: воскресенье : минуты                                                           // getAlarmMinute(7)             // putAlarmTime(7, alarmHour[6], alarmMinute[6])
   //  54-63   - имя точки доступа    - 10 байт                                                               // getSoftAPName().toCharArray(apName, 10)       // putSoftAPName(String(apName))       // char apName[11] = ""
-  //  64-79   - пароль точки доступа - 16 байт                                                               // getSoftAPPass().toCharArray(apPass, 16)       // putSoftAPPass(String(apPass))       // char apPass[17] = "" 
+  //  64-79   - пароль точки доступа - 16 байт                                                               // getSoftAPPass().toCharArray(apPass, 16)       // putSoftAPPass(String(apPass))       // char apPass[17] = ""
   //   80 - ширина сегмента матрицы
   //   81 - высота сегмента матрицы
   //   82 - тип сегмента матрицы (параллельная / зигзаг)
@@ -112,23 +112,23 @@ void loadSettings() {
   //  152 - globalClockColor.r -  цвет часов в режиме MC_COLOR, режим цвета "Монохром"                       // getGlobalClockColor()          // putGlobalClockColor(globalClockColor)              // uint32_t globalClockColor
   //  153 - globalClockColor.g                                                                               // - " -                          // - " -
   //  154 - globalClockColor.b                                                                               // - " -                          // - " -
-  //  155 - globalTextColor.r -  цвет текста в режиме MC_TEXT, режим цвета "Монохром"                        //  getGlobalTextColor()          // putGlobalTextColor(globalTextColor)                // uint32_t globalTextColor 
+  //  155 - globalTextColor.r -  цвет текста в режиме MC_TEXT, режим цвета "Монохром"                        //  getGlobalTextColor()          // putGlobalTextColor(globalTextColor)                // uint32_t globalTextColor
   //  156 - globalTextColor.g                                                                                // - " -                          // - " -
   //  157 - globalTextColor.b                                                                                // - " -                          // - " -
   //  158 - globalColor.r     -  цвет панели в режиме "лампа"                                                // getGlobalColor()               // putGlobalColor(globalColor)                        // uint32_t globalColor
   //  159 - globalColor.g                                                                                    // - " -                          // - " -
   //  160 - globalColor.b                                                                                    // - " -                          // - " -
   //  161 - Режим 3 по времени - часы                                                                        // getAM3hour()                   // putAM3hour(AM3_hour)
-  //  162 - Режим 3 по времени - минуты                                                                      // getAM3minute()                 // putAM3minute(AM3_minute) 
+  //  162 - Режим 3 по времени - минуты                                                                      // getAM3minute()                 // putAM3minute(AM3_minute)
   //  163 - Режим 3 по времени - так же как для режима 1                                                     // getAM3effect()                 // putAM3effect(AM3_effect_id)
   //  164 - Режим 4 по времени - часы                                                                        // getAM4hour()                   // putAM4hour(AM4_hour)
   //  165 - Режим 4 по времени - минуты                                                                      // getAM4minute()                 // putAM4minute(AM4_minute)
   //  166 - Режим 4 по времени - так же как для режима 1                                                     // getAM4effect()                 // putAM4effect(AM4_effect_id)
   //  167,168 - интервал отображения текста бегущей строки                                                   // getTextInterval()              // putTextInterval(TEXT_INTERVAL)
   //  169 - Режим цвета оверлея часов X: 0,1,2,3                                                             // getClockColor()                // putClockColor(COLOR_MODE)
-  //  170 - Скорость прокрутки оверлея часов                                                                 // getClockScrollSpeed()          // putClockScrollSpeed(speed_value)  
-  //  171 - Режим цвета оверлея текста X: 0,1,2,3                                                            // getTextColor()                 // putTextColor(COLOR_TEXT_MODE)  
-  //  172 - Скорость прокрутки оверлея текста                                                                // getTextScrollSpeed()           // putTextScrollSpeed(speed_value)  
+  //  170 - Скорость прокрутки оверлея часов                                                                 // getClockScrollSpeed()          // putClockScrollSpeed(speed_value)
+  //  171 - Режим цвета оверлея текста X: 0,1,2,3                                                            // getTextColor()                 // putTextColor(COLOR_TEXT_MODE)
+  //  172 - Скорость прокрутки оверлея текста                                                                // getTextScrollSpeed()           // putTextScrollSpeed(speed_value)
   //  173 - Отображать бегущую строку оверлеем в режимах                                                     // getTextOverlayEnabled()        // putTextOverlayEnabled(textOverlayEnabled)
   //  174 - Использовать сервис получения погоды 0- нет, 1 - Yandex; 2 - OpenWeatherMap                      // getUseWeather()                // putUseWeather(useWeather)
   //  175 - Период запроса информации о погоде в минутах                                                     // getWeatherInterval()           // putWeatherInterval(SYNC_WEATHER_PERIOD)
@@ -139,12 +139,12 @@ void loadSettings() {
   //  239 - textOffsetY = 0;        // Смещение бегущей строки относительно центра (коррекция положения по оси Y)  - большие часы
   //  240 - яркость ночных часов                                                                             // getNightClockBrightness()      // putNightClockBrightness(nightClockBrightness)
   //  241 - Отображение года в горизонтальных часах 0/2/4 цифры  (малые часы, младшие 4 бита)                // getCalendarYearWidth()         // putCalendarYearWidth(сalendarYearWidth)
-  //  241 - Отображение года в 1 строку или 2 строки - (малые часы, старшие 4 бита) 
+  //  241 - Отображение года в 1 строку или 2 строки - (малые часы, старшие 4 бита)
   //  242 - Отображение года в горизонтальных часах 0/2/4 цифры  (большие часы) (младшие 4 бита)
-  //  242 - Отображение года в 1 строку или 2 строки - (большие часы, старшие 4 бита) 
+  //  242 - Отображение года в 1 строку или 2 строки - (большие часы, старшие 4 бита)
   //  243 - Режим по времени "Рассвет" - так же как для режима 1                                             // getAM5effect()                 // putAM5effect(dawn_effect_id)
   // 244,245,246,247 - Код региона OpenWeatherMap для получения погоды (4 байта - uint32_t)                  // getWeatherRegion2()            // putWeatherRegion2(regionID2)
-  //  248 - Режим по времени "Закат" - так же как для режима 1                                               // getAM6effect()                 // putAM6effect(dawn_effect_id)  
+  //  248 - Режим по времени "Закат" - так же как для режима 1                                               // getAM6effect()                 // putAM6effect(dawn_effect_id)
   //  249 - clockOffsetX = 0;       // Смещение часов относительно центра (коррекция положения по оси X) - малые часы
   //  250 - clockOffsetY = 0;       // Смещение часов относительно центра (коррекция положения по оси Y) - малые часы
   //  251 - tempOffsetX = 0;        // Смещение температуры относительно центра (коррекция положения по оси X) - малые часы
@@ -162,8 +162,8 @@ void loadSettings() {
   //  263 - tempOffsetY = 0;        // Смещение температуры относительно центра (коррекция положения по оси Y) - большие часы
   //  264 - calendarOffsetX = 0;    // Смещение календаря относительно центра (коррекция положения по оси X) - большие часы
   //  265 - calendarOffsetY = 0;    // Смещение календаря относительно центра (коррекция положения по оси Y) - большие часы
-  //  266 -                         // Фазы включения отображения часов (младшие 4 бита) и календаря (Старишие 4 бита) T4T3T2T1 T4T3T2T1 в режиме малых часов 
-  //  267 -                         // Фазы включения отображения часов (младшие 4 бита) и календаря (Старишие 4 бита) T4T3T2T1 T4T3T2T1 в режиме больших часов 
+  //  266 -                         // Фазы включения отображения часов (младшие 4 бита) и календаря (Старишие 4 бита) T4T3T2T1 T4T3T2T1 в режиме малых часов
+  //  267 -                         // Фазы включения отображения часов (младшие 4 бита) и календаря (Старишие 4 бита) T4T3T2T1 T4T3T2T1 в режиме больших часов
   //  268 - флаги b7b6b5b4b3b2b1b0 - b3b2b1b0 - при показе бегущей строки b0 -скрывть часы; b1 - скрывать календарь; b2 - скрывть температуру; b7b6b5b4b3 - зарезервировано - в малых часах
   //  269 - флаги b7b6b5b4b3b2b1b0 - b3b2b1b0 - при показе бегущей строки b0 -скрывть часы; b1 - скрывать календарь; b2 - скрывть температуру; b7b6b5b4b3 - зарезервировано - в больших часах
   //  270 - флаги b7b6b5b4b3b2b1b0 - b1b0 - выравнивание часов       00 - центр 01 - лево 10 - право 11 - зарезервировано  малые часы
@@ -186,7 +186,7 @@ void loadSettings() {
   // 279 - порядок цвета для ленты на линии 4
   // 280 - битовая маска b0-b3 - использование каналов вывода на ленту, b6 - DEBUG_SERIAL; b7 - флаг инициализации
   // 281 - пин вывода на ленту линии 1          LED_PIN
-  // 282,283 - начальный индекс диодов линии 1 
+  // 282,283 - начальный индекс диодов линии 1
   // 284,285 - количество диодов линии 1
   // 286 - пин вывода на ленту линии 2
   // 287,288 - начальный индекс диодов линии 2
@@ -199,7 +199,7 @@ void loadSettings() {
   // 299,300 - количество диодов линии 4
   // 301 - тип матрицы DEVICE_TYPE = 0 - свернута в трубу для лампы; 1 - плоская матрица в рамке
   // 302 - тип кнопки BUTTON_TYPE = 0 - сенсорная 1 - тактовая
-  // 303 - пин подключения кнопки PIN_BTN 
+  // 303 - пин подключения кнопки PIN_BTN
   // 304 - WAIT_PLAY_FINISHED - алгоритм проигрывания эффекта SD-карта
   // 305 - REPEAT_PLAY - алгоритм проигрывания эффекта SD-карта
   // 306 - POWER_PIN - пин управления реле питания
@@ -207,7 +207,7 @@ void loadSettings() {
   // 308 - DFPlayer SRX
   // 309 - DIO TM1637
   // 310 - CLK TM1627
-  // 311 - активный уровень сигнала управления питанием  
+  // 311 - активный уровень сигнала управления питанием
   // 312 - ALARM_PIN - пин вывода при срабатывании будильника
   // 313 - активный уровень сигнала на пине управления будильника
   // 314 - AUX_PIN - пин вывода дополнительного управления
@@ -215,7 +215,7 @@ void loadSettings() {
   // 316,317 - битовая маска включения дополнительного пина по режимам 00 00 00 00, где  b0,b2,b4,b6 0 - включить пин, 1 - выключить пин; b1,b3,b5,b7 - включен режим времени (1) или нет (0). b1,b0 - Режим 1 .. b7,b6 - Режим 4
   // 318 - текущее состояние дополнительной линии 0 - выключена; 1 - включена
   // 319-350 - 16 символов UTF8 имени устройства (строка)
-  // 351-399 - 48 символов правила формирования TIME ZONE для сервиса NTP  
+  // 351-399 - 48 символов правила формирования TIME ZONE для сервиса NTP
   // 400-431 - имя сети (ssid) до 32 симворов
   // 432-495 - пароль к сети до 64 символов
   //*496-799 - не используется
@@ -235,9 +235,9 @@ void loadSettings() {
   //********
 
   // Инициализировано ли EEPROM
-  bool isInitialized = EEPROMread(0) == EEPROM_OK;  
-  
-  if (isInitialized) {    
+  bool isInitialized = EEPROMread(0) == EEPROM_OK;
+
+  if (isInitialized) {
 
     mapWIDTH              = getMatrixMapWidth();
     mapHEIGHT             = getMatrixMapHeight();
@@ -261,13 +261,13 @@ void loadSettings() {
       pWIDTH              = sWIDTH * mWIDTH;
       pHEIGHT             = sHEIGHT * mHEIGHT;
     }
-    
+
     NUM_LEDS              = pWIDTH * pHEIGHT;
     maxDim                = max(pWIDTH, pHEIGHT);
     minDim                = min(pWIDTH, pHEIGHT);
-    
+
     deviceBrightness      = getMaxBrightness();
-    isAuxActive           = getAuxLineState(); 
+    isAuxActive           = getAuxLineState();
     auxLineModes          = getAuxLineModes();
 
     autoplayTime          = getAutoplayTime();
@@ -276,7 +276,7 @@ void loadSettings() {
     useNtp                = getUseNtp();
     time_h12              = getTime12();
     use_round_3x5         = getSmallFontType() == 1;
-    
+
     clockOverlayEnabled   = getClockOverlayEnabled();
     textOverlayEnabled    = getTextOverlayEnabled();
 
@@ -306,10 +306,10 @@ void loadSettings() {
       alarmHour[i] = getAlarmHour(i+1);
       alarmMinute[i] = getAlarmMinute(i+1);
     }
- 
+
     // Загрузить параметры эффектов #1, #2
     for (uint8_t i=0; i<MAX_EFFECT; i++) {
-      effectScaleParam[i] = getScaleForEffect(i); 
+      effectScaleParam[i] = getScaleForEffect(i);
       effectScaleParam2[i]= getScaleForEffect2(i);
       effectContrast[i]   = getEffectContrast(i);
       effectSpeed[i]      = getEffectSpeed(i);
@@ -325,15 +325,15 @@ void loadSettings() {
     #if (USE_E131 == 1)
       workMode            = getSyncWorkMode();
       syncMode            = getSyncDataMode();
-      syncGroup           = getSyncGroup();;    
+      syncGroup           = getSyncGroup();;
     #endif
-    
+
     globalColor           = getGlobalColor();         // цвет лампы, задаваемый пользователем
     globalClockColor      = getGlobalClockColor();    // цвет часов в режиме MC_COLOR, режим цвета "Монохром"
     globalTextColor       = getGlobalTextColor();     // цвет часов бегущей строки в режиме цвета "Монохром"
 
     useSoftAP             = getUseSoftAP();
-    
+
     AM1_hour              = getAM1hour();
     AM1_minute            = getAM1minute();
     AM1_effect_id         = getAM1effect();
@@ -349,7 +349,7 @@ void loadSettings() {
     dawn_effect_id        = getAM5effect();
     dusk_effect_id        = getAM6effect();
 
-    #if (USE_WEATHER == 1)     
+    #if (USE_WEATHER == 1)
       useWeather          = getUseWeather();
       regionID            = getWeatherRegion();
       regionID2           = getWeatherRegion2();
@@ -358,18 +358,18 @@ void loadSettings() {
       useTemperatureColorNight = getUseTemperatureColorNight();
       isFarenheit         = getIsFarenheit();
       int8_t props        = getShowTempProps();
-      showTempDegree      = (props & 0x02) > 0;    
+      showTempDegree      = (props & 0x02) > 0;
       showTempLetter      = (props & 0x01) > 0;
       props               = getShowTempTextProps();
-      showTempTextDegree  = (props & 0x02) > 0;    
+      showTempTextDegree  = (props & 0x02) > 0;
       showTempTextLetter  = (props & 0x01) > 0;
-    #endif  
+    #endif
 
     getStaticIP();
 
     // Загрузить список отобранных эффектов и последовательность их фоспроизведения
     loadEffectOrder();
-    
+
   } else {
 
     for (uint8_t i = 0; i < MAX_EFFECT; i++) {
@@ -384,11 +384,11 @@ void loadSettings() {
     // После первой инициализации значений - сохранить их принудительно
     saveDefaults();
     saveSettings();
-    
+
     loadPlacementOptions();                 // Загрузить опции размещения часов/календаря/температуры в соотвествии с текущим размером часов (большие / малые)
 
     DEBUGLN();
-  }  
+  }
 }
 
 void loadPlacementOptions() {
@@ -412,7 +412,7 @@ void loadPlacementOptions() {
     calendarOffsetX       =  getCalendarOffsetX();
     calendarOffsetY       =  getCalendarOffsetY();
     textOffsetY           =  getTextOffsetY();
-    
+
     clock_cycle_T1        =  getClockCycleT1();
     clock_cycle_T2        =  getClockCycleT2();
     clock_cycle_F1        =  getClockCycleF1();
@@ -430,7 +430,7 @@ void saveDefaults() {
 
   putMatrixMapWidth(mapWIDTH);
   putMatrixMapHeight(mapHEIGHT);
-  
+
   putMatrixSegmentWidth(sWIDTH);
   putMatrixSegmentHeight(sHEIGHT);
   putMatrixSegmentType(sMATRIX_TYPE);
@@ -468,7 +468,7 @@ void saveDefaults() {
   putTextOffsetY(textOffsetY);
 
   // Расположение часов в зависимости от размера матрицы
-  
+
   clock_cycle_T1        = 30;
   clock_cycle_T2        =  5;
   clock_show_alignment  =  0;                     // Все объекты выравниваются по центру их блоков.
@@ -482,17 +482,17 @@ void saveDefaults() {
   CLOCK_ORIENT          =  0;
 
   // При сохранении     начальных хначений размещения часов / календаря / температуры сохранение в ячейку идеит в зависимости от текущего значения CLOCK_SIZE
-  // получаемого через функцию getClockSizeType(), которая в свою очередть базируется на текущем значении ширины / высоты матрицы. 
-  // То есть, если даже установить CLOCK_SIZE = 2 (большие часы), но размеры матрицы позволяют только малые часы - функция getClockSizeType() вернет "малые часы" и сохранение 
-  // значения будет не в ту ячейку. Чтобы избежать такого поведения - временно меняем значение шрины/высоты матрицы так, чтобы в нее помещались и большие и малые часы, 
+  // получаемого через функцию getClockSizeType(), которая в свою очередть базируется на текущем значении ширины / высоты матрицы.
+  // То есть, если даже установить CLOCK_SIZE = 2 (большие часы), но размеры матрицы позволяют только малые часы - функция getClockSizeType() вернет "малые часы" и сохранение
+  // значения будет не в ту ячейку. Чтобы избежать такого поведения - временно меняем значение шрины/высоты матрицы так, чтобы в нее помещались и большие и малые часы,
   // предварительно сохранив реальные значения. После сохранения - восстановим реальные размеры матрицы
   uint8_t saveWIDTH     = pWIDTH;  pWIDTH  = 32;
   uint8_t saveHEIGHT    = pHEIGHT; pHEIGHT = 32;
-  
+
   // ------------------------------------------------------------
 
   // По умолчанию   подоазумеаем что   доступны и часы и календарь в две строки
-                                      
+
   // Малые часы.
   CLOCK_SIZE            = 1;
   clock_cycle_F1        = 165;    // T1 - чаcы+температура T2 - календарь T3 - чаcы+температура T4 - календарь
@@ -556,23 +556,23 @@ void saveDefaults() {
   putClockDotSpace(clockDotSpace);
 
   putClockCycleT1(clock_cycle_T1);
-  putClockCycleT2(clock_cycle_T2);  
+  putClockCycleT2(clock_cycle_T2);
 
   putClockSize(CLOCK_SIZE);
   putClockOrientation(CLOCK_ORIENT);
 
   putNightClockColor(nightClockColor);  // Цвет ночных часов: 0 - R; 1 - G; 2 - B; 3 - C; 4 - M; 5 - Y;
   putNightClockBrightness(nightClockBrightness);
-  
+
   putTurnOffClockOnLampOff(needTurnOffClock);
 
   // ------------------------------------------------------------
 
   putPowerLimit(CURRENT_LIMIT);
   putTextInterval(TEXT_INTERVAL);
-  
+
   putRandomMode(useRandomSequence);
-  
+
   putAlarmParams(alarmWeekDay,dawnDuration,alarmEffect,alarmDuration);
   #if (USE_MP3 == 1)
     putAlarmSounds(useAlarmSound, maxAlarmVolume, alarmSound, dawnSound);
@@ -588,8 +588,8 @@ void saveDefaults() {
   }
 
   // Специальные настройки отдельных эффектов
-    
-  putEffectTextOverlayUsage(MC_CLOCK, false); 
+
+  putEffectTextOverlayUsage(MC_CLOCK, false);
   putEffectTextOverlayUsage(MC_MAZE, false);
   putEffectTextOverlayUsage(MC_SNAKE, false);
   putEffectTextOverlayUsage(MC_TETRIS, false);
@@ -613,18 +613,18 @@ void saveDefaults() {
 
   putClockScrollSpeed(255);
   putTextScrollSpeed(186);
-  
+
   putScaleForEffect(MC_FIRE, 0);            // Огонь красного цвета
   putScaleForEffect2(MC_PAINTBALL, 1);      // Использовать сегменты для эффекта Пэйнтбол на широких матрицах
   putScaleForEffect2(MC_SWIRL, 1);          // Использовать сегменты для эффекта Водоворот на широких матрицах
-  putScaleForEffect2(MC_RAINBOW, 0);        // Использовать рандомный выбор эффекта радуга 0 - random; 1 - диагональная; 2 - горизонтальная; 3 - вертикальная; 4 - вращающаяся  
+  putScaleForEffect2(MC_RAINBOW, 0);        // Использовать рандомный выбор эффекта радуга 0 - random; 1 - диагональная; 2 - горизонтальная; 3 - вертикальная; 4 - вращающаяся
 
   uint8_t ball_size = minDim / 4;
   if (ball_size > 5) ball_size = 5;
   putScaleForEffect(MC_BALL, ball_size);    // Размер кубика по умолчанию
-  
+
   putGlobalColor(globalColor);              // Цвет панели в режиме "Лампа"
-  putGlobalClockColor(globalClockColor);    // Цвет часов в режиме "Монохром" 
+  putGlobalClockColor(globalClockColor);    // Цвет часов в режиме "Монохром"
   putGlobalTextColor(globalTextColor);      // Цвет текста в режиме "Монохром"
 
   putUseSoftAP(useSoftAP);
@@ -660,7 +660,7 @@ void saveDefaults() {
   putAM5effect(dawn_effect_id);         // Режим по времени "Рассвет" - действие: -3 - выключено (не используется); -2 - выключить матрицу (черный экран); -1 - огонь, 0 - случайный, 1 и далее - эффект EFFECT_LIST
   putAM6effect(dusk_effect_id);         // Режим по времени "Закат"   - действие: -3 - выключено (не используется); -2 - выключить матрицу (черный экран); -1 - огонь, 0 - случайный, 1 и далее - эффект EFFECT_LIST
 
-  #if (USE_WEATHER == 1)       
+  #if (USE_WEATHER == 1)
     putUseWeather(useWeather);
     putWeatherRegion(regionID);
     putWeatherRegion2(regionID2);
@@ -670,7 +670,7 @@ void saveDefaults() {
     putShowTempProps((showTempDegree ? 0x02 : 0x00) | (showTempLetter ? 0x01 : 0x00));
     putShowTempTextProps((showTempTextDegree ? 0x02 : 0x00) | (showTempTextLetter ? 0x01 : 0x00));
   #endif
-       
+
   putStaticIP(IP_STA[0], IP_STA[1], IP_STA[2], IP_STA[3]);
   putUseDHCP(IP_STA[0] + IP_STA[1] + IP_STA[2] + IP_STA[3] == 0);
 
@@ -686,10 +686,10 @@ void saveSettings() {
 
   saveSettingsTimer.reset();
   if (!eepromModified) return;
-  
+
   // Поставить отметку, что EEPROM инициализировано параметрами эффектов
   EEPROMwrite(0, EEPROM_OK);
-  
+
   EEPROM.commit();
   DEBUGLN(F("Настройки сохранены в EEPROM"));
   eepromModified = false;
@@ -702,25 +702,25 @@ void loadWiring() {
   vDEVICE_TYPE = getDeviceType();              // DEVICE_TYPE
   vBUTTON_TYPE = getButtonType();              // BUTTON_TYPE
   vWAIT_PLAY_FINISHED = getWaitPlayFinished(); // WAIT_PLAY_FINISHED
-  vREPEAT_PLAY = getRepeatPlay();              // REPEAT_PLAY  
+  vREPEAT_PLAY = getRepeatPlay();              // REPEAT_PLAY
 
-  vPOWER_ON = getPowerActiveLevel();           // POWER_ON 
+  vPOWER_ON = getPowerActiveLevel();           // POWER_ON
   vPOWER_OFF = vPOWER_ON == HIGH ? LOW : HIGH; // POWER_OFF
   vPOWER_PIN = getPowerPin();                  // POWER_PIN
 
-  vALARM_ON = getAlarmActiveLevel();           // ALARM_ON 
+  vALARM_ON = getAlarmActiveLevel();           // ALARM_ON
   vALARM_OFF = vALARM_ON == HIGH ? LOW : HIGH; // ALARM_OFF
   vALARM_PIN = getAlarmPin();                  // ALARM_PIN
 
-  vAUX_ON = getAuxActiveLevel();               // AUX_ON 
+  vAUX_ON = getAuxActiveLevel();               // AUX_ON
   vAUX_OFF = vAUX_ON == HIGH ? LOW : HIGH;     // AUX_OFF
-  vAUX_PIN = getAuxPin();                      // AUX_PIN  
+  vAUX_PIN = getAuxPin();                      // AUX_PIN
 }
 
 // Инициализация параметров приложения, описывающих типы оборудования и пины подключения
-void initializeWiring() { 
-  
-  // Инициализировать начальные значения "переферийных" устройств и пины подключения из define определенных пользователем для оборудования 
+void initializeWiring() {
+
+  // Инициализировать начальные значения "переферийных" устройств и пины подключения из define определенных пользователем для оборудования
   putDebugSerialEnable(DEBUG_SERIAL == 1);
   putDeviceType(DEVICE_TYPE);
   putButtonType(BUTTON_TYPE);
@@ -732,25 +732,25 @@ void initializeWiring() {
   // Линии вывода сигнала на светодиод 2..4 - отключены.
   putLedLineUsage(1, true);                         // Линия 1 - включена
   putLedLinePin(1, LED_PIN);                        // Вывод назначен на LED_PIN
-  putLedLineStartIndex(1, 0);                       // Начало вывода на ленту - с 0 индекса светодиодов в массиве  
+  putLedLineStartIndex(1, 0);                       // Начало вывода на ленту - с 0 индекса светодиодов в массиве
   putLedLineLength(1, NUM_LEDS);                    // реальное значение будет инициализировано в setup() после того как из настроек будет считан текущий размер матрицы
   putLedLineRGB(1, 0);                              // цветовой порядок
-  
+
   putLedLineUsage(2, false);                        // Линия 2 - отключена
   putLedLinePin(2, -1);                             // Вывод не назначен ни на один из пинов
-  putLedLineStartIndex(2, 0);                       // Индекс начала вывода - N/A   
+  putLedLineStartIndex(2, 0);                       // Индекс начала вывода - N/A
   putLedLineLength(2, NUM_LEDS);                    // Длина сегмента - N/A
   putLedLineRGB(2, 0);                              // цветовой порядок
- 
+
   putLedLineUsage(3, false);                        // Линия 3 - отключена
   putLedLinePin(3, -1);                             // Вывод не назначен ни на один из пинов
-  putLedLineStartIndex(3, 0);                       // Индекс начала вывода - N/A   
+  putLedLineStartIndex(3, 0);                       // Индекс начала вывода - N/A
   putLedLineLength(3, NUM_LEDS);                    // Длина сегмента - N/A
   putLedLineRGB(3, 0);                              // цветовой порядок
-  
+
   putLedLineUsage(4, false);                        // Линия 4 - отключена
   putLedLinePin(4, -1);                             // Вывод не назначен ни на один из пинов
-  putLedLineStartIndex(4, 0);                       // Индекс начала вывода - N/A   
+  putLedLineStartIndex(4, 0);                       // Индекс начала вывода - N/A
   putLedLineLength(4, NUM_LEDS);                    // Длина сегмента - N/A
   putLedLineRGB(4, 0);                              // цветовой порядок
 
@@ -767,7 +767,7 @@ void initializeWiring() {
     putDFPlayerSTXPin(-1);                          // Пин TX для отправки на DFPlayer - подключено к RX плеера
     putDFPlayerSRXPin(-1);                          // Пин RX для получения данных с DFPlayer - подключено к TX плеера
   #endif
-  
+
   #if (USE_TM1637 == 1)
     putTM1637DIOPin(DIO);                           // Пин DIO индикатора TM1637
     putTM1637CLKPin(CLK);                           // Пин CLK индикатора TM1637
@@ -779,27 +779,27 @@ void initializeWiring() {
 
   #if (USE_POWER == 1)
     putPowerPin(POWER_PIN);                         // Пин подключения управления питанием матрицы
-    putPowerActiveLevel(POWER_ON);                  // Активный уровень HIGH (1) / LOW (0) для POWER_ON; POWER_OFF - противоположное значение 
+    putPowerActiveLevel(POWER_ON);                  // Активный уровень HIGH (1) / LOW (0) для POWER_ON; POWER_OFF - противоположное значение
   #else
     putPowerPin(-1);                                // Пин подключения управления питанием матрицы
   #endif
 
-  
+
   #if (USE_ALARM == 1)
     putAlarmPin(ALARM_PIN);                         // Пин подключения управления питанием - линия будильника
-    putAlarmActiveLevel(ALARM_ON);                  // Активный уровень HIGH (1) / LOW (0) для ALARM_ON; ALARM_OFF - противоположное значение 
+    putAlarmActiveLevel(ALARM_ON);                  // Активный уровень HIGH (1) / LOW (0) для ALARM_ON; ALARM_OFF - противоположное значение
   #else
     putAlarmPin(-1);                                // Пин подключения управления питанием - линия будильника
   #endif
 
   #if (USE_ALARM == 1)
     putAuxPin(AUX_PIN);                             // Пин подключения управления питанием - линия дополнительного управления
-    putAuxActiveLevel(AUX_ON);                      // Активный уровень HIGH (1) / LOW (0) для AUX_ON; AUX_OFF - противоположное значение 
-    putAuxLineState(false);                         // Начальное состояние дополнительной линии управления питанием - выключено  
-    putAuxLineModes(0);                             // Использование дополнительной линии управления питанием - выключено для всех режимов  
+    putAuxActiveLevel(AUX_ON);                      // Активный уровень HIGH (1) / LOW (0) для AUX_ON; AUX_OFF - противоположное значение
+    putAuxLineState(false);                         // Начальное состояние дополнительной линии управления питанием - выключено
+    putAuxLineModes(0);                             // Использование дополнительной линии управления питанием - выключено для всех режимов
   #else
     putAuxPin(-1);                                  // Пин подключения управления питанием - линия дополнительного управления
-  #endif  
+  #endif
 }
 
 void putMatrixMapWidth(uint8_t width) {
@@ -807,7 +807,7 @@ void putMatrixMapWidth(uint8_t width) {
   if (width > 128) width = 128;
   if (width != getMatrixMapWidth()) {
     EEPROMwrite(94, width);
-  }  
+  }
 }
 
 uint8_t getMatrixMapWidth() {
@@ -819,10 +819,10 @@ uint8_t getMatrixMapWidth() {
 
 void putMatrixMapHeight(uint8_t height) {
   if (height < 8) height = 8;
-  if (height > 128) height = 128;  
+  if (height > 128) height = 128;
   if (height != getMatrixMapHeight()) {
     EEPROMwrite(95, height);
-  }  
+  }
 }
 uint8_t getMatrixMapHeight() {
   uint8_t value = EEPROMread(95);
@@ -832,10 +832,10 @@ uint8_t getMatrixMapHeight() {
 }
 
 void putMatrixSegmentWidth(uint8_t width) {
-  if (width == 0 && width > 128) width = 16;
+  if (width == 0 || width > 128) width = 16;
   if (width != getMatrixSegmentWidth()) {
     EEPROMwrite(80, width);
-  }  
+  }
 }
 uint8_t getMatrixSegmentWidth() {
   uint8_t value = EEPROMread(80);
@@ -847,7 +847,7 @@ void putMatrixSegmentHeight(uint8_t height) {
   if (height == 0 || height > 128) height = 16;
   if (height != getMatrixSegmentHeight()) {
     EEPROMwrite(81, height);
-  }  
+  }
 }
 uint8_t getMatrixSegmentHeight() {
   uint8_t value = EEPROMread(81);
@@ -859,43 +859,43 @@ void putMatrixSegmentType(uint8_t type) {
   if (type > 2) type = 0;
   if (type != getMatrixSegmentType()) {
     EEPROMwrite(82, type);
-  }  
+  }
 }
 uint8_t getMatrixSegmentType() {
   uint8_t value = EEPROMread(82);
   if (value > 2) value = 0;
-  return value;  
+  return value;
 }
 
 void putMatrixSegmentAngle(uint8_t angle) {
   if (angle > 3) angle = 0;
   if (angle != getMatrixSegmentAngle()) {
     EEPROMwrite(83, angle);
-  }  
+  }
 }
 uint8_t getMatrixSegmentAngle() {
   uint8_t value = EEPROMread(83);
   if (value > 3) value = 0;
-  return value;  
+  return value;
 }
 
 void putMatrixSegmentDirection(uint8_t dir) {
   if (dir > 3) dir = 0;
   if (dir != getMatrixSegmentDirection()) {
     EEPROMwrite(84, dir);
-  }  
+  }
 }
 uint8_t getMatrixSegmentDirection() {
   uint8_t value = EEPROMread(84);
   if (value > 3) value = 0;
-  return value;  
+  return value;
 }
 
 void putMetaMatrixWidth(uint8_t width) {
   if (width == 0 || width > 15) width = 1;
   if (width != getMetaMatrixWidth()) {
     EEPROMwrite(85, width);
-  }  
+  }
 }
 uint8_t getMetaMatrixWidth() {
   uint8_t value = EEPROMread(85);
@@ -907,7 +907,7 @@ void putMetaMatrixHeight(uint8_t height) {
   if (height == 0 || height > 15) height = 1;
   if (height != getMetaMatrixHeight()) {
     EEPROMwrite(86, height);
-  }  
+  }
 }
 uint8_t getMetaMatrixHeight() {
   uint8_t value = EEPROMread(86);
@@ -919,7 +919,7 @@ void putMetaMatrixType(uint8_t type) {
   if (type > 1) type = 0;
   if (type != getMetaMatrixType()) {
     EEPROMwrite(87, type);
-  }  
+  }
 }
 uint8_t getMetaMatrixType() {
   uint8_t value = EEPROMread(87);
@@ -931,7 +931,7 @@ void putMetaMatrixAngle(uint8_t angle) {
   if (angle > 3) angle = 0;
   if (angle != getMetaMatrixAngle()) {
     EEPROMwrite(88, angle);
-  }  
+  }
 }
 uint8_t getMetaMatrixAngle() {
   uint8_t value = EEPROMread(88);
@@ -943,7 +943,7 @@ void putMetaMatrixDirection(uint8_t dir) {
   if (dir > 3) dir = 0;
   if (dir != getMetaMatrixDirection()) {
     EEPROMwrite(89, dir);
-  }  
+  }
 }
 uint8_t getMetaMatrixDirection() {
   uint8_t value = EEPROMread(89);
@@ -957,12 +957,12 @@ void putEffectParams(uint8_t effect, uint8_t spd, bool use_text_overlay, bool us
 
   if (use_text_overlay)  value |= 0x01;
   if (use_clock_overlay) value |= 0x02;
-  
-  EEPROMwrite(EFFECT_EEPROM + effect*10, constrain(map(spd, D_EFFECT_SPEED_MIN, D_EFFECT_SPEED_MAX, 0, 255), 0, 255));        // Скорость эффекта  
-  EEPROMwrite(EFFECT_EEPROM + effect*10 + 1, value);                                                                          // b0 - Вкл/выкл оверлей текста; ; b1 - Вкл/выкл оверлей часов   
-  EEPROMwrite(EFFECT_EEPROM + effect*10 + 2, value1);                                                                         // Параметр эффекта #1 
-  EEPROMwrite(EFFECT_EEPROM + effect*10 + 3, value2);                                                                         // Параметр эффекта #2 
-  EEPROMwrite(EFFECT_EEPROM + effect*10 + 4, contrast);                                                                       // Контраст эффекта 
+
+  EEPROMwrite(EFFECT_EEPROM + effect*10, constrain(map(spd, D_EFFECT_SPEED_MIN, D_EFFECT_SPEED_MAX, 0, 255), 0, 255));        // Скорость эффекта
+  EEPROMwrite(EFFECT_EEPROM + effect*10 + 1, value);                                                                          // b0 - Вкл/выкл оверлей текста; ; b1 - Вкл/выкл оверлей часов
+  EEPROMwrite(EFFECT_EEPROM + effect*10 + 2, value1);                                                                         // Параметр эффекта #1
+  EEPROMwrite(EFFECT_EEPROM + effect*10 + 3, value2);                                                                         // Параметр эффекта #2
+  EEPROMwrite(EFFECT_EEPROM + effect*10 + 4, contrast);                                                                       // Контраст эффекта
   EEPROMwrite(EFFECT_EEPROM + effect*10 + 5, order);                                                                          // Номер в порядке воспроизведения эффектов. 255 - эффект не используется
   EEPROMwrite(EFFECT_EEPROM + effect*10 + 6, 0);                                                                              // Зарезервировано
   EEPROMwrite(EFFECT_EEPROM + effect*10 + 7, 0);                                                                              // Зарезервировано
@@ -1009,7 +1009,7 @@ void putScaleForEffect(uint8_t effect, uint8_t value) {
   if (value != getScaleForEffect(effect)) {
     EEPROMwrite(EFFECT_EEPROM + effect*10 + 2, value);
     effectScaleParam[effect] = value;
-  }  
+  }
 }
 
 uint8_t getScaleForEffect(uint8_t effect) {
@@ -1024,7 +1024,7 @@ void putScaleForEffect2(uint8_t effect, uint8_t value) {
   if (value != getScaleForEffect2(effect)) {
     EEPROMwrite(EFFECT_EEPROM + effect*10 + 3, value);
     effectScaleParam2[effect] = value;
-  }  
+  }
 }
 
 uint8_t getScaleForEffect2(uint8_t effect) {
@@ -1046,22 +1046,22 @@ void putEffectContrast(uint8_t effect, uint8_t contrast) {
   if (contrast != getEffectContrast(effect)) {
     effectContrast[effect] = contrast < 10 ? 10 : contrast;
     EEPROMwrite(EFFECT_EEPROM + effect*10 + 4, effectContrast[effect]);
-  }  
+  }
 }
 
 void putEffectSpeed(uint8_t effect, uint8_t speed) {
   if (effect >= MAX_EFFECT) return;
   if (speed != getEffectSpeed(effect)) {
     effectSpeed[effect] = constrain(map(speed, D_EFFECT_SPEED_MIN, D_EFFECT_SPEED_MAX, 0, 255), 0, 255);
-    EEPROMwrite(EFFECT_EEPROM + effect*10, effectSpeed[effect]);        // Скорость эффекта    
+    EEPROMwrite(EFFECT_EEPROM + effect*10, effectSpeed[effect]);        // Скорость эффекта
   }
 }
 
 uint8_t getEffectSpeed(uint8_t effect) {
   if (effect >= MAX_EFFECT) return 0;
-  uint8_t speed = map8(EEPROMread(EFFECT_EEPROM + effect*10),D_EFFECT_SPEED_MIN,D_EFFECT_SPEED_MAX);  
-  effectSpeed[effect] = speed; 
-  return speed; 
+  uint8_t speed = map8(EEPROMread(EFFECT_EEPROM + effect*10),D_EFFECT_SPEED_MIN,D_EFFECT_SPEED_MAX);
+  effectSpeed[effect] = speed;
+  return speed;
 }
 
 uint8_t getEffectOrder(uint8_t effect) {
@@ -1076,7 +1076,7 @@ void putEffectOrder(uint8_t effect, uint8_t order) {
   if (order >= MAX_EFFECT) order = 255;
   if (order != getEffectOrder(effect)) {
     EEPROMwrite(EFFECT_EEPROM + effect*10 + 5, order);
-  }  
+  }
 }
 
 uint8_t getMaxBrightness() {
@@ -1092,7 +1092,7 @@ void putMaxBrightness(uint8_t brightness) {
 void putAutoplay(bool value) {
   if (value != getAutoplay()) {
     EEPROMwrite(2, value ? 1 : 0);
-  }  
+  }
 }
 
 bool getAutoplay() {
@@ -1101,13 +1101,13 @@ bool getAutoplay() {
 
 void putAutoplayTime(uint32_t value) {
   if (value != getAutoplayTime()) {
-    int32_t _value = value / 1000UL;    
+    int32_t _value = value / 1000UL;
     EEPROMwrite(3, _value > 255 ? 255 : _value);
   }
 }
 
 uint32_t getAutoplayTime() {
-  uint32_t time = EEPROMread(3) * 1000UL;  
+  uint32_t time = EEPROMread(3) * 1000UL;
   if (time == 0) time = ((uint32_t)AUTOPLAY_PERIOD * 1000UL);
   return time;
 }
@@ -1130,7 +1130,7 @@ void putUpTimeSendInterval(uint16_t value) {
 }
 
 uint32_t getIdleTime() {
-  uint32_t time = EEPROMread(4) * 60 * 1000UL;  
+  uint32_t time = EEPROMread(4) * 60 * 1000UL;
   return time;
 }
 
@@ -1197,10 +1197,10 @@ bool getTurnOffClockOnLampOff() {
 void putTurnOffClockOnLampOff(bool flag) {
   if (flag != getTurnOffClockOnLampOff()) {
     EEPROMwrite(9, flag ? 1 : 0);
-  }  
+  }
 }
 
-uint8_t getClockOrientation() {  
+uint8_t getClockOrientation() {
   uint8_t val = EEPROMread(15) != 0 ? 1 : 0;
   return val;
 }
@@ -1273,7 +1273,7 @@ void putClockSize(uint8_t c_size) {
   }
 }
 
-void putAlarmParams(uint8_t alarmWeekDay, uint8_t dawnDuration, uint8_t alarmEffect, uint8_t alarmDuration) {  
+void putAlarmParams(uint8_t alarmWeekDay, uint8_t dawnDuration, uint8_t alarmEffect, uint8_t alarmDuration) {
   if (alarmWeekDay != getAlarmWeekDay()) {
     EEPROMwrite(20, alarmWeekDay);
   }
@@ -1289,15 +1289,15 @@ void putAlarmParams(uint8_t alarmWeekDay, uint8_t dawnDuration, uint8_t alarmEff
   }
 }
 
-uint8_t getAlarmHour(uint8_t day) { 
+uint8_t getAlarmHour(uint8_t day) {
   return constrain(EEPROMread(40 + 2 * (day - 1)), 0, 23);
 }
 
-uint8_t getAlarmMinute(uint8_t day) { 
+uint8_t getAlarmMinute(uint8_t day) {
   return constrain(EEPROMread(40 + 2 * (day - 1) + 1), 0, 59);
 }
 
-void putAlarmTime(uint8_t day, uint8_t hour, uint8_t minute) { 
+void putAlarmTime(uint8_t day, uint8_t hour, uint8_t minute) {
   if (hour != getAlarmHour(day)) {
     EEPROMwrite(40 + 2 * (day - 1), hour > 23 ? 23 : hour);
   }
@@ -1306,11 +1306,11 @@ void putAlarmTime(uint8_t day, uint8_t hour, uint8_t minute) {
   }
 }
 
-uint8_t getAlarmWeekDay() { 
+uint8_t getAlarmWeekDay() {
   return EEPROMread(20);
 }
 
-uint8_t getDawnDuration() { 
+uint8_t getDawnDuration() {
   return constrain(EEPROMread(21),1,59);
 }
 
@@ -1336,27 +1336,27 @@ void putAlarmSounds(bool useSound, uint8_t maxVolume, int8_t alarmSound, int8_t 
   }
 }
 
-uint8_t getAlarmEffect() { 
+uint8_t getAlarmEffect() {
   return EEPROMread(22);
 }
 
-bool getUseAlarmSound() { 
+bool getUseAlarmSound() {
   return EEPROMread(23) != 0;
 }
 
-uint8_t getAlarmDuration() { 
+uint8_t getAlarmDuration() {
   return constrain(EEPROMread(24),1,10);
 }
 
-uint8_t getMaxAlarmVolume() { 
+uint8_t getMaxAlarmVolume() {
   return constrain(EEPROMread(27),0,30);
 }
 
-int8_t getAlarmSound() { 
+int8_t getAlarmSound() {
   return constrain((int8_t)EEPROMread(25),-1,127);
 }
 
-int8_t getDawnSound() { 
+int8_t getDawnSound() {
   return constrain((int8_t)EEPROMread(26),-1,127);
 }
 
@@ -1364,7 +1364,7 @@ bool getUseSoftAP() {
   return EEPROMread(14) != 0;
 }
 
-void putUseSoftAP(bool use) {  
+void putUseSoftAP(bool use) {
   if (use != getUseSoftAP()) {
     EEPROMwrite(14, use ? 1 : 0);
   }
@@ -1424,13 +1424,13 @@ void putNtpServer(const String& server) {
   }
 }
 
-void putAM1params(uint8_t hour, uint8_t minute, int8_t effect) { 
+void putAM1params(uint8_t hour, uint8_t minute, int8_t effect) {
   putAM1hour(hour);
   putAM1minute(minute);
   putAM1effect(effect);
 }
 
-uint8_t getAM1hour() { 
+uint8_t getAM1hour() {
   uint8_t hour = EEPROMread(33);
   if (hour>23) hour = 0;
   return hour;
@@ -1466,13 +1466,13 @@ void putAM1effect(int8_t effect) {
   }
 }
 
-void putAM2params(uint8_t hour, uint8_t minute, int8_t effect) { 
+void putAM2params(uint8_t hour, uint8_t minute, int8_t effect) {
   putAM2hour(hour);
   putAM2minute(minute);
   putAM2effect(effect);
 }
 
-uint8_t getAM2hour() { 
+uint8_t getAM2hour() {
   uint8_t hour = EEPROMread(36);
   if (hour>23) hour = 0;
   return hour;
@@ -1508,13 +1508,13 @@ void putAM2effect(int8_t effect) {
   }
 }
 
-void putAM3params(uint8_t hour, uint8_t minute, int8_t effect) { 
+void putAM3params(uint8_t hour, uint8_t minute, int8_t effect) {
   putAM3hour(hour);
   putAM3minute(minute);
   putAM3effect(effect);
 }
 
-uint8_t getAM3hour() { 
+uint8_t getAM3hour() {
   uint8_t hour = EEPROMread(161);
   if (hour>23) hour = 0;
   return hour;
@@ -1550,13 +1550,13 @@ void putAM3effect(int8_t effect) {
   }
 }
 
-void putAM4params(uint8_t hour, uint8_t minute, int8_t effect) { 
+void putAM4params(uint8_t hour, uint8_t minute, int8_t effect) {
   putAM4hour(hour);
   putAM4minute(minute);
   putAM4effect(effect);
 }
 
-uint8_t getAM4hour() { 
+uint8_t getAM4hour() {
   uint8_t hour = EEPROMread(164);
   if (hour>23) hour = 0;
   return hour;
@@ -1685,7 +1685,7 @@ uint32_t getGlobalTextColor() {
 void putGlobalTextColor(uint32_t color) {
   if (color != getGlobalTextColor()) {
     CRGB cl = CRGB(color);
-    EEPROMwrite(155, cl.r); // R 
+    EEPROMwrite(155, cl.r); // R
     EEPROMwrite(156, cl.g); // G
     EEPROMwrite(157, cl.b); // B
   }
@@ -1704,7 +1704,7 @@ void putCurrentSpecMode(int8_t mode) {
 void putRandomMode(bool randomMode) {
   if (randomMode != getRandomMode()) {
     EEPROMwrite(31, randomMode ? 1 : 0);
-  }  
+  }
 }
 
 bool getRandomMode() {
@@ -1726,7 +1726,7 @@ uint16_t getPowerLimit() {
 void putNightClockColor(uint8_t clr) {
   if (clr != getNightClockColor()) {
     EEPROMwrite(39, clr);
-  }  
+  }
 }
 
 uint8_t getNightClockColor() {
@@ -1744,14 +1744,14 @@ uint16_t getTextInterval() {
 void putTextInterval(uint16_t interval) {
   if (interval != getTextInterval()) {
     EEPROM_int_write(167, interval);
-  }  
+  }
 }
 
 // Режим цвета часов оверлея X: 0,1,2,3
 void putClockColor(uint8_t clr) {
   if (clr != getClockColor()) {
     EEPROMwrite(169, clr);
-  }  
+  }
 }
 
 uint8_t getClockColor() {
@@ -1764,7 +1764,7 @@ uint8_t getClockColor() {
 void putClockScrollSpeed(uint8_t clr) {
   if (clr != getClockScrollSpeed()) {
     EEPROMwrite(170, clr);
-  }  
+  }
 }
 
 uint8_t getClockScrollSpeed() {
@@ -1776,7 +1776,7 @@ uint8_t getClockScrollSpeed() {
 void putTextColor(uint8_t clr) {
   if (clr != getTextColor()) {
     EEPROMwrite(171, clr);
-  }  
+  }
 }
 
 uint8_t getTextColor() {
@@ -1789,7 +1789,7 @@ uint8_t getTextColor() {
 void putTextScrollSpeed(uint8_t spd) {
   if (spd != getTextScrollSpeed()) {
     EEPROMwrite(172, spd);
-  }  
+  }
 }
 
 uint8_t getTextScrollSpeed() {
@@ -1819,11 +1819,11 @@ uint8_t getWeatherInterval() {
 void putWeatherInterval(uint8_t interval) {
   if (interval != getWeatherInterval()) {
     EEPROMwrite(175, interval);
-  }  
+  }
 }
 
 uint32_t getWeatherRegion() {
-  uint32_t region = EEPROM_long_read(176);  
+  uint32_t region = EEPROM_long_read(176);
   return region;
 }
 
@@ -1834,7 +1834,7 @@ void putWeatherRegion(uint32_t value) {
 }
 
 uint32_t getWeatherRegion2() {
-  uint32_t region = EEPROM_long_read(244);  
+  uint32_t region = EEPROM_long_read(244);
   return region;
 }
 
@@ -1891,7 +1891,7 @@ void putSyncWorkMode(eWorkModes value) {
   if (val > 2) val = 0;
   if (val != (uint8_t)getSyncWorkMode()) {
     EEPROMwrite(90, val);
-  }  
+  }
 }
 
 eSyncModes getSyncDataMode() {
@@ -1904,7 +1904,7 @@ void putSyncDataMode(eSyncModes value) {
   if (val > 2) val = 1;
   if (val != (uint8_t)getSyncDataMode()) {
     EEPROMwrite(91, val);
-  }  
+  }
 }
 
 uint8_t getSyncGroup() {
@@ -1916,7 +1916,7 @@ void putSyncGroup(uint8_t value) {
   if (value > 9) value = 9;
   if (value != getSyncGroup()) {
     EEPROMwrite(92, value);
-  }  
+  }
 }
 
 #endif
@@ -1931,7 +1931,7 @@ void putNightClockBrightness(uint8_t brightness) {
   if (brightness < MIN_NIGHT_CLOCK_BRIGHTNESS) brightness = MIN_NIGHT_CLOCK_BRIGHTNESS;
   if (brightness != getNightClockBrightness()) {
     EEPROMwrite(240, brightness);
-  }  
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -1949,21 +1949,21 @@ void loadEffectOrder() {
       buffer[order] = codes[i];
     }
   }
-  
+
   // Если по какой-то причине строка очередности эффектов пуста - добавить в нее единственный эффект "Часы".
   // Далеее пользователь должен будет настроить использование и порядок эффектов в приложении (web-интерфейсе);
   effect_order = String(buffer);
-  if (effect_order.length() == 0) effect_order = "0";  
+  if (effect_order.length() == 0) effect_order = "0";
 }
 
 // Для контроля вывести в лог какие эффекты включены и их порядок
 void printEffectUsage() {
 
-  int8_t cnt = 0;  
+  int8_t cnt = 0;
   String codes(IDX_LINE);
   String name_list(EFFECT_LIST);
   String effect_name; effect_name.reserve(40);
-  
+
   DEBUGLN(F("Выбранные эффекты и их порядок: "));
 
   for (uint8_t i = 0; i < effect_order.length(); i++) {
@@ -1990,33 +1990,33 @@ void printEffectUsage() {
     char eff = codes[i];
     if (effect_order.indexOf(eff) < 0) {
       found = true;
-      effect_name = GetToken(name_list, i + 1, ',');      
+      effect_name = GetToken(name_list, i + 1, ',');
       if (effect_name.length() > 0) {
         DEBUG("   "); DEBUG(padNum(i + 1, 2)); DEBUG(". "); DEBUGLN(effect_name);
       }
     }
-  }  
+  }
 
   if (!found) {
     DEBUGLN(F("   Все эффекты используются"));
   }
-  
-  DEBUGLN();  
+
+  DEBUGLN();
 }
 
 void saveEffectOrder() {
   // Строка effect_order определяет порядок воспроизведения эффектов в случае их последовательного воспроизведения.
   // Если эффекта нет в указанной строке - он не используется в демо-режиме.
   // Если строка по какой-то причине пуста (нет определенных к использованию эффектов) - назначить единственнымм используемым эффектом "Часы"
-  if (effect_order.length() == 0) effect_order = "0";  
-  
+  if (effect_order.length() == 0) effect_order = "0";
+
   // Сначала сбросить индекс использования для всех эффектов
   for (int i = 0; i < MAX_EFFECT; i++) {
     putEffectOrder(i, 255);
   }
-  
+
   String codes(IDX_LINE);
-  
+
   // Теперь проставить индекс использования в соответствии с текущим содержимым effect_order
   for (uint8_t i = 0; i < effect_order.length(); i++) {
     char eff = effect_order[i];
@@ -2028,11 +2028,11 @@ void saveEffectOrder() {
 }
 
 void putSyncViewport(
-  [[maybe_unused]] int8_t masterX, 
-  [[maybe_unused]] int8_t masterY, 
-  [[maybe_unused]] int8_t localX, 
-  [[maybe_unused]] int8_t localY, 
-  [[maybe_unused]] int8_t localW, 
+  [[maybe_unused]] int8_t masterX,
+  [[maybe_unused]] int8_t masterY,
+  [[maybe_unused]] int8_t localX,
+  [[maybe_unused]] int8_t localY,
+  [[maybe_unused]] int8_t localW,
   [[maybe_unused]] int8_t localH) {
 #if (USE_E131 == 1)
   if (masterX < 0) masterX = 0;
@@ -2040,15 +2040,15 @@ void putSyncViewport(
   if (localX < 0 || localX >= pWIDTH) localX = 0;
   if (localY < 0 || localY >= pHEIGHT) localY = 0;
   if (localW < 4 || localW > pWIDTH) localW = pWIDTH;
-  if (localH < 4 || localH > pHEIGHT) localH = pHEIGHT;  
-  
+  if (localH < 4 || localH > pHEIGHT) localH = pHEIGHT;
+
   EEPROMwrite(98, masterX); //   98 - masterX - трансляция экрана с MASTER - координата X мастера с которой начинается прием изображения
   EEPROMwrite(99, masterY); //   99 - masterY - трансляция экрана с MASTER - координата Y мастера с которой начинается прием изображения
   EEPROMwrite(100, localX); //  100 - localX  - трансляция экрана с MASTER - локальная координата X куда начинается вывод изображения
   EEPROMwrite(101, localY); //  101 - localY  - трансляция экрана с MASTER - локальная координата Y куда начинается вывод изображения
   EEPROMwrite(102, localW); //  102 - localW  - трансляция экрана с MASTER - ширина окна вывода изображения
   EEPROMwrite(103, localH); //  103 - localH  - трансляция экрана с MASTER - высота окна вывода изображения
-#endif  
+#endif
 }
 
 void loadSyncViewport() {
@@ -2066,7 +2066,7 @@ void loadSyncViewport() {
   if (localX < 0 || localX >= pWIDTH) localX = 0;
   if (localY < 0 || localY >= pHEIGHT) localY = 0;
   if (localW < 4 || localW > pWIDTH) localW = pWIDTH;
-  if (localH < 4 || localH > pHEIGHT) localH = pHEIGHT;  
+  if (localH < 4 || localH > pHEIGHT) localH = pHEIGHT;
 #endif
 }
 
@@ -2103,7 +2103,7 @@ void putDebugSerialEnable(bool enable) {
 
 // Использовать линию 1..4 для вывода данных на светодиоды
 bool getLedLineUsage(uint8_t line) {
-  if (line < 1 || line > 4) return false; 
+  if (line < 1 || line > 4) return false;
   uint8_t mask = 0x01 << (line - 1);
   uint8_t value = EEPROMread(280);
   return (value & mask) != 0;                  // b0 - использовать линию 1 подключения светодиодной ленты
@@ -2187,8 +2187,8 @@ int8_t getLedLineRGB(uint8_t line) {
   switch (line) {
     case 1: index = 276; break;                // 0 - GRB
     case 2: index = 277; break;                // 1 - RGB
-    case 3: index = 278; break;                // 2 - RBG 
-    case 4: index = 279; break;                // 3 - GBR  
+    case 3: index = 278; break;                // 2 - RBG
+    case 4: index = 279; break;                // 3 - GBR
   }                                            // 4 - BRG
   if (index == 0) return 0;                    // 5 - BGR
   int8_t value = EEPROMread(index);
@@ -2198,17 +2198,20 @@ int8_t getLedLineRGB(uint8_t line) {
 
 // Порядок цвета светодиодов в линии 1..4
 void putLedLineRGB(uint8_t line, int8_t new_value) {
-  uint16_t index = 0;
-  switch (line) {
-    case 1: index = 276; break;                // 0 - GRB
-    case 2: index = 277; break;                // 1 - RGB
-    case 3: index = 278; break;                // 2 - RBG 
-    case 4: index = 279; break;                // 3 - GBR  
-  }                                            // 4 - BRG
-  if (index == 0) return;                      // 5 - BGR
-  int8_t value = EEPROMread(index);
-  if (new_value < 0 || new_value > 5) new_value = COLOR_ORDER;
-  if (value != new_value) {
+  // Порядок цветов: 0 - GRB, 1 - RGB, 2 - RBG, 3 - GBR, 4 - BRG, 5 - BGR
+  if (line < 1 || line > 4) return;
+  uint16_t index = 275 + line; // ячейки EEPROM 276..279
+
+  if (new_value < 0 || new_value > 5) {
+    // Значение по умолчанию: номер, соответствующий COLOR_ORDER
+    new_value = COLOR_ORDER == RGB ? 1 :
+                COLOR_ORDER == RBG ? 2 :
+                COLOR_ORDER == GBR ? 3 :
+                COLOR_ORDER == BRG ? 4 :
+                COLOR_ORDER == BGR ? 5 : 0;
+  }
+
+  if ((int8_t)EEPROMread(index) != new_value) {
     EEPROMwrite(index, new_value);
   }
 }
@@ -2433,7 +2436,7 @@ void putAuxLineState(bool value) {
   }
 }
 
-// Использование дополнительной линии управления питанием - для всех режимов  
+// Использование дополнительной линии управления питанием - для всех режимов
 uint16_t getAuxLineModes() {
   return EEPROM_int_read(316);
 }
@@ -2714,18 +2717,18 @@ void putHideOnTextRunning(uint8_t value) {
 // ----------------------------------------------------------
 // ----------------------------------------------------------
 
-uint8_t EEPROMread(uint16_t addr) {    
+uint8_t EEPROMread(uint16_t addr) {
   return EEPROM.read(addr);
 }
 
-void EEPROMwrite(uint16_t addr, uint8_t value) {    
+void EEPROMwrite(uint16_t addr, uint8_t value) {
   EEPROM.write(addr, value);
   eepromModified = true;
   saveSettingsTimer.reset();
 }
 
 // чтение uint16_t
-uint16_t EEPROM_int_read(uint16_t addr) {    
+uint16_t EEPROM_int_read(uint16_t addr) {
   uint8_t raw[2];
   for (uint8_t i = 0; i < 2; i++) raw[i] = EEPROMread(addr+i);
   return  *((uint16_t*) raw);
@@ -2739,7 +2742,7 @@ void EEPROM_int_write(uint16_t addr, uint16_t num) {
 }
 
 // чтение uint32_t
-uint32_t EEPROM_long_read(uint16_t addr) {    
+uint32_t EEPROM_long_read(uint16_t addr) {
   uint8_t raw[4];
   for (uint8_t i = 0; i < 4; i++) raw[i] = EEPROMread(addr+i);
   return  *((uint32_t*) raw);
@@ -2773,7 +2776,7 @@ void EEPROM_string_write(uint16_t addr, const String& buffer, uint16_t max_len) 
     EEPROMwrite(addr+i, 0x00);
     i++;
   }
-  
+
   // Обрезать строку, если ее длина больше доступного места
   if (len > max_len) len = max_len;
 
@@ -2791,15 +2794,15 @@ void EEPROM_string_write(uint16_t addr, const String& buffer, uint16_t max_len) 
 // Возврат: 0 - не найден; 1 - найден в FS микроконтроллера; 2 - найден на SD-карте; 3 - найден в FS и на SD
 uint8_t checkEepromBackup() {
 
-  uint8_t existsFS = 0; 
-  uint8_t existsSD = 0; 
+  uint8_t existsFS = 0;
+  uint8_t existsSD = 0;
 
   // Имя файла соответствует версии EEPROM
-  String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";  
+  String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";
 
   // Место хранения на SD и в FS - разное
   String fullName(FS_BACK_STORAGE);
-  if (!fullName.endsWith("/")) fullName += '/'; 
+  if (!fullName.endsWith("/")) fullName += '/';
   fullName += fileName;
 
 
@@ -2811,16 +2814,16 @@ uint8_t checkEepromBackup() {
 
   #if (USE_SD == 1 && FS_AS_SD == 0)
     fullName = String(SD_BACK_STORAGE);
-    if (!fullName.endsWith("/")) fullName += '/'; 
+    if (!fullName.endsWith("/")) fullName += '/';
     fullName += fileName;
-  
+
     file = SD.open(fullName);
     if (file) {
       existsSD = 2;
       file.close();
     }
   #endif
-  
+
   return existsFS + existsSD;
 }
 
@@ -2839,7 +2842,7 @@ bool saveEepromToFile(const String& pStorage) {
 
   String storage(pStorage);
   String message; message.reserve(256);
-    
+
   if (USE_SD == 0 || (USE_SD == 1 && FS_AS_SD == 1)) storage = "FS";
 
   uint8_t *buf = (uint8_t*)malloc(buf_size);
@@ -2850,9 +2853,9 @@ bool saveEepromToFile(const String& pStorage) {
   memset(buf, 0, buf_size);
 
   // Имя файла соответствует версии EEPROM
-  String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";  
+  String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";
   String fullName(storage == "FS" ? FS_BACK_STORAGE : SD_BACK_STORAGE);
-  if (!fullName.endsWith("/")) fullName += '/'; 
+  if (!fullName.endsWith("/")) fullName += '/';
   fullName += fileName;
 
   String backName(fullName); backName.replace(".hex", ".bak");
@@ -2870,11 +2873,11 @@ bool saveEepromToFile(const String& pStorage) {
         return false;
       }
     }
-  
+
     file = LittleFS.open(fullName, "w");
   }
 
-  #if (USE_SD == 1 && FS_AS_SD == 0) 
+  #if (USE_SD == 1 && FS_AS_SD == 0)
   if (storage == "SD") {
 
     // Если файл с таким именем уже есть - переименовать в файл резервной копии
@@ -2894,7 +2897,7 @@ bool saveEepromToFile(const String& pStorage) {
   if (!file) {
     DEBUGLN(F("Ошибка создания файла"));
     free(buf);
-    #if (USE_SD == 1 && FS_AS_SD == 0)    
+    #if (USE_SD == 1 && FS_AS_SD == 0)
     if (storage == "SD") {
       SD.rename(backName, fullName);
     } else {
@@ -2925,14 +2928,14 @@ bool saveEepromToFile(const String& pStorage) {
   if (ok) {
     // Сделать резервную копию строк текста бегущей строки
     for (uint8_t i = 0; i < TEXTS_MAX_COUNT; i++) {
-      
+
       yield();
-      
+
       char c = getAZIndex(i);
       String text(getTextByIndex(i));
-  
+
       // Буфер должен вмещать строку, + 1 байт - индекс строки + 2 байта - длину строки + 1 байт терминальный символ
-      size_t len_text = text.length(), lenw = 0, lend = len_text + 4;      
+      size_t len_text = text.length(), lenw = 0, lend = len_text + 4;
       // Если текущий буфер недостаточен для размещения строки - выделить новый
       if (lend > buf_size) {
         free(buf);
@@ -2940,22 +2943,22 @@ bool saveEepromToFile(const String& pStorage) {
         buf = (uint8_t*)malloc(buf_size);
         if (buf == nullptr) {
           DEBUGLN(F("Недостаточно памяти для сохранения резервной копии настроек"));
-          ok = false; 
-          break;        
+          ok = false;
+          break;
         }
       }
-      
+
       memset(buf, 0, buf_size);
       buf[0] = c;
       if (len_text > 0) {
         buf[1] = (uint8_t)(len_text & 0xff);
-        buf[2] = (uint8_t)((len_text >> 8) & 0xff);      
+        buf[2] = (uint8_t)((len_text >> 8) & 0xff);
         text.toCharArray(reinterpret_cast<char*>(buf + 3), len);
       }
       lenw = file.write(buf, len_text + 4);
-      ok = lenw == len_text + 4;       
+      ok = lenw == len_text + 4;
       if (!ok) break;
-      
+
       DEBUG(F("Сохранение строки [")); DEBUG(c); DEBUG(F("] : '")); DEBUG(text); DEBUGLN("'");
     }
   }
@@ -2979,8 +2982,8 @@ bool saveEepromToFile(const String& pStorage) {
     #else
       LittleFS.remove(fullName);
       LittleFS.rename(backName, fullName);
-    #endif    
-        
+    #endif
+
   } else {
 
     DEBUGLN(F("Файл сохранен."));
@@ -2994,13 +2997,13 @@ bool saveEepromToFile(const String& pStorage) {
       }
     #else
       LittleFS.remove(backName);
-    #endif    
-    
+    #endif
+
   }
 
-  // Проверить что все ок, файл резервной копии на месте  
+  // Проверить что все ок, файл резервной копии на месте
   eeprom_backup = checkEepromBackup();
-  
+
   return ok;
 }
 
@@ -3013,22 +3016,22 @@ bool loadEepromFromFile(const String& pStorage) {
   bool ok = true;
   String message; message.reserve(256);
   String text; text.reserve(512);
-  
+
   String storage(pStorage);
   if (USE_SD == 0 || (USE_SD == 1 && FS_AS_SD == 1)) storage = "FS";
-  
+
   size_t buf_size = EEPROM_MAX, len = 0;
   File file;
 
   // Имя файла соответствует версии EEPROM
-  String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";  
+  String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";
   String fullName(storage == "FS" ? FS_BACK_STORAGE : SD_BACK_STORAGE);
-  if (!fullName.endsWith("/")) fullName += '/'; 
+  if (!fullName.endsWith("/")) fullName += '/';
   fullName += fileName;
 
   DEBUG(F("Загрузка файла: ")); DEBUG(storage); DEBUG(F(":/")); DEBUGLN(fullName);
 
-  #if (USE_SD == 1 && FS_AS_SD == 0) 
+  #if (USE_SD == 1 && FS_AS_SD == 0)
   if (storage == "SD") {
     file = SD.open(fullName, FILE_READ);
   } else {
@@ -3047,13 +3050,13 @@ bool loadEepromFromFile(const String& pStorage) {
   // Выделить память под буфер загрузки
   uint8_t *buf = (uint8_t*)malloc(buf_size);
   if (buf == nullptr) {
-    message = F("Недостаточно памяти для загрузки резервной копии настроек"); 
+    message = F("Недостаточно памяти для загрузки резервной копии настроек");
     DEBUGLN(message);
     return false;
   }
-  
+
   clearEEPROM();
-  
+
   memset(buf, 0, buf_size);
   len = file.read(buf, buf_size);
   ok = (len == buf_size);
@@ -3063,7 +3066,7 @@ bool loadEepromFromFile(const String& pStorage) {
     message = F("Ошибка чтения файла '"); message += fullName; message += '\'';
     DEBUGLN(message);
     return false;
-  }          
+  }
 
   for (uint16_t i = 0; i < len; i++) {
     EEPROMwrite(i, buf[i]);
@@ -3072,7 +3075,7 @@ bool loadEepromFromFile(const String& pStorage) {
   // Записать в 0 текущее значение EEPROM_OK, иначе при несовпадении версии
   // после перезагрузки будут восстановлены значения по-умолчанию
   EEPROMwrite(0, EEPROM_OK);
-  
+
   saveSettings();
 
   // Загрузить строки из резервной копии
@@ -3081,16 +3084,16 @@ bool loadEepromFromFile(const String& pStorage) {
   //   len - длина бегущей строки
   //   txt - содержимое бегущей строки
   //   /0  - разделитель cahr(0)
-  
+
   for (uint8_t i = 0; i < TEXTS_MAX_COUNT; i++) {
 
-    yield();    
+    yield();
     memset(buf, 0, buf_size);
 
     // Читаем индекс строки и ее длину
     len = file.read((uint8_t*)buf, 3);
     if (len != 3) {
-      ok = false; 
+      ok = false;
       break;
     }
 
@@ -3103,37 +3106,39 @@ bool loadEepromFromFile(const String& pStorage) {
       buf_size = len_text;
       buf = (uint8_t*)malloc(buf_size);
       if (buf == nullptr) {
-        message = F("Недостаточно памяти для сохранения резервной копии настроек"); 
+        message = F("Недостаточно памяти для сохранения резервной копии настроек");
         DEBUGLN(message);
-        ok = false; 
-        break;        
+        ok = false;
+        break;
       }
     }
-    
-    memset(buf, '\0', buf_size);     
+
+    memset(buf, '\0', buf_size);
     size_t len = file.read((uint8_t*)buf, len_text);
-          
+
     if (len != len_text) {
       ok = false;
-      break;   
+      break;
     }
 
-    text = (char*)buf;    
-    saveTextLine(c, text);    
+    // На случай испорченного файла
+    buf[len_text - 1] = '\0';
+    text = (char*)buf;
+    saveTextLine(c, text);
 
-    DEBUG(F("Загружена строка [")); DEBUG(c); DEBUG(F("] : '")); DEBUG(text); DEBUGLN("'");    
+    DEBUG(F("Загружена строка [")); DEBUG(c); DEBUG(F("] : '")); DEBUG(text); DEBUGLN("'");
   }
 
   file.close();
   free(buf);
 
   if (!ok) {
-    free(buf);
+    // free(buf);  // буфер уже освобожден выше - повторное освобождение приводит к повреждению кучи
     message = F("Ошибка восстановления настроек из резервной копии: '"); message += fullName; message += '\'';
     DEBUGLN(message);
     return false;
-  }          
-  
+  }
+
   return ok;
 }
 

@@ -4,3 +4,6 @@
 /debug_custom.cfg
 /*.svd
 /debug_custom.json
+/*.d
+/.clinerules
+/.clinerules/

@@ -1,12 +1,12 @@
 /*
  Как добавить свою анимацию в проект
 
- 1. Запустите приложение JinxFramer из папки Tools. 
+ 1. Запустите приложение JinxFramer из папки Tools.
     Установите в нем размеры рисунка в поле "Размеры матрицы"
     В разделе "Создать" выберите опцию "Ролик" и укажите количество кадров анимации
     Укажите имя файла в который будет сохранен ваш ролик
     Нажмите кнопку "Создать"
-    Нажмите кнопку "Редактировать кадр". 
+    Нажмите кнопку "Редактировать кадр".
     Пользуясь инструментами рисования создайте первый кадр анимации.
     Нажмите кнопку "Сохранить".
     Используя трекбар под рисунком или кнопки навигации слева/справа от трекбара перейдите к следующему кадру
@@ -18,7 +18,7 @@
     описывающие поведение анимации. Скопируйте файл в папку скетча.
 
  2. В этом файле (animation.ino) в строках начиная с 79 найдите блок описания файлов анимации и добавьте в #include ваш файл анимации
-    В строках, начиная с 84 добавьте имя описателя вашей анимации, как это сделано для других анимаций, определенных в скетче    
+    В строках, начиная с 84 добавьте имя описателя вашей анимации, как это сделано для других анимаций, определенных в скетче
     Имя описателя анимации смотрите в вашем подключенном файле анимации.
     В строке 90 добавьте имя своей анимации, как оно будет отображаться в приложении на телефоне
     #define IMAGE_LIST F("Сердце,Марио,Погода")   // Добавьте в список имя вашей анимации
@@ -39,7 +39,7 @@ typedef struct {
                                      //   2 - центрировать по вертикали (позиция start_y игнорируется)
                                      //   4 - есть прозрачные пиксели, цвет прозрачности в transparent_color
                                      //   8 - перед отрисовкой ПЕРВОГО кадра закрашивать всю матрицу цветом background_first_color
-                                     //  16 - перед отрисовкой СЛЕДУЮЩИХ кадров закрашивать всю матрицу цветом background_color                                    
+                                     //  16 - перед отрисовкой СЛЕДУЮЩИХ кадров закрашивать всю матрицу цветом background_color
                                      //  64 - начальное отображение - зеркальное по оси х
                                      // 128 - начальное отображение - зеркальное по оси y
   uint8_t    frame_width;            // Ширина картинки (фрейма)
@@ -54,9 +54,9 @@ typedef struct {
   uint8_t    draw_row_interval;      // Задержка мс между отрисовкой строк изображения (если 0 - рисуется кадр целиком, а не построчно)
   uint16_t   move_x_interval;        // Смещение по оси X каждые N мс
   uint16_t   move_y_interval;        // Смещение по оси Y каждые N мс
-    
-  uint16_t   move_type;              // Тип движения - битовый флаг (разрешено только при отрисовке кадра целиком, при построчном - не работает): 
-                                     //   0 - нет; 
+
+  uint16_t   move_type;              // Тип движения - битовый флаг (разрешено только при отрисовке кадра целиком, при построчном - не работает):
+                                     //   0 - нет;
                                      //   1 - из начальной позиции вправо
                                      //   2 - из начальной позиции влево
                                      //   4 - из начальной позиции вверх
@@ -65,13 +65,13 @@ typedef struct {
                                      //  32 - отражение при достижении границы по вертикали
                                      //  64 - переворот при отражении по горизонтали
                                      // 128 - переворот при отражении по вертикали
-                                     // 256 - выходить за боковые рамки (при установленном 16 - отражение по горизонтали); 1 - выходить; 0 - не выходить 
+                                     // 256 - выходить за боковые рамки (при установленном 16 - отражение по горизонтали); 1 - выходить; 0 - не выходить
                                      // 512 - выходить за верх/низ (при установленном 32 - отражение по вертикали); 1 - выходить; 0 - не выходить
   uint32_t   transparent_color;      // Этот цвет - прозрачный, пиксели этого цвета не рисуются
   uint32_t   background_first_color; // Цвет заливки ВСЕЙ матрицы перед тем, как рисовать самый первый фрейм при активации эффекта анимации
-  uint32_t   background_color;       // Цвет заливки ВСЕЙ матрицы перед тем, как рисовать очередной фрейм  
+  uint32_t   background_color;       // Цвет заливки ВСЕЙ матрицы перед тем, как рисовать очередной фрейм
 } animation_t;
- 
+
 uint8_t  max_image_num;              // Количество используемых анимаций
 uint8_t* use_animations;             // Массив с индексами доступных к использованию анимаций из массива animations
 
@@ -84,7 +84,7 @@ uint8_t* use_animations;             // Массив с индексами до�
 const animation_t animations[] = {
   animation_heart,                   // Сердце -- не удалять!!! Эта анимация имеет размер 8x8 и отображается для ВСЕХ размеров матриц. Должна быть всегда самой первой в списке !!!
   animation_mario,                   // Марио
-  animation_weather                  // Картинки погоды 
+  animation_weather                  // Картинки погоды
 };
 
 // Список картинок, доступных для отрисовки в эффекте "Анимация"
@@ -99,23 +99,23 @@ const animation_t animations[] = {
                                      // Не указывайте оверлей больше чем нужно - это расходует RAM
 // -----------------------------------------------------------------------------------------------------------
 
-void initAnimations() {  
-  
+void initAnimations() {
+
   // Полный список анимаций, которые определены в приложении
   String  anim_name;       anim_name.reserve(50);
-  String anim_list = ""; 
+  String anim_list = "";
   anim_list.reserve(strlen_P(IMAGE_LIST) + 10);
-  
+
   uint8_t image_num = CountTokens(IMAGE_LIST, ',');
-  uint8_t use_num = 0;  
-  
+  uint8_t use_num = 0;
+
   use_animations = new uint8_t[image_num];
 
   // Анимация "Сердце" имеет размеры 8x8 и предназначена для отображения на любых размерах матриц
   use_animations[0] = use_num++;
   anim_name = GetToken(IMAGE_LIST, 1, ',');
   anim_list += anim_name + ",";
-  
+
   DEBUGLN(F("Найденные анимации:"));
   DEBUG(F("   "));
   DEBUG(anim_name);
@@ -142,7 +142,7 @@ void initAnimations() {
     }
   }
   DEBUGLN();
-  
+
   // Удалить последнюю запятую из списка имен анимаций
   size_t str_len = anim_list.length();
   anim_list.setCharAt(str_len, '\0');
@@ -164,7 +164,7 @@ int8_t   edge_bottom = 0, edge_top = 0;   // Граница где происх�
 int8_t   rcNum = 0;                       // Номер строки/колонки в кадре, если идет отрисовка по строкам/колонкам
 uint8_t  frameNum = 0;                    // Номер кадра в анимации
 uint8_t  frames_in_image = 0;             // Количество фреймов в картинке
-bool     first_draw = false;              // Отрисовка самого первого кадра после включения эффекта   
+bool     first_draw = false;              // Отрисовка самого первого кадра после включения эффекта
 bool     frame_completed = false;         // Отрисовка кадра завершена (при каждом кадре если рисуется покадрово или после отрисовки всех строк кадра, если рисуется построчно)
 bool     image_completed = false;         // Отрисовка всех кадров изображения завершена
 bool     draw_by_row = false;             // Эта картинка рисуется построчно, а не покадров
@@ -180,24 +180,24 @@ uint32_t last_move_y = 0;                 // Время последнего с�
 // Загрузка в RAM описателя картинки из PROGMEM
 void loadDescriptor(const animation_t (*src_desc)) {
   //  Читаем всю структуру desc из PROGMEM в image_desc
-  memcpy_P ((void *)&image_desc, src_desc, sizeof( animation_t )); 
+  memcpy_P ((void *)&image_desc, src_desc, sizeof( animation_t ));
 }
 
 // Отрисовка строки изображения
-void drawImageRow(uint8_t row, const uint16_t (*frame)) {  
-  
-  if (!frame) return;  
+void drawImageRow(uint8_t row, const uint16_t (*frame)) {
+
+  if (!frame) return;
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   int8_t y = flip_y ? pos_y + image_desc.frame_height - row - 1 : pos_y + row;
   if (y < 0  || y > pHEIGHT - 1) return;
-  
+
   for (uint8_t i = 0; i < image_desc.frame_width; i++) {
-    
+
     int8_t x = flip_x ? pos_x + image_desc.frame_width - i - 1 : pos_x + i;
     if (x < 0 || x > pWIDTH - 1) continue;
-    
+
     uint16_t clr = (pgm_read_word(&(frame[(image_desc.frame_height - row - 1) * image_desc.frame_width + i])));
 
     // Это "прозрачный" пиксель?
@@ -207,26 +207,26 @@ void drawImageRow(uint8_t row, const uint16_t (*frame)) {
     CRGB color = gammaCorrection(expandColor(clr));
     color.nscale8_video(effectBrightness);
 
-    // Рисуем пиксель    
-    drawPixelXY(x, y, color);        
+    // Рисуем пиксель
+    drawPixelXY(x, y, color);
   }
 }
 
 // Отрисовка колонки изображения
-void drawImageCol(uint8_t col, const uint16_t (*frame)) {  
+void drawImageCol(uint8_t col, const uint16_t (*frame)) {
 
   if (!frame) return;
-  
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   int8_t x = flip_x ? pos_x + image_desc.frame_width - col - 1 : pos_x + col;
   if (x < 0  || x > pWIDTH - 1) return;
-  
+
   for (uint8_t i = 0; i < image_desc.frame_width; i++) {
-    
+
     int8_t y = flip_y ? pos_y + image_desc.frame_height - i - 1 : pos_y + i;
     if (y < 0 || y > pHEIGHT - 1) continue;
-    
+
     uint16_t clr = (pgm_read_word(&(frame[(image_desc.frame_height - i - 1) * image_desc.frame_width + col])));
 
     // Это "прозрачный" пиксель?
@@ -237,23 +237,23 @@ void drawImageCol(uint8_t col, const uint16_t (*frame)) {
     color.nscale8_video(effectBrightness);
 
     // Рисуем пиксель
-    drawPixelXY(x, y, color);    
+    drawPixelXY(x, y, color);
   }
 }
 
 // Отрисовка кадра изображения целиком
-void loadImageFrame(const uint16_t (*frame)) { 
+void loadImageFrame(const uint16_t (*frame)) {
   rcNum = 0;
   for (uint8_t j = 0; j < image_desc.frame_height; j++) {
     drawImageRow(j, frame);
-  }      
+  }
 }
 
 void animationRoutine() {
-  
+
   const uint16_t *ppFrame;
-  
-  uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));  
+
+  uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   // ------------- ИНИЦИАЛИЗАЦИЯ ПАРАМЕТРОВ --------------
 
@@ -274,10 +274,10 @@ void animationRoutine() {
       while (max_image_num > 1 && idx == currentImageIdx && att < 6) {
         att++; idx++;
         if (idx > max_image_num) idx = 1;
-      }        
+      }
       currentImageIdx = idx;
     }
-    
+
     animation_t anim = animations[use_animations[currentImageIdx - 1]];
     frames_in_image = 0;
     for (int i = 0; i < MAX_FRAMES_COUNT; i++) {
@@ -285,12 +285,12 @@ void animationRoutine() {
       frames_in_image++;
     }
     loadDescriptor(&anim);
-    
+
     frameNum = 0;
-    last_draw_row = 0; 
+    last_draw_row = 0;
     last_draw_frame = 0;
-    
-    pos_x = image_desc.start_x; 
+
+    pos_x = image_desc.start_x;
     pos_y = image_desc.start_y;
 
     // Если в опциях задано центрирование рисунка - применить его
@@ -304,12 +304,12 @@ void animationRoutine() {
     // Начальная отрисовка - зеркальная по оси X, Y
     flip_x = (image_desc.options &  64) > 0;
     flip_y = (image_desc.options & 128) > 0;
-    
+
     inverse_dir_x = false;
     inverse_dir_y = false;
-    
+
     if (image_desc.draw_frame_interval < 5) image_desc.draw_frame_interval = 5;
-     
+
     // Если задан интервал между отрисовкой строк - рисуем построчно
     // Если межстрочный интервал зада нулевым - рисуем покадрово
     draw_by_row = image_desc.draw_row_interval > 0;
@@ -332,12 +332,12 @@ void animationRoutine() {
       fillAll(image_desc.background_color);
     }
 
-    loadingFlag = false;    
+    loadingFlag = false;
 
     first_draw = true;
     image_completed = false;
-    frame_completed = false;    
-    
+    frame_completed = false;
+
     last_move_x = millis();
     last_move_y = millis();
   }
@@ -347,11 +347,11 @@ void animationRoutine() {
   // -----------------------------------------------------
   // -----------------------------------------------------
   // -----------------------------------------------------
-  
+
   // ------- ТАЙМЕРЫ ДВИЖЕНИЯ И ОТРИСОВКИ КАДРОВ ---------
 
   // -----------------------------------------------------
-  // Для картинки задано движение (горизонталь / вертикаль)? 
+  // Для картинки задано движение (горизонталь / вертикаль)?
   // -----------------------------------------------------
   if (!draw_by_row && image_desc.move_type != 0) {
 
@@ -362,7 +362,7 @@ void animationRoutine() {
       last_move_x = millis();
       edge_left  = ((image_desc.move_type & 256) > 0) ? (0 - image_desc.frame_width) : 0;
       edge_right = ((image_desc.move_type & 256) > 0) ? pWIDTH : pWIDTH - image_desc.frame_width;
-      
+
       // Направление движение - вправо, не инвертировано (движение до отскока);
       // Направление движение - влево, инвертировано (движение после отскока);
       if ( ((image_desc.move_type & 0x01) > 0 && !inverse_dir_x) ||
@@ -377,11 +377,11 @@ void animationRoutine() {
           }
           if ((image_desc.move_type & 0x01))
             pos_x = inverse_dir_x ? edge_right : edge_left;
-          else if ((image_desc.move_type & 0x02) > 0) 
+          else if ((image_desc.move_type & 0x02) > 0)
             pos_x = inverse_dir_x ? edge_left : edge_right;
         }
       } else
-      
+
       // Направление движение - влево, не инвертировано (движение до отскока);
       // Направление движение - вправо, инвертировано (движение после отскока);
       if ( ((image_desc.move_type & 0x02) > 0 && !inverse_dir_x) ||
@@ -396,10 +396,10 @@ void animationRoutine() {
           }
           if ((image_desc.move_type & 0x01))
             pos_x = inverse_dir_x ? edge_right : edge_left;
-          else if ((image_desc.move_type & 0x02) > 0) 
+          else if ((image_desc.move_type & 0x02) > 0)
             pos_x = inverse_dir_x ? edge_left : edge_right;
         }
-      }            
+      }
     }
 
     // -------------------------------
@@ -409,7 +409,7 @@ void animationRoutine() {
       last_move_y = millis();
       edge_bottom  = ((image_desc.move_type & 512) > 0) ? (0 - image_desc.frame_height) : 0;
       edge_top = ((image_desc.move_type & 512) > 0) ? pHEIGHT : pHEIGHT - image_desc.frame_height;
-      
+
       // Направление движение - вправо, не инвертировано (движение до отскока);
       // Направление движение - влево, инвертировано (движение после отскока);
       if ( ((image_desc.move_type & 0x04) > 0 && !inverse_dir_y) ||
@@ -428,7 +428,7 @@ void animationRoutine() {
             pos_y = inverse_dir_y ? edge_bottom : edge_top;
         }
       } else
-      
+
       // Направление движение - влево, не инвертировано (движение до отскока);
       // Направление движение - вправо, инвертировано (движение после отскока);
       if ( ((image_desc.move_type & 0x08) > 0 && !inverse_dir_y) ||
@@ -446,28 +446,28 @@ void animationRoutine() {
           else if ((image_desc.move_type & 0x08))
             pos_y = inverse_dir_y ? edge_bottom : edge_top;
         }
-      }            
-    }    
+      }
+    }
   }
-  
+
   // -----------------------------------------------------
-  // Пришло время отрисовки следующей строки (если рисуется построчно)? 
+  // Пришло время отрисовки следующей строки (если рисуется построчно)?
   // -----------------------------------------------------
   if (draw_by_row && !frame_completed) {
     if (millis() - last_draw_row < image_desc.draw_row_interval) return;
   }
-  
+
   // -----------------------------------------------------
   // Пришло время отрисовки следующего кадра?
-  // Если в качестве бакграунда используется какой-либо эффект - отрисовка происходит непрерывно, 
+  // Если в качестве бакграунда используется какой-либо эффект - отрисовка происходит непрерывно,
   // а вот переход к следующему кадру - с указанным интервалом
   // -----------------------------------------------------
 
   bool need_change_frame = millis() - last_draw_frame >= image_desc.draw_frame_interval;
 
-  if (!need_change_frame) return; 
+  if (!need_change_frame) return;
 
-  // Нужна заливка всей матрицы перед отрисовкой очередного кадра?  
+  // Нужна заливка всей матрицы перед отрисовкой очередного кадра?
   if (!first_draw && frame_completed && ((image_desc.options & 16) > 0)) {
     CRGB color = image_desc.background_color;
     color.nscale8_video(effectBrightness);
@@ -477,7 +477,7 @@ void animationRoutine() {
   first_draw = false;
   frame_completed = false;
   image_completed = false;
-    
+
   // -----------------------------------------------
 
   animation_t anim = animations[use_animations[currentImageIdx - 1]];
@@ -493,12 +493,12 @@ void animationRoutine() {
     } else {
       // Слева направо или Справа налево
       drawImageCol(rcNum, ppFrame);
-    }          
-  } else 
-  
+    }
+  } else
+
   // -----------------------------------------------
   // или - рисуем кадр целиком за раз
-  // -----------------------------------------------  
+  // -----------------------------------------------
   {
     loadImageFrame(ppFrame);
   }
@@ -512,7 +512,7 @@ void animationRoutine() {
       if (--rcNum < 0) {
         frame_completed = true;
         rcNum = image_desc.frame_height - 1;
-      }          
+      }
     } else if (image_desc.row_draw_direction == 1) {
       // Снизу вверх
       if (++rcNum >= image_desc.frame_height) {
@@ -530,11 +530,11 @@ void animationRoutine() {
       if (--rcNum < 0) {
         frame_completed = true;
         rcNum = image_desc.frame_width - 1;
-      }          
+      }
     }
     last_draw_row = millis();
-  } else 
-  
+  } else
+
   // -----------------------------------------------
   // Кадр отрисован полностью весь за один проход
   // -----------------------------------------------
@@ -545,7 +545,7 @@ void animationRoutine() {
   // -----------------------------------------------
   // Если кадр отрисован полностью  - брать следующий по циклу
   // -----------------------------------------------
-  if (frame_completed && need_change_frame) {    
+  if (frame_completed && need_change_frame) {
     last_draw_frame = millis();
     if (++frameNum >= frames_in_image) {
       image_completed = true;
@@ -675,7 +675,7 @@ uint32_t gammaCorrectionBack(uint32_t color) {
     tmp = pgm_read_byte(&gammaR[++idx]);
   }
   r = idx;
-  
+
   idx = g;
   tmp = pgm_read_byte(&gammaG[idx]);
   while (idx < 255 && g > tmp) {
@@ -706,8 +706,8 @@ String openImage(String storage, String fName, void* lds, bool exactName, int8_t
   bool ok = true;
   String directoryName('/'); directoryName += width; directoryName += 'p'; directoryName += height;
   String fileName;
-  if (exactName) 
-    fileName = fName; 
+  if (exactName)
+    fileName = fName;
   else {
     fileName = directoryName; fileName += '/'; fileName += fName; fileName += ".p";
   }
@@ -717,9 +717,9 @@ String openImage(String storage, String fName, void* lds, bool exactName, int8_t
   if (USE_SD == 0 || (USE_SD == 1 && FS_AS_SD == 1)) storage = "FS";
 
   CRGB* alds = (CRGB*)lds;
-  
+
   #if (USE_SD == 1 && FS_AS_SD == 0)
-  if (storage == "SD") {    
+  if (storage == "SD") {
     if (!SD.exists(directoryName)) {
       ok = SD.mkdir(directoryName);
       if (!ok) {
@@ -727,12 +727,12 @@ String openImage(String storage, String fName, void* lds, bool exactName, int8_t
         DEBUGLN(message);
         return message;
       }
-    }  
+    }
     file = SD.open(fileName, FILE_READ);
   }
   #endif
 
-  if (storage == "FS") {    
+  if (storage == "FS") {
     if (!LittleFS.exists(directoryName)) {
       ok = LittleFS.mkdir(directoryName);
       if (!ok) {
@@ -777,11 +777,11 @@ String openImage(String storage, String fName, void* lds, bool exactName, int8_t
         file.close();
         return message;
       }
-      
+
       uint8_t r = buf[0];
       uint8_t g = buf[1];
       uint8_t b = buf[2];
-      
+
       if (alds != nullptr) {
         // Если ссылка на массив НЕ передана - помещаем точку прямо на матрицу
         alds[x + w * y] = CRGB(r << 16 | g << 8 | b);
@@ -797,7 +797,7 @@ String openImage(String storage, String fName, void* lds, bool exactName, int8_t
             leds[idx] = CRGB(r << 16 | g << 8 | b);
           }
         }
-      }      
+      }
     }
   }
 
@@ -808,7 +808,7 @@ String openImage(String storage, String fName, void* lds, bool exactName, int8_t
 }
 
 String saveImage(const String& pStorage, const String& fName, int8_t width, int8_t height) {
-  
+
   File file;
   bool ok = true;
   String storage(pStorage);
@@ -822,7 +822,7 @@ String saveImage(const String& pStorage, const String& fName, int8_t width, int8
   DEBUG(F("Сохранение файла: ")); DEBUG(storage); DEBUG(F(":/")); DEBUGLN(fileName);
 
   #if (USE_SD == 1 && FS_AS_SD == 0)
-  if (storage == "SD") {    
+  if (storage == "SD") {
     if (!SD.exists(directoryName)) {
       ok = SD.mkdir(directoryName);
       if (!ok) {
@@ -841,12 +841,12 @@ String saveImage(const String& pStorage, const String& fName, int8_t width, int8
         return message;
       }
     }
-  
+
     file = SD.open(fileName, FILE_WRITE);
   }
   #endif
 
-  if (storage == "FS" || (storage == "SD" && FS_AS_SD == 1)) {    
+  if (storage == "FS" || (storage == "SD" && FS_AS_SD == 1)) {
     if (!LittleFS.exists(directoryName)) {
       ok = LittleFS.mkdir(directoryName);
       if (!ok) {
@@ -865,7 +865,7 @@ String saveImage(const String& pStorage, const String& fName, int8_t width, int8
         return message;
       }
     }
-  
+
     file = LittleFS.open(fileName, "w");
   }
 
@@ -915,7 +915,7 @@ String deleteImage(const String& storage, String fName, int8_t width, int8_t hei
   DEBUG(storage);
   DEBUG(F(":/"));
   DEBUGLN(fileName);
-  
+
   #if (USE_SD == 1 && FS_AS_SD == 0)
   if (storage == "SD") {
     ok = SD.remove(fileName);
@@ -932,7 +932,7 @@ String deleteImage(const String& storage, String fName, int8_t width, int8_t hei
     return message;
   }
   DEBUGLN(F("Файл удален."));
-  
+
   return "";
 }
 
@@ -941,42 +941,42 @@ String getStoredImages(String storage, int8_t width, int8_t height) {
   File entry;
   String directoryName('/'); directoryName += width; directoryName += 'p'; directoryName += height;
   String list = "";
-  
+
   #if (USE_SD == 1 && FS_AS_SD == 0)
   if (storage == "SD") {
     if (SD.exists(directoryName)) {
-      
-      uint32_t file_size;      
+
+      uint32_t file_size;
       File folder = SD.open(directoryName);
-        
+
       while (folder) {
         entry =  folder.openNextFile();
-        
+
         // Очередной файл найден? Нет - завершить
         if (!entry) break;
-            
+
         if (!entry.isDirectory()) {
-                
+
           file_size = entry.size();
 
           {
-            String file_name(entry.name());   
+            String file_name(entry.name());
             String fn(file_name);
             fn.toLowerCase();
-            
+
             if (!fn.endsWith(".p") || file_size == 0) {
               entry.close();
-              continue;    
+              continue;
             }
-      
+
             // Если полученное имя файла содержит имя папки (на ESP32 это так, на ESP8266 - только имя файла) - оставить только имя файла
             int16_t p = file_name.lastIndexOf("/");
             if (p >= 0) file_name = file_name.substring(p + 1);
             file_name = file_name.substring(0, file_name.length() - 2);
-  
+
             list += "," + file_name;
           }
-          
+
           entry.close();
         }
       }
@@ -987,7 +987,7 @@ String getStoredImages(String storage, int8_t width, int8_t height) {
 
   if (storage == "FS" || (storage == "SD" && FS_AS_SD == 1)) {
     if (LittleFS.exists(directoryName)) {
-      
+
       uint32_t file_size;
 
       #if defined(ESP32)
@@ -995,44 +995,44 @@ String getStoredImages(String storage, int8_t width, int8_t height) {
       #else
         Dir  folder = LittleFS.openDir(directoryName);
       #endif
-        
+
       while (true) {
 
         #if defined(ESP32)
           entry = folder.openNextFile();
           if (!entry) break;
-        #else        
+        #else
           if (!folder.next()) break;
           entry = folder.openFile("r");
         #endif
-                       
+
         if (!entry.isDirectory()) {
-                
+
           file_size = entry.size();
 
           {
-            String file_name(entry.name());    
+            String file_name(entry.name());
             String fn(file_name);
             fn.toLowerCase();
-            
+
             if (!fn.endsWith(".p") || file_size == 0) {
               entry.close();
-              continue;    
+              continue;
             }
-      
+
             // Если полученное имя файла содержит имя папки (на ESP32 это так, на ESP8266 - только имя файла) - оставить только имя файла
             int16_t p = file_name.lastIndexOf("/");
             if (p >=0 ) file_name = file_name.substring(p + 1);
             file_name = file_name.substring(0, file_name.length() - 2);
-  
+
             list += "," + file_name;
           }
-          
+
           entry.close();
         }
       }
     }
   }
-  
-  return (list.length() > 0 ? list.substring(1) : String(""));    
+
+  return (list.length() > 0 ? list.substring(1) : String(""));
 }

@@ -91,7 +91,7 @@ void tetrisRoutine() {
     uint8_t center = pWIDTH / 2;
     int8_t xl = center;
     int8_t xr = center;
-  
+
     CRGB color = 0x1E1E1E;
     while (xl >= left_offset || xr <= right_offset) {
       if (xl >= left_offset) drawPixelXY(xl, 0, color);
@@ -136,13 +136,13 @@ void tetrisRoutine() {
   }
 
   if (buttons == 2) {         // кнопка вниз - "сбросить" фигуру
-    buttons = 4;    
+    buttons = 4;
     gameTimer.setInterval(FAST_SPEED);  // увеличить скорость
   }
 
   if (!gamePaused && timerReady) {      // главный таймер игры
     prev_height = height;
-  
+
     if (!checkArea(0)) {            // проверяем столкновение с другими фигурами
       if (height >= pHEIGHT - 2) {   // проиграл по высоте
         gameOverTetris();           // игра окончена, очистить всё
@@ -167,15 +167,15 @@ void tetrisRoutine() {
 void checkTetrisButtons() {
   uint8_t value = random(7);
   switch (value) {
-    case 1: 
-      buttons = 1; 
+    case 1:
+      buttons = 1;
       break;
-    case 5: 
-      buttons = 3; 
+    case 5:
+      buttons = 3;
       break;
-    case 0: 
-    case 7: 
-      buttons = 0; 
+    case 0:
+    case 7:
+      buttons = 0;
       break;
   }
 }
@@ -187,7 +187,7 @@ void checkAndClear() {
   uint8_t y_st = 1;
   uint8_t x_st = left_offset + 1;
   uint8_t x_en = right_offset - 1;
-  
+
   while (linesToClear != 0) {       // чисти чисти пока не будет чисто!
     linesToClear = 0;
     uint8_t lineNum = 255;          // высота, с которой начинаются заполненные строки (искусственно увеличена)
@@ -213,7 +213,8 @@ void checkAndClear() {
       // заполняем весь блок найденных строк белым цветом слева направо
       for (uint8_t X = x_st; X <= x_en; X++) {
         for (uint8_t i = 0; i < linesToClear; i++) {
-          leds[getPixelNumber(X, lineNum + i)] = CHSV(0, 0, 255);         // закрашиваем его белым
+          int16_t idx = getPixelNumber(X, lineNum + i);
+          if (idx >= 0) leds[idx] = CHSV(0, 0, 255);                      // закрашиваем его белым
         }
         FastLEDshow();
         delay(5);     // задержка между пикселями слева направо
@@ -278,7 +279,7 @@ void gameOverTetris() {
 // новый раунд
 void newGameTetris() {
   delay(10);
-  
+
   gameOverFlag = false;
 
   setTimersForMode(MC_TETRIS);   // восстановить скорость
@@ -298,7 +299,7 @@ void newGameTetris() {
   if (gameDemo) {
     pos = random(left_offset+2, right_offset - 1);
   }
-      
+
   down_flag = false;  // разрешаем ускорять кнопкой "вниз"
   delay(10);
 }
@@ -374,7 +375,7 @@ bool checkArea(int8_t check_type) {
         flag = false;         // если не СВОЙ цвет и не чёрный
       }
     }
-    
+
     if (check_type == 2 || check_type == 3) {
       if (X - 1 < x_st) flag = false;    // смотрим следующий слева
       uint32_t getColor = 0;

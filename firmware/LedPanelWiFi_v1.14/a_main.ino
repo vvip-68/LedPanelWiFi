@@ -2,7 +2,7 @@
 #include "timeProcessor.h"
 
 // Контроль времени цикла
-uint32_t last_ms = millis();  
+uint32_t last_ms = millis();
 int32_t ccnt;
 
 #if (DEBUG_MEM_STP == 1)
@@ -13,7 +13,7 @@ int32_t mem_prv, mem_now, mem_dff;
 #if (USE_E131 == 1)
 bool flag_1 = false;
 bool flag_2 = false;
-uint32_t last_sent_alarm_sync; 
+uint32_t last_sent_alarm_sync;
 uint32_t last_sent_aux_sync;
 uint32_t last_sent_brightness_sync;
 uint32_t last_sent_screen_sync;
@@ -22,14 +22,14 @@ uint32_t last_sent_screen_sync;
 // Forward declaration
 String getStateValue(const String& key, int8_t effect, bool small = false);
 
-void process() {  
+void process() {
 
-  // Время прохода одного цикла  
+  // Время прохода одного цикла
   //uint32_t duration = millis() - last_ms;
   //DEBUG(F("duration="));
   //DEBUGLN(duration);
   last_ms = millis();
-    
+
   #if (DEBUG_MEM_STP == 1)
     mem_now = ESP.getFreeHeap();
     if (mem_prv > 0) {
@@ -37,20 +37,20 @@ void process() {
     }
     mem_prv = mem_now;
   #endif
-    
+
   // принимаем данные
   parsing();
-  
+
   #if (USE_E131 == 1)
-    streaming = e131 != NULL && (workMode == MASTER || (workMode == SLAVE && (e131_wait_command || ((!e131->isEmpty() || (millis() - e131_last_packet <= E131_TIMEOUT)))))); 
+    streaming = e131 != NULL && (workMode == MASTER || (workMode == SLAVE && (e131_wait_command || ((!e131->isEmpty() || (millis() - e131_last_packet <= E131_TIMEOUT))))));
     if (!e131_streaming && streaming) {
       flag_1 = false;
       flag_2 = false;
-      
+
       addKeyToChanged("E4");
-      
+
       if (workMode == MASTER) {
-        
+
         DEBUGLN(F("Запуск вещания E1.31 потока"));
         commandSetDimension(pWIDTH, pHEIGHT);
         commandTurnOnOff(isTurnedOff);
@@ -68,20 +68,20 @@ void process() {
           else
             commandSetMode(thisMode);
         }
-        
+
       } else {
-        
+
         masterWidth = 0;
         masterHeight = 0;
         isRemoteAlarm = false;
         isRemoteAuxActive = false;
-        
+
         if (isTurnedOff) {
           FastLED.setBrightness(getMaxBrightness());
         }
-        
+
         if (syncMode == COMMAND) {
-          DEBUGLN(F("Ожидание поступления потока команд E1.31...\n"));        
+          DEBUGLN(F("Ожидание поступления потока команд E1.31...\n"));
           e131_wait_command = true;
         } else {
           DEBUGLN(F("Ожидание поступления потока данных E1.31...\n"));
@@ -96,13 +96,13 @@ void process() {
         set_thisMode(MC_FILL_COLOR);
         setTimersForMode(thisMode);
         idleTimer.stopTimer();
-                
+
       }
 
       prevWorkMode = workMode;
       prevSyncMode = syncMode;
       prevSyncGroup = syncGroup;
-      
+
       doc.clear();
       doc["act"]   = String(sE131);
       doc["mode"]  = String(workMode == MASTER ? sMASTER : sSLAVE);
@@ -111,18 +111,18 @@ void process() {
       doc["run"]   = true;
 
       String out;
-      serializeJson(doc, out); 
+      serializeJson(doc, out);
       doc.clear();
 
       SendWeb(out, TOPIC_E131);
       FastLED.clear();
     }
-    
+
     if (e131_streaming && !streaming) {
 
       isRemoteAlarm = false;
       e131_wait_command = false;
-      
+
       if (prevWorkMode == MASTER) {
         DEBUGLN(F("Останов вещания E1.31 потока"));
       } else {
@@ -140,16 +140,16 @@ void process() {
       }
 
       addKeyToChanged("E4");
-      
+
       doc.clear();
       doc["act"]   = String(sE131);
       doc["mode"]  = String(prevWorkMode == MASTER ? sMASTER : sSLAVE);
       doc["type"]  = String(prevSyncMode == PHYSIC ? sPHYSIC : (prevSyncMode == LOGIC ? sLOGIC : sCOMMAND));
       doc["group"] = prevSyncGroup;
       doc["run"]   = false;
-      
+
       String out;
-      serializeJson(doc, out);      
+      serializeJson(doc, out);
       doc.clear();
 
       SendWeb(out, TOPIC_E131);
@@ -157,38 +157,38 @@ void process() {
     e131_streaming = streaming;
   #endif
 
-  // Если включен эффект с кодом большим кол-ва эффектов (но меньшим кода специальных эффектов) - 
+  // Если включен эффект с кодом большим кол-ва эффектов (но меньшим кода специальных эффектов) -
   // выбрать случайный эффект, иначе будет отображаться черный экран или застывший предыдущий эффект
   if (thisMode >= MAX_EFFECT && thisMode < SPECIAL_EFFECTS_START) {
-    setRandomMode(); 
+    setRandomMode();
   }
 
   // Эффект сменился?  tmpSaveMode - эффект, который был на предыдущем шаге цикла, thisMode - текущий эффект
   if (tmpSaveMode != thisMode) {
     if (effect_name.length() == 0) {
-      // Если режим отсутствует в списке эффектов - имя пустое - включить случайный, 
+      // Если режим отсутствует в списке эффектов - имя пустое - включить случайный,
       // на следующем цикле tmpSaveMode != thisMode - имя будет определено снова
-      setRandomMode(); 
+      setRandomMode();
     } else {
       #if (USE_E131 == 1)
         if (!(streaming && workMode == SLAVE)) {
-          DEBUG(F("Режим: ")); 
+          DEBUG(F("Режим: "));
           DEBUG(effect_name);
           #if (DEBUG_MEM_EFF == 1)
             printMemoryInfo();
           #endif
-          DEBUGLN();       
+          DEBUGLN();
         }
       #else
-        DEBUG(F("Режим: ")); 
+        DEBUG(F("Режим: "));
         DEBUG(effect_name);
         #if (DEBUG_MEM_EFF == 1)
           printMemoryInfo();
         #endif
-        DEBUGLN();       
+        DEBUGLN();
       #endif
-      tmpSaveMode = thisMode;    
-    }               
+      tmpSaveMode = thisMode;
+    }
   }
 
   // Раз в час выполнять пересканирование текстов бегущих строк на наличие события непрерывного отслеживания.
@@ -201,8 +201,8 @@ void process() {
 
   if (wifi_connected) {
 
-    #if (USE_WEATHER == 1)  
-      if (useWeather > 0) {   
+    #if (USE_WEATHER == 1)
+      if (useWeather > 0) {
         // Если настройки программы предполагают получение сведений о текущей погоде - выполнить обновление данных с погодного сервера
         if ((weather_t > 0) && getWeatherInProgress && (millis() - weather_t > 5000)) {
           DEBUGLN(F("Таймаут запроса погоды!"));
@@ -210,23 +210,23 @@ void process() {
           weather_cnt++;
           refresh_weather = true; weather_t = 0;
           if (init_weather && weather_cnt >= TRY_GET_WEATHER_CNT) {
-            DEBUGLN(F("Не удалось установить соединение с сервером погоды."));  
+            DEBUGLN(F("Не удалось установить соединение с сервером погоды."));
             refresh_weather = false;
-            
+
             doc.clear();
             doc["act"]    = String(sWEATHER);
             doc["region"] = useWeather == 1 ? regionID : regionID2;
             doc["result"] = String(sTIMEOUT);
 
-            String out;              
-            serializeJson(doc, out);      
+            String out;
+            serializeJson(doc, out);
             doc.clear();
-            
+
             SendWeb(out, TOPIC_WTR);
           }
         }
-        
-        bool timeToGetWeather = weatherTimer.isReady(); 
+
+        bool timeToGetWeather = weatherTimer.isReady();
         if (timeToGetWeather) { weather_cnt = 0; weather_t = 0; refresh_weather = true; }
         // weather_t - время последней отправки запроса. Запрашивать погоду если weather_t обнулено или если последний (неудачный) запрос произошел не менее чем минуту назад
         // иначе слишком частые запросы нарушают коммуникацию с приложением - устройство все время блокирующе запрашивает данные с сервера погоды
@@ -239,13 +239,13 @@ void process() {
               // Если погода еще не была инициализирована - следующий запрос брать по меньшему из 5 минут или SYNC_WEATHER_PERIOD
               weatherTimer.setInterval(1000 * 60 * min((uint16_t)5, SYNC_WEATHER_PERIOD));
             }
-          }        
-        }            
+          }
+        }
       }
     #endif
-  } 
+  }
 
-  #if (USE_WEATHER == 1)  
+  #if (USE_WEATHER == 1)
     // Если погода не смогла обновиться за TRY_GET_WEATHER_CNT попыток за период обновления погоды + 30сек "запаса" - считать погоду неинициализированной и не отображать погоду в часах
     if (useWeather > 0 && init_weather && (millis() - weather_time > weatherActualityDuration * 3600L * 1000L)) {
       init_weather = false;
@@ -255,28 +255,31 @@ void process() {
 
   // Проверить необходимость отправки сообщения об изменении состояния клиенту Web
   if (changed_keys.length() > 1) {
-    SendCurrentState(changed_keys);
+    WEB_LOCK();
+    String keys = changed_keys;
     changed_keys.clear();
+    WEB_UNLOCK();
+    SendCurrentState(keys);
   }
-      
+
   bool needProcessEffect = true;
-  
+
   #if (USE_E131 == 1)
 
   // В режиме MASTER или STANDALONE эффект отрабатывать, если устройство не выключено или если сработал будильник
   needProcessEffect = (workMode != SLAVE && !isTurnedOff) || isAlarming || isPlayAlarmSound || e131_wait_command || (workMode == SLAVE && !streaming);
-  
+
   // Если сработал будильник - отрабатывать его эффект, даже если идет стриминг с мастера
-  if (workMode == SLAVE && (e131_streaming || e131_wait_command) && (!(isAlarming || isPlayAlarmSound))) {      
+  if (workMode == SLAVE && (e131_streaming || e131_wait_command) && (!(isAlarming || isPlayAlarmSound))) {
     // Если идет прием потока данных с MASTER-устройства - проверить наличие пакета от мастера
     if (e131 && !e131->isEmpty()) {
-      // Получен пакет данных. 
+      // Получен пакет данных.
       e131_last_packet = millis();
-      e131->pull(e131_packet);                
-      
+      e131->pull(e131_packet);
+
       idleTimer.reset();
-      
-      uint16_t CURRENT_UNIVERSE = htons(e131_packet->universe);      
+
+      uint16_t CURRENT_UNIVERSE = htons(e131_packet->universe);
 
       /*
       // Отладка: информация о полученном E1.31 пакете
@@ -285,8 +288,8 @@ void process() {
                 htons(e131_packet->property_value_count) - 1, // Start code is ignored, we're interested in dimmer data
                 e131->stats.num_packets,                      // Packet counter
                 e131->stats.packet_errors);                   // Packet error counter
-      */     
-           
+      */
+
       /*
       // Отладка: вывод данных структуры полученного пакета E1.31 для первых двух вселенных
       if (!flag_1 && CURRENT_UNIVERSE == 1 || !flag_2 && CURRENT_UNIVERSE == 2) {
@@ -298,15 +301,15 @@ void process() {
       /*
       Serial.print(CURRENT_UNIVERSE);
       Serial.print(",");
-      ccnt++; 
+      ccnt++;
       if (ccnt>60) {
         Serial.println();
         ccnt=0;
       }
       */
-      
+
       bool isCommand = isCommandPacket(e131_packet);
-              
+
       // Если задан расчет FPS выводимых данных потока E1.31 - рассчитать и вывести в консоль
       if (syncMode != COMMAND && E131_FPS_INTERVAL > 0) {
         if (CURRENT_UNIVERSE == START_UNIVERSE && !isCommand) {
@@ -322,19 +325,19 @@ void process() {
 
       // Если пакет содержит команду - обработать ее
       if (isCommand) {
-        processCommandPacket(e131_packet);          
+        processCommandPacket(e131_packet);
         needProcessEffect = syncMode == COMMAND;
       } else
-      
+
       // Если режим стрима - PHYSIC или LOGIC - вывести принятые данные на матрицу
       // Физический вывод на матрицу выполнять при получении ПЕРВОГО (НАЧАЛЬНОГО) пакета группы,
-      // подразумевая что на предыдущем шаге все принятые пакеты уже разобраны и цвета помещены в массив leds[] - то есть полный кадр сформирован        
+      // подразумевая что на предыдущем шаге все принятые пакеты уже разобраны и цвета помещены в массив leds[] - то есть полный кадр сформирован
       // Для всех остальных пакетов - просто разбирать их и помещать принятые данные части кадра в массив leds[];
       // Если дожидаться последнего пакета группы и только потом выводить - для MASTER матриц чей размер меньше SLAVE - последний пакет не придет никогда
       // и будет создаваться впечатление "зависшей" матрицы - нет вывода. Конечно, в этом случае при несовпадении размеров матриц MASTER и SLAVE
       // будет выведена "каша", но хотя бы видно, что устройство не зависло...
-      
-      if (syncMode == PHYSIC || syncMode == LOGIC) {          
+
+      if (syncMode == PHYSIC || syncMode == LOGIC) {
         if (CURRENT_UNIVERSE == START_UNIVERSE) {
           // При получении первого фрейма группы - вывести на матрицу накопленный кадр
           FastLEDshow();
@@ -354,45 +357,45 @@ void process() {
     // поэтому отображать эффект "ночные часы"
     if (isTurnedOff && !(isAlarming || isPlayAlarmSound)) {
       // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-      if (abs((long long)(millis() - prevShowTimer)) > 1000) {
-        FastLED.clear();  
+      if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
+        FastLED.clear();
         FastLEDshow();
       }
     } else {
       uint8_t br = specialMode ? specialBrightness : deviceBrightness;
       if (br == 1 && !(loadingFlag || isAlarming || thisMode == MC_TEXT || thisMode == MC_DRAW || thisMode == MC_LOADIMAGE)) {
         if (allowHorizontal || allowVertical) {
-          customRoutine(MC_CLOCK);    
+          customRoutine(MC_CLOCK);
         } else {
           // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-          if (abs((long long)(millis() - prevShowTimer)) > 1000) {
-            FastLED.clear();  
+          if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
+            FastLED.clear();
             FastLEDshow();
           }
         }
-      } else {            
+      } else {
         customRoutine(thisMode);
       }
     }
-  } else 
+  } else
   #if (USE_E131 == 1)
     if (isTurnedOff && workMode != SLAVE) {
       // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-      if (abs((long long)(millis() - prevShowTimer)) > 1000) {
-        FastLED.clear();  
+      if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
+        FastLED.clear();
         FastLEDshow();
       }
     }
   #else
     if (isTurnedOff) {
       // Черный экран - незачем часто обновлять. Делаем задержку в 1000 мс
-      if (abs((long long)(millis() - prevShowTimer)) > 1000) {
-        FastLED.clear();  
+      if (((uint32_t)(millis() - prevShowTimer)) > 1000) {
+        FastLED.clear();
         FastLEDshow();
       }
     }
   #endif
-  
+
   clockTicker();
 
   #if (USE_TM1637 == 1)
@@ -413,17 +416,17 @@ void process() {
         lastDisplayBrightness = currDisplayBrightness;
       }
     }
-  #endif    
-  
+  #endif
+
   checkAlarmTime();
   checkAutoMode1Time();
   checkAutoMode2Time();
   checkAutoMode3Time();
   checkAutoMode4Time();
-  #if (USE_WEATHER == 1)      
+  #if (USE_WEATHER == 1)
   checkAutoMode5Time();
   checkAutoMode6Time();
-  #endif  
+  #endif
 
   // --------------------- Управление линиями питания -------------------------
 
@@ -439,8 +442,8 @@ void process() {
           if (line_power_state != vPOWER_ON) digitalWrite(vPOWER_PIN, vPOWER_ON);
           line_power_state = vPOWER_ON;
         }
-      }  
-    } else {      
+      }
+    } else {
       // Включить питание матрицы
       if (vPOWER_PIN >= 0) {
         if (line_power_state != vPOWER_ON) digitalWrite(vPOWER_PIN, vPOWER_ON);
@@ -458,17 +461,17 @@ void process() {
         if (line_alarm_state != vALARM_OFF) digitalWrite(vALARM_PIN, vALARM_OFF);
         line_alarm_state = vALARM_OFF;
       }
-      // Иногда клиент пропускает сигнал срабатывания будильника или клиент перезагрузился. 
-      // Тогда на мастере лампа активного будильника горит, а на клиентах нет. 
-      // Во избежание такого сценария послыать активность будильника каждые 1000 мс 
+      // Иногда клиент пропускает сигнал срабатывания будильника или клиент перезагрузился.
+      // Тогда на мастере лампа активного будильника горит, а на клиентах нет.
+      // Во избежание такого сценария послыать активность будильника каждые 1000 мс
       #if (USE_E131 == 1)
-        if (abs((long long)(millis() - last_sent_alarm_sync)) > 1000) {
+        if (((uint32_t)(millis() - last_sent_alarm_sync)) > 1000) {
           commandAlarming(isAlarming || isPlayAlarmSound);
           last_sent_alarm_sync = millis();
-        }          
+        }
       #endif
-    }  
-  #endif      
+    }
+  #endif
 
   #if (USE_AUX == 1)
     if (vAUX_PIN >= 0) {
@@ -478,46 +481,46 @@ void process() {
       } else {
         if (line_aux_state != vAUX_OFF) digitalWrite(vAUX_PIN, vAUX_OFF);
         line_aux_state = vAUX_OFF;
-      }        
-      // Иногда клиент пропускает сигнал включения доп.линии или клиент перезагрузился. 
-      // Тогда на мастере лампа активного AUX горит, а на клиентах нет. 
-      // Во избежание такого сценария послыать активность AUX каждые 1000 мс 
+      }
+      // Иногда клиент пропускает сигнал включения доп.линии или клиент перезагрузился.
+      // Тогда на мастере лампа активного AUX горит, а на клиентах нет.
+      // Во избежание такого сценария послыать активность AUX каждые 1000 мс
       #if (USE_E131 == 1)
-        if (abs((long long)(millis() - last_sent_aux_sync)) > 1000) {
+        if (((uint32_t)(millis() - last_sent_aux_sync)) > 1000) {
           commandAuxActive(isAuxActive);
           last_sent_aux_sync = millis();
-        }        
+        }
       #endif
-    }  
-  #endif      
+    }
+  #endif
 
   // Текущий уровень яркости. Если ведомое устройство перезагрузится когда оно было выключено, а
   // мастер в это время транслирует спец-режим (например ноачные часы), то приемнику не придет яркость
   // и он останется с черным экраном, хотя на самом деле мастер что-то передает
   #if (USE_E131 == 1)
-    if (abs((long long)(millis() - last_sent_brightness_sync)) > 1000) {
+    if (((uint32_t)(millis() - last_sent_brightness_sync)) > 1000) {
       uint8_t value = specialMode ? specialBrightness : deviceBrightness;
       commandSetBrightness(value);
       last_sent_brightness_sync = millis();
-    }        
-  #endif      
-      
+    }
+  #endif
+
   // --------------------- Опрос нажатий кнопки -------------------------
 
   #if (USE_BUTTON == 1)
     if (butt != nullptr) {
-      
+
       // Один клик
-      if (butt->isSingle()) clicks = 1;    
+      if (butt->isSingle()) clicks = 1;
       // Двойной клик
       if (butt->isDouble()) clicks = 2;
       // Тройной клик
       if (butt->isTriple()) clicks = 3;
       // Четверной и более клик
       if (butt->hasClicks()) clicks = butt->getClicks();
-  
+
       // Максимальное количество нажатий - 5-кратный клик
-      // По неизвестными причинам (возможно ошибка в библиотеке GyverButtons) 
+      // По неизвестными причинам (возможно ошибка в библиотеке GyverButtons)
       // getClicks() возвращает 179, что абсолютная ерунда
       if (clicks > 5) clicks = 0;
 
@@ -528,44 +531,44 @@ void process() {
       } else if (clicks > 1) {
         one_click_time = 0;
       }
-      
+
       if (butt->isPress()) {
-        // Состояние - кнопку нажали  
+        // Состояние - кнопку нажали
       }
-      
+
       if (butt->isRelease()) {
         // Состояние - кнопку отпустили
         isButtonHold = false;
       }
-          
+
       if (clicks > 0 && !clicks_printed) {
-        DEBUG(F("Кнопка нажата "));  
+        DEBUG(F("Кнопка нажата "));
         DEBUG(clicks);
-        DEBUGLN(F(" раз"));  
+        DEBUGLN(F(" раз"));
         clicks_printed = true;
       }
-  
+
       // Любое нажатие кнопки останавливает будильник
       if ((isAlarming || isPlayAlarmSound) && (isButtonHold || clicks > 0)) {
-        DEBUG(F("Кнопка: Выключение будильника"));  
+        DEBUG(F("Кнопка: Выключение будильника"));
         stopAlarm();
         clicks_printed = false;
         clicks = 0;
       }
-      
+
       bool isHolded = butt->isHolded();
       if (isHolded) {
         clicks = butt->getHoldClicks();
-        DEBUGLN(F("Кнопка: удержание"));  
+        DEBUGLN(F("Кнопка: удержание"));
         isButtonHold = true;
       }
 
       // Одинарный клик - включить / выключить панель
       // Одинарный клик + удержание
-      //  из "включено"  - ночные часы; если ночные часы уже включены - включить дневные часы 
+      //  из "включено"  - ночные часы; если ночные часы уже включены - включить дневные часы
       //  из "выключено" - ночник лампа на минимальной яркости
       if (clicks == 1 && (((uint32_t)(millis()) - one_click_time) > 350)) {
-        if (isHolded) {          
+        if (isHolded) {
           if (isTurnedOff) {
             // Клик + удержание в выключенном состоянии - лампа на минимальной яркости
             // Включить панель - белый цвет
@@ -588,21 +591,21 @@ void process() {
           clicks_printed = false;
        } else {
          // Однократное короткое нажатие без удержания вкл/выкл лампу
-         if (isTurnedOff) { 
+         if (isTurnedOff) {
            DEBUGLN(F("Кнопка: включение"));
          } else {
            DEBUGLN(F("Кнопка: выключение"));
-         }  
+         }
          turnOnOff();
          clicks_printed = false;
          clicks = 0;
          one_click_time = 0;
-       }          
+       }
        return;
      }
 
      if (isTurnedOff) {
-      
+
         // Включить питание матрицы
         //  - двойной клик из выключенного состояния включает яркий белый свет
         if (clicks == 2) {
@@ -613,10 +616,10 @@ void process() {
           clicks = 0;
           one_click_time = 0;
           return;
-        }     
-             
+        }
+
      } else {
-        
+
         // Прочие клики работают только если не выключено
         // Включить питание матрицы
         if (clicks == 0 && isHolded) {
@@ -627,19 +630,19 @@ void process() {
           else if (deviceBrightness <= 4) {
             brightDirection = true;
             deviceBrightness = 4;
-          } else { 
+          } else {
             brightDirection = !brightDirection;
           }
         }
-       
+
         // Был двойной клик - следующий эффект, сброс автоматического переключения
         if (clicks == 2) {
           DEBUGLN(F("Кнопка: следующий режим"));
           bool tmpSaveSpecial = specialMode;
-          resetModes();  
+          resetModes();
           setManualModeTo(true);
           if (tmpSaveSpecial) {
-            setRandomMode();        
+            setRandomMode();
           } else {
             nextMode();
           }
@@ -647,27 +650,27 @@ void process() {
           clicks_printed = false;
           return;
         }
-  
+
         // Тройное нажатие - включить случайный режим с автосменой
         else if (clicks == 3) {
           // Включить демо-режим
           DEBUGLN(F("Кнопка: демо-режим"));
-          resetModes();          
-          setManualModeTo(false);        
+          resetModes();
+          setManualModeTo(false);
           setRandomMode();
           clicks = 0;
           clicks_printed = false;
           return;
         }
 
-        // Четырехкратное нажатие - показать текущий IP WiFi-соединения            
+        // Четырехкратное нажатие - показать текущий IP WiFi-соединения
         else if (clicks == 4) {
           DEBUGLN(F("Кнопка: IP-адрес"));
           showCurrentIP();
           clicks = 0;
           clicks_printed = false;
           return;
-        }      
+        }
 
         // Пятикратное нажатие - показать версию прошивки
         else if (clicks == 5) {
@@ -676,17 +679,17 @@ void process() {
           clicks = 0;
           clicks_printed = false;
           return;
-        }      
-            
+        }
+
         // ... и т.д.
-        
+
         // Обработка нажатой и удерживаемой кнопки
-        if (clicks == 0 && isButtonHold && butt->isStep() && thisMode != MC_DAWN_ALARM) {      
+        if (clicks == 0 && isButtonHold && butt->isStep() && thisMode != MC_DAWN_ALARM) {
           // Удержание кнопки повышает / понижает яркость панели (лампы)
           processButtonStep();
-        }            
+        }
       }
-    }  
+    }
   #endif
 
   // ------------------------------------------------------------------------
@@ -703,7 +706,7 @@ void process() {
 String getEffectName(int8_t mode) {
   String ef_name;
   switch (mode) {
-    case MC_CLOCK:      
+    case MC_CLOCK:
       if (isNightClock)
         ef_name = FPSTR(MODE_NIGHT_CLOCK);
       else
@@ -718,14 +721,14 @@ String getEffectName(int8_t mode) {
     case MC_DRAW:
       ef_name = FPSTR(MODE_DRAW);
       break;
-    case -1:      
+    case -1:
       ef_name.clear();
       break;
     default:
       // Определить какой эффект включился
       ef_name = GetToken(EFFECT_LIST, mode + 1, ',');
       break;
-  } 
+  }
   return ef_name;
 }
 
@@ -745,13 +748,13 @@ void processButtonStep() {
       set_globalBrightness(2);
     }
   }
-  set_specialBrightness(deviceBrightness);  
+  set_specialBrightness(deviceBrightness);
 }
 #endif
 
 // ********************* ПРИНИМАЕМ ДАННЫЕ **********************
 
-void parsing() {  
+void parsing() {
   /*
     Протокол связи, посылка начинается с режима. Режимы:
     1 - Включение / выключение устройства
@@ -782,13 +785,13 @@ void parsing() {
       - $3 12 - кнопка вниз
       - $3 13 - кнопка влево
       - $3 14 - центральная кнопка джойстика (ОК)
-      - $3 15 N; - Скорость повтора нажатия кнопки * 10 (10 .. 100) => 100..1000 мс 
-    4 - яркость - 
+      - $3 15 N; - Скорость повтора нажатия кнопки * 10 (10 .. 100) => 100..1000 мс
+    4 - яркость -
       $4 0 value   установить текущий уровень общей яркости
     5 - рисование
       - $5 0 RRGGBB; - установить активный цвет рисования в формате RRGGBB
       - $5 1;        - очистить матрицу (заливка черным)
-      - $5 2;        - заливка матрицы активным активным цветом рисования 
+      - $5 2;        - заливка матрицы активным активным цветом рисования
       - $5 3 X Y;    - рисовать точку активным цветом рисования в позицию X Y
       - $5 4 T N;    - запрос текущей картинки с матрицы в телефон: T - 0 - запрос строки с номером N; T - 1- запрос колонки с номером N
       - $5 5 X;      - запрос списка файлов картинок X: 0 - с FS, 1 - SD
@@ -796,7 +799,7 @@ void parsing() {
         0 - текст бегущей строки $6 0|X|text - X - 0..9,A..Z - индекс строки
         1 - имя сервера NTP
         2 - SSID сети подключения
-        3 - пароль для подключения к сети 
+        3 - пароль для подключения к сети
         4 - имя точки доступа
         5 - пароль к точке доступа
         6 - настройки будильников
@@ -814,8 +817,8 @@ void parsing() {
       - $8 0 N; включить эффект N
       - $8 1 N D; D -> параметр #1 для эффекта N;
       - $8 3 N D; D -> параметр #2 для эффекта N;
-      - $8 4 N X; вкл/выкл оверлей текста поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл 
-      - $8 5 N X; вкл/выкл оверлей часов поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл 
+      - $8 4 N X; вкл/выкл оверлей текста поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл
+      - $8 5 N X; вкл/выкл оверлей часов поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл
       - $8 6 N D; D -> контрастность эффекта N;
       - $8 7 N;   Запрос текущих параметров эффекта N, возвращается JSON с параметрами. Используется для редактирования эффекта в Web-интерфейсе;
       - $8 8 N D; D -> скорость эффекта N;
@@ -826,31 +829,31 @@ void parsing() {
       - $12 5 I С C2; - интервал получения погоды с сервера в минутах (I) и код региона C - Yandex и код региона C2 - OpenWeatherMap
       - $12 6 X;   - использовать цвет для отображения температуры X=0 - выкл X=1 - вкл в ночных часах
       - $12 7 X;   - отображение температуры в часах: X - битовая карта, b0 - отображать  C/F, b1 = отображать значок градуса
-    13 - Настройки бегущей cтроки  
+    13 - Настройки бегущей cтроки
       - $13 1 N;   - активация прокручивания строки с номером N 0..35
       - $13 2 N;   - запросить текст бегущей строки с индексом N 0..35 как есть, без обработки макросов - ответ TY
       - $13 3 X;   - отображение температуры в макросе {WT}: X - битовая карта, b0 - отображать  C/F, b1 = отображать значок градуса
       - $13 9 D;   - сохранить настройку I - интервал в секундах отображения бегущей строки
-      - $13 11 X;  - Режим цвета бегущей строки X: 0,1,2,           
+      - $13 11 X;  - Режим цвета бегущей строки X: 0,1,2,
       - $13 13 X;  - скорость прокрутки бегущей строки
       - $13 15 00FFAA; - цвет текстовой строки для режима "монохромный", сохраняемый в globalTextColor
       - $13 16;    - Команда "Импорт текстовых строк"
       - $13 17;    - Команда "Экспорт текстовых строк"
       - $13 18 X;  - сохранить настройку X "Бегущая строка в эффектах" (общий, для всех эффектов), где X: 0 - отключено; 1 - включено
     14 - быстрая установка ручных режимов с пред-настройками
-       - $14 0;  Черный экран (выкл);  
-       - $14 1;  Белый экран (освещение);  
-       - $14 2;  Цветной экран;  
+       - $14 0;  Черный экран (выкл);
+       - $14 1;  Белый экран (освещение);
+       - $14 2;  Цветной экран;
        - $14 3;  Часы ночные;
        - $14 4;  Часы простые;
        - $14 5;  Ночник (белая лампа на минимальной яркости);
        - $14 6;  Выключение ночных часов - включить тот эффект что был до включения, восстановить состояние "Автосмена режима";
     15 - скорость $15 скорость таймер; 0 - таймер эффектов
-    16 - Режим смены эффектов: $16 N; 
-       - $16 0; - ручной режим;  
-       - $16 1; - авторежим; 
-       - $16 2; - PrevMode; 
-       - $16 3; - NextMode; 
+    16 - Режим смены эффектов: $16 N;
+       - $16 0; - ручной режим;
+       - $16 1; - авторежим;
+       - $16 2; - PrevMode;
+       - $16 3; - NextMode;
        - $16 5; - вкл/выкл случайный выбор следующего режима
     17 - Время автосмены эффектов и бездействия: $17 сек сек;
     18 - Отладка вывода часов / календаря / температуры;
@@ -887,7 +890,7 @@ void parsing() {
     20 - настройки и управление будильников
       - $20 0;       - отключение будильника (сброс состояния isAlarming)
       - $20 2 X VV MA MB;
-           X    - исп звук будильника X=0 - нет, X=1 - да 
+           X    - исп звук будильника X=0 - нет, X=1 - да
           VV    - максимальная громкость
           MA    - номер файла звука будильника
           MB    - номер файла звука рассвета
@@ -910,7 +913,7 @@ void parsing() {
        - $22 HH1 MM1 NN1 HH2 MM2 NN2 HH3 MM3 NN3 HH4 MM4 NN4;
              HHn - час срабатывания
              MMn - минуты срабатывания
-             NNn - эффект: -3 - выключено; -2 - выключить матрицу; -1 - ночные часы; 0 - случайный режим и далее по кругу; 1 и далее - список режимов EFFECT_LIST 
+             NNn - эффект: -3 - выключено; -2 - выключить матрицу; -1 - ночные часы; 0 - случайный режим и далее по кругу; 1 и далее - список режимов EFFECT_LIST
     23 - прочие настройки
        - $23 0 VAL;  - лимит по потребляемому току
        - $23 1 ST;   - Сохранить EEPROM в файл    ST = 0 - внутр. файл. систему; 1 - на SD-карту
@@ -920,7 +923,7 @@ void parsing() {
              E2 - данные в кадре: 0 - физическое расположение цепочки диодов
                                   1 - логическое расположение - X,Y - 0,0 - левый верхний угол и далее вправо по X, затем вниз по Y
                                   2 - payload пакета - строка команды
-             E3 - группа синхронизации 0..9                      
+             E3 - группа синхронизации 0..9
        - $23 4; - перезапуск устройства (reset/restart/reboot)
        - $23 5 MX, MY, LX, LY, LW, LH; - настройка окна отображения трансляции с MASTER на SLAVE
              MX - логическая координата X мастера с которого начинается вывод на локальную матрицу    X,Y - левый верхний угол начала трансляции мастера
@@ -938,7 +941,7 @@ void parsing() {
              Sx - начальный индекс в цепочке светодиодов (в массиве leds) с которого начинается вывод на матрицу с линии x
              Lx - длина цепочки светодиодов, подключенной к линии x
         - $23 10 X; - X - DEVICE_TYPE - 0 - труба, 1 - плоская панель
-        - $23 11 X Y; - кнопка 
+        - $23 11 X Y; - кнопка
              X - GPIO пин к которому подключена кнопка
              Y - BUTTON_TYPE - 0 - сенсорная кнопка, 1 - тактовая кнопка
         - $23 12 X Y; - управление питанием матрицы
@@ -947,7 +950,7 @@ void parsing() {
         - $23 13 X Y; - для SD-карты - алгоритм воспроизведения ролика
              X - WAIT_PLAY_FINISHED - алгоритм проигрывания эффекта SD-карта
              Y - REPEAT_PLAY - алгоритм проигрывания эффекта SD-карта
-        - $23 14 X;  - Вкл/выкл отладочного вывода в монитор порта DEBUG_SERIAL - 1-вкл, 0-выкл 
+        - $23 14 X;  - Вкл/выкл отладочного вывода в монитор порта DEBUG_SERIAL - 1-вкл, 0-выкл
         - $23 15 X Y;  - Подключение пинов MP3 DFPlayer
              X - STX - GPIO пин контроллера TX -> к RX плеера
              Y - SRX - GPIO пин контроллера RX -> к TX плеера
@@ -962,7 +965,7 @@ void parsing() {
              Y - 0 - активный уровень управления питанием - LOW, 1 - активный уровень управления питанием HIGH
         - $23 19 VAL;  - ВКЛ/ВЫКЛ дополнительную линию питания; 0 - выключить; 1 - включить
         - $23 20 VAL;  - битовая маска состояния режимов управления дополнительным каналом питания по времени
-  */  
+  */
 
   // ****************** ОБРАБОТКА *****************
   String  incomeBuffer, str, str1, str2, pictureLine;
@@ -978,10 +981,12 @@ void parsing() {
   if (queueLength == 0) return;
 
   // Извлечь
+  WEB_LOCK();
   incomeBuffer = cmdQueue[queueReadIdx++];
   if (queueReadIdx >= QSIZE_IN) queueReadIdx = 0;
   queueLength--;
-  
+  WEB_UNLOCK();
+
   yield();
 
   // Это команда (признак начала '$')?
@@ -999,53 +1004,56 @@ void parsing() {
     // При поступлении каждой команды вывести в консоль информацию о свободной памяти
     printMemoryInfo();
   }
-  
-  // Блок команд $6 содержит переданные строки      
+
+  // Блок команд $6 содержит переданные строки
   if (incomeBuffer.charAt(1) == '6') {                         // '$6 N|текст' если нужно принять строку - принимаем всю
-    
+
     // Получена строка - используем ее как есть без парсинга.
-    // Разбор будет выполнен в блоке обработки $6      
-    intData[0] = 6;      
-    
+    // Разбор будет выполнен в блоке обработки $6
+    intData[0] = 6;
+
   } else {
-    
+
     // Удалить завершающий символ - ';'
-    incomeBuffer.setCharAt(incomeBuffer.length() - 1, '\0');
-    
+    if (incomeBuffer.length() > 0) {
+      incomeBuffer.setCharAt(incomeBuffer.length() - 1, '\0');
+    }
+
     // Прочие команды представляют собой набор целых чисел, разделенных пробелами
     // Некоторые команды могут содержать в себе цвет. Цвет будет извлечен в блоке обработки этой команды.
     // При парсинге этой части - будет 0 <-- '$5 0 RRGGBB;' - '$13 15 00FFAA;' - '$19 14 00FFAA;'
     // В строке в настоящее время может быть только одна команда, начинающаяся с '$' и заканчивающаяся ';'
     // Все остальное нужно сложить в массив intData[] -> intData[0] - номер группы команд; intData[1] - команда; intData[2] и далее - параметры команды
-    
+
     for (uint8_t i = 0; i < PARSE_AMOUNT; i++) intData[i] = 0;
 
     idx  = incomeBuffer.indexOf(' ');
     if (idx == -1) return;
 
     uint8_t param_idx = 1;
-    String str, str1; 
-    
+    String str, str1;
+
     str = incomeBuffer.substring(1, idx);
     str.trim();
     intData[0] = str.toInt();
 
     str = incomeBuffer.substring(idx + 1);
     str1.reserve(10);
-    
+
     while (str.length() > 0) {
+      if (param_idx >= PARSE_AMOUNT) break;   // лишние параметры отбрасываем
       idx = str.indexOf(' ');
       if (idx == -1) {
         str.trim();
         intData[param_idx++] = str.toInt();
         break;
       } else {
-        str1 = str.substring(0, idx);        
+        str1 = str.substring(0, idx);
         str = str.substring(idx + 1);
         str.trim();
         str1.trim();
         intData[param_idx++] = str1.toInt();
-      }      
+      }
     }
   }
 
@@ -1081,12 +1089,12 @@ void parsing() {
       if (intData[1] == 2) {
         // Переключить устройство
         turnOnOff();
-      } 
+      }
       else {
         err = true;
         notifyUnknownCommand(incomeBuffer);
       }
-              
+
       break;
 
     // ----------------------------------------------------
@@ -1111,7 +1119,7 @@ void parsing() {
       putMatrixSegmentType(intData[3]);
       putMatrixSegmentAngle(intData[4]);
       putMatrixSegmentDirection(intData[5]);
-    
+
       putMetaMatrixWidth(intData[6]);
       putMetaMatrixHeight(intData[7]);
       putMetaMatrixType(intData[8]);
@@ -1153,7 +1161,7 @@ void parsing() {
     //   - $3 12    - кнопка вниз
     //   - $3 13    - кнопка влево
     //   - $3 14    - центральная кнопка джойстика (ОК)
-    //   - $3 15 N; - скорость повтора нажатия кнопки * 10 (10 .. 100) => 100..1000 мс 
+    //   - $3 15 N; - скорость повтора нажатия кнопки * 10 (10 .. 100) => 100..1000 мс
     // ----------------------------------------------------
 
     case 3:
@@ -1170,12 +1178,12 @@ void parsing() {
         // Игра "Лабиринт"
         setManualModeTo(true);
         setEffect(MC_MAZE);
-        // Установили игру в ручном режиме. Для игры в ручном режиме скорость таймера должна быть минимальна для 
+        // Установили игру в ручном режиме. Для игры в ручном режиме скорость таймера должна быть минимальна для
         // максимально быстрой реакции на кнопки. Обычное включение игры в демо-режиме будет использовать настроенный таймер скорости игры
         effectTimer.setInterval(10);
         gameDemo = false;
         gamePaused = true;
-        set_CurrentSpecialMode(-1);          
+        set_CurrentSpecialMode(-1);
       } else
       if (intData[1] == 2) {
         // Игра "Змейка"
@@ -1234,21 +1242,21 @@ void parsing() {
       else {
         err = true;
         notifyUnknownCommand(incomeBuffer);
-      }        
-              
+      }
+
       break;
 
     // ----------------------------------------------------
-    // 4 - яркость - 
+    // 4 - яркость -
     //  $4 0 value   установить текущий уровень общей яркости / яркости ночных часов
     // ----------------------------------------------------
-    
+
     case 4:
       if (intData[1] == 0) {
         // При включенном режиме ночных часов ползунок яркости регулирует только яркость ночных часов
         // Для прочих режимов - общую яркость системы
         if (isNightClock) {
-          set_nightClockBrightness(intData[2]); // setter            
+          set_nightClockBrightness(intData[2]); // setter
           set_specialBrightness(nightClockBrightness);
         } else {
           set_globalBrightness(intData[2]);
@@ -1261,14 +1269,14 @@ void parsing() {
         err = true;
         notifyUnknownCommand(incomeBuffer);
       }
-              
+
       break;
 
     // ----------------------------------------------------
     // 5 - рисование
     //   $5 0 RRGGBB; - установить активный цвет рисования в формате RRGGBB
     //   $5 1;        - очистить матрицу (заливка черным)
-    //   $5 2;        - заливка матрицы активным активным цветом рисования 
+    //   $5 2;        - заливка матрицы активным активным цветом рисования
     //   $5 3 X Y;    - рисовать точку активным цветом рисования в позицию X Y
     //   $5 4 T N;    - запрос текущей картинки с матрицы в телефон: T - 0 - запрос строки с номером N; T - 1 - запрос колонки с номером N
     //   $5 5 X;      - запрос списка файлов картинок X: 0 - с FS, 1 - SD
@@ -1279,7 +1287,7 @@ void parsing() {
       if (thisMode != MC_DRAW) {
         set_thisMode(MC_DRAW);
         setManualModeTo(true);
-      }      
+      }
       if (intData[1] == 0) {
         // Установить активный цвет рисования - incomeBuffer = '$5 0 00FF00;'
         set_drawColor(HEXtoInt(incomeBuffer.substring(5,11)));
@@ -1297,12 +1305,12 @@ void parsing() {
         drawPixelXY(intData[2], intData[3], gammaCorrection(drawColor));
       } else
       if (intData[1] == 4) {
-        // intData[2] - T=0 - запрос строки; T=1 - запрос колонки; 
-        // intData[3] - номер строки / колонки; 
+        // intData[2] - T=0 - запрос строки; T=1 - запрос колонки;
+        // intData[3] - номер строки / колонки;
         sendImageLine((uint8_t)intData[2], (uint8_t)intData[3]);
       } else
       if (intData[1] == 5) {
-        String tmp("FL"); tmp += (intData[2] == 0 ? 0 : 1);               
+        String tmp("FL"); tmp += (intData[2] == 0 ? 0 : 1);
         addKeyToChanged(tmp);
       } else
       if (intData[1] == 6) {
@@ -1322,7 +1330,7 @@ void parsing() {
     //   3 - пароль к сети
     //   4 - имя точки доступа
     //   5 - пароль точки доступа
-    //   6 - настройки будильника в формате $6 6|DD EF WD HH1 MM1 HH2 MM2 HH3 MM3 HH4 MM4 HH5 MM5 HH6 MM6 HH7 MM7        
+    //   6 - настройки будильника в формате $6 6|DD EF WD HH1 MM1 HH2 MM2 HH3 MM3 HH4 MM4 HH5 MM5 HH6 MM6 HH7 MM7
     //   7 - строка запрашиваемых параметров, например - "$6 7|CE CC CO CK NC SC C1 DC DD DI NP NT NZ NS DW OF"
     //  10 - строка выбранной зоны часового пояса
     //  11 - картинка построчно $6 11|Y colorHEX,colorHEX,...,colorHEX
@@ -1340,17 +1348,17 @@ void parsing() {
       if (tmp_idx > 0) {
 
          str = incomeBuffer.substring(1, tmp_idx);             // '6 12';
-         idx = str.indexOf(' ');                              
+         idx = str.indexOf(' ');
          b_tmp = incomeBuffer.substring(idx + 1).toInt();      // '12' -> 12
          str = incomeBuffer.substring(tmp_idx + 1);            // 'text'
-         
+
          switch(b_tmp) {
 
           case 0: {
               char c = str.charAt(0);
               str = str.substring(2);
               str.replace('\r', ' ');
-              str.trim();              
+              str.trim();
               tmp_eff = getTextIndex(c); // c: '0'..'9','A'..'Z' -> 0..35
               if (tmp_eff == 0) {
                 textIndecies = getTextIndeciesLine(str);
@@ -1360,29 +1368,29 @@ void parsing() {
                   saveTextLine(c, str);
                 } else {
                   saveTextLine(c, str);
-                }                 
+                }
               } else if (tmp_eff > 0) {
                 saveTextLine(c, str);
               }
               textStates[tmp_eff] = getTextStateChar(tmp_eff, str);
-              
+
               preparedTextIdx = tmp_eff;
               preparedText = str;
-  
+
               // Если сохраняемая строка содержит макрос {P} - зависящий от времени - выполнить перерасчет времени наблюдаемых событий
-              if (str.indexOf("{P") >= 0) {          
-                // Если строки еще нет в списке индексов строк, содержащих макрос {P} - добавить      
+              if (str.indexOf("{P") >= 0) {
+                // Если строки еще нет в списке индексов строк, содержащих макрос {P} - добавить
                 if (textWithEvents.indexOf(c) < 0) {
                   textWithEvents += c;
                 }
                 rescanTextEvents();
               } else {
                 // Если макроса {P} в строке нет, но она есть в списке индексов строк, содержащих макрос {P} - удалить
-                if (textWithEvents.indexOf(c) >= 0) {                 
+                if (textWithEvents.indexOf(c) >= 0) {
                   textWithEvents.replace(String(c), "");
                 }
               }
-  
+
               // Скорректировать список непустых строк. Поиск какую строку показывать следующей будет
               // выполняться по этому списку, а не перебором всех строк с открытием и чтением содержимого файла) в поисках не пустой для сокращения времени выполнения операции.
               if (str.length() > 0) {
@@ -1390,11 +1398,11 @@ void parsing() {
                   textsNotEmpty += c;
                 }
               } else {
-                if (textsNotEmpty.indexOf(c) >= 0) {                 
+                if (textsNotEmpty.indexOf(c) >= 0) {
                   textsNotEmpty.replace(String(c), "");
-                }                
+                }
               }
-  
+
               // Отправить уведомление об изменениях в строке
               editIdx = tmp_eff;
               addKeyToChanged("TY");         // Отправить также строку в канал WEB
@@ -1424,7 +1432,7 @@ void parsing() {
             // После получения пароля - перезапустить создание точки доступа
             if (useSoftAP) startSoftAP();
             break;
-            
+
           case 6:
             // Настройки будильника в формате $6 6|DD EF WD AD HH1 MM1 HH2 MM2 HH3 MM3 HH4 MM4 HH5 MM5 HH6 MM6 HH7 MM7
             // DD    - установка продолжительности рассвета (рассвет начинается за DD минут до установленного времени будильника)
@@ -1442,19 +1450,19 @@ void parsing() {
             set_soundFolder(0);
             set_soundFile(0);
             #endif
-            
+
             set_isAlarming(false);
             set_isAlarmStopped(false);
 
             // Настройки содержат 18 элементов (см. формат выше)
             tmp_eff = CountTokens(str, ' ');
             if (tmp_eff == 18) {
-            
+
               set_dawnDuration(constrain(GetToken(str, 1, ' ').toInt(),1,59));
               set_alarmEffect(GetToken(str, 2, ' ').toInt());
               set_alarmWeekDay(GetToken(str, 3, ' ').toInt());
               set_alarmDuration(constrain(GetToken(str, 4, ' ').toInt(),1,10));
-              
+
               for(uint8_t i=0; i<7; i++) {
                 alarmHourVal = constrain(GetToken(str, i*2+5, ' ').toInt(), 0, 23);
                 alarmMinuteVal = constrain(GetToken(str, i*2+6, ' ').toInt(), 0, 59);
@@ -1462,24 +1470,24 @@ void parsing() {
               }
 
               // Рассчитать время начала рассвета будильника
-              calculateDawnTime();            
+              calculateDawnTime();
             }
             break;
-            
+
           case 7:
             // Запрос значений параметров, требуемых приложением вида str="CE|CC|CO|CK|NC|SC|C1|DC|DD|DI|NP|NT|NZ|NS|DW|OF"
-            // Каждый запрашиваемый приложением параметр - для заполнения соответствующего поля в приложении 
+            // Каждый запрашиваемый приложением параметр - для заполнения соответствующего поля в приложении
             // Передать строку для формирования, затем отправить параметры в приложение
             //
             // Сейчас строка с запросом не помещается в очередь обработки, а обрабатывается сразу
-            // после приема из Web-сокета в web.ino -> handleWebSocketMessage()            
+            // после приема из Web-сокета в web.ino -> handleWebSocketMessage()
             break;
-            
+
           // Прием строки зоны часового пояса
           case 10:
             set_ntpTimeZone(str);
             // Пересчитать / скорректировать время срабатывания будильников
-            calculateDawnTime();      
+            calculateDawnTime();
             // Пересчетать очередь ближайших событий {P} в бегущей строке
             rescanTextEvents();
             break;
@@ -1487,7 +1495,7 @@ void parsing() {
           // Прием строки передаваемого отображения по строкам  $6 11|Y colorHEX,colorHEX,...,colorHEX;
           case 11:
             pictureLine = str; pictureLine += ',';
-            
+
             if (thisMode != MC_LOADIMAGE) {
               setManualModeTo(true);
               set_thisMode(MC_LOADIMAGE);
@@ -1495,7 +1503,7 @@ void parsing() {
               FastLEDshow();
               delay(50);
             }
-    
+
             // Разбираем СТРОКУ из принятого буфера формата 'Y colorHEX,colorHEX,...,colorHEX'
             // Получить номер строки (Y) для которой получили строку с данными (номер строки - сверху вниз, в то время как матрица - индекс строки снизу вверх)
             b_tmp = pictureLine.indexOf(' ');
@@ -1506,10 +1514,10 @@ void parsing() {
 
             // начало картинки - очистить матрицу
             if (pntY == 0) {
-              FastLED.clear(); 
+              FastLED.clear();
               FastLEDshow();
             }
-    
+
             idx = pictureLine.indexOf(',');
             while (idx > 0 && pntX < pWIDTH) {
               str = pictureLine.substring(0, idx);
@@ -1518,11 +1526,11 @@ void parsing() {
               drawPixelXY(pntX, pHEIGHT - pntY - 1, gammaCorrection(pntColor));
               pntX++;
             }
-            
-            // Прием строки закончен - вывести матрицу              
+
+            // Прием строки закончен - вывести матрицу
             FastLEDshow();
-            
-            // Строка подтверждения приема строки изображения              
+
+            // Строка подтверждения приема строки изображения
             SendWebKey("L", String(pntY));
 
             break;
@@ -1538,7 +1546,7 @@ void parsing() {
               FastLEDshow();
               delay(50);
             }
-    
+
             // Разбираем СТРОКУ из принятого буфера формата 'X colorHEX,colorHEX,...,colorHEX'
             // Получить номер колонки (X) для которой получили строку с данными (номер строки - сверху вниз, в то время как матрица - индекс строки снизу вверх)
             b_tmp = pictureLine.indexOf(' ');
@@ -1549,7 +1557,7 @@ void parsing() {
 
             // начало картинки - очистить матрицу
             if (pntX == 0) {
-              FastLED.clear(); 
+              FastLED.clear();
               FastLEDshow();
             }
 
@@ -1562,15 +1570,15 @@ void parsing() {
               pntY++;
             }
 
-            // Прием строки закончен - вывести матрицу              
+            // Прием строки закончен - вывести матрицу
             FastLEDshow();
 
-            // Строка подтверждения приема строки изображения              
+            // Строка подтверждения приема строки изображения
             SendWebKey("C", String(pntX));
             break;
 
           case 14:
-            // текст бегущей строки для немедленного отображения без сохранения               
+            // текст бегущей строки для немедленного отображения без сохранения
             setImmediateText(str);
             break;
 
@@ -1579,7 +1587,7 @@ void parsing() {
             if (thisMode != MC_DRAW) {
               set_thisMode(MC_DRAW);
               setManualModeTo(true);
-            }      
+            }
             str1 = USE_SD == 1 && FS_AS_SD == 0 ? str.substring(0,2) : String(F("FS")); // хранилище: если нет реальной SD-карты (эмуляция в FS) - использовать хранилище FS
             str2 = str.substring(3);                                                    // Имя файла картинки без расширения
             str = openImage(str1, str2, nullptr, false, pWIDTH, pHEIGHT);
@@ -1598,10 +1606,10 @@ void parsing() {
             if (thisMode != MC_DRAW) {
               set_thisMode(MC_DRAW);
               setManualModeTo(true);
-            }      
+            }
             str1 = USE_SD == 1 && FS_AS_SD == 0 ? str.substring(0,2) : String(F("FS")); // хранилище: если нет реальной SD-карты (эмуляция в FS) - использовать хранилище FS
             str2 = str.substring(3);                                                    // Имя файла картинки без расширения
-            str = saveImage(str1, str2, pWIDTH, pHEIGHT);              
+            str = saveImage(str1, str2, pWIDTH, pHEIGHT);
             // Отправка уведомления или сообщения об ошибке в Web канал
             if (str.length() == 0) {
               // Файл сохранен
@@ -1617,10 +1625,10 @@ void parsing() {
             if (thisMode != MC_DRAW) {
               set_thisMode(MC_DRAW);
               setManualModeTo(true);
-            }      
+            }
             str1 = USE_SD == 1 && FS_AS_SD == 0 ? str.substring(0,2) : String(F("FS")); // хранилище: если нет реальной SD-карты (эмуляция в FS) - использовать хранилище FS
             str2 = str.substring(3);                                                    // Имя файла картинки без расширения
-            str = deleteImage(str1, str2, pWIDTH, pHEIGHT);              
+            str = deleteImage(str1, str2, pWIDTH, pHEIGHT);
             // Отправка уведомления или сообщения об ошибке в Web канал
             // При успешно завершившейся операции возвращается пустая строка
             if (str.length() == 0) {
@@ -1639,13 +1647,13 @@ void parsing() {
               effect_order = "0";
             }
             saveEffectOrder();
-            if (!specialMode) {                
+            if (!specialMode) {
               int8_t newMode = String(IDX_LINE).indexOf(effect_order[0]);
               if (newMode >= 0 && newMode < MAX_EFFECT) {
                 setEffect(newMode);
               }
             }
-            break;   
+            break;
 
           case 19:
             set_SystemName(str);
@@ -1653,7 +1661,7 @@ void parsing() {
          }
       }
 
-      // При сохранении текста бегущей строки (b_tmp == 0) не нужно сразу автоматически сохранять ее в EEPROM - Сохранение будет выполнено по таймеру. 
+      // При сохранении текста бегущей строки (b_tmp == 0) не нужно сразу автоматически сохранять ее в EEPROM - Сохранение будет выполнено по таймеру.
       // При получении запроса параметров (b_tmp == 7) ничего сохранять не нужно - просто отправить требуемые параметры
       // При получении очередной строки изображения (b_tmp == 11 или b_tmp == 12) ничего сохранять не нужно
       // При получении текста без сохранения (b_tmp == 14) ничего сохранять не нужно
@@ -1673,14 +1681,14 @@ void parsing() {
         case 18:
           // Ничего делать не нужно
           break;
-        default:  
+        default:
           saveSettings();
           break;
       }
-      
+
       if (b_tmp > 18) {
         notifyUnknownCommand(incomeBuffer);
-      }        
+      }
       break;
 
     // ----------------------------------------------------
@@ -1688,21 +1696,21 @@ void parsing() {
     //  - $8 0 N; включить эффект N
     //  - $8 1 N D; D -> параметр #1 для эффекта N;
     //  - $8 3 N D; D -> параметр #2 для эффекта N;
-    //  - $8 4 N X; вкл/выкл оверлей текста поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл 
-    //  - $8 5 N X; вкл/выкл оверлей часов поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл 
+    //  - $8 4 N X; вкл/выкл оверлей текста поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл
+    //  - $8 5 N X; вкл/выкл оверлей часов поверх эффекта; N - номер эффекта, X=0 - выкл X=1 - вкл
     //  - $8 6 N D; D -> контрастность эффекта N;
     //  - $8 7 N;   Запрос текущих параметров эффекта N, возвращается JSON с параметрами. Используется для редактирования эффекта в Web-интерфейсе;
     //  - $8 8 N D; D -> скорость эффекта N;
     // ----------------------------------------------------
 
-    case 8:      
+    case 8:
       tmp_eff = intData[2];
       // intData[1] : действие -> 0 - выбор эффекта;  1 - параметры #1 и #2; 2 - вкл/выкл "использовать в демо-режиме"
       // intData[2] : номер эффекта
       // intData[3] : действие = 1: значение параметра #1 или #2
       //              действие = 2: 0 - выкл; 1 - вкл;
-      if (intData[1] == 0) {    
-        // Включить эффект      
+      if (intData[1] == 0) {
+        // Включить эффект
         // Если в приложении выбраны эффект "Ночные часы" / "Дневные часы", но они недоступны из-за размеров матрицы - выключить матрицу
         // Если в приложении выбраны часы, но они недоступны из-за размеров матрицы - брать другой случайный эффект
         if (tmp_eff == MC_CLOCK){
@@ -1718,12 +1726,12 @@ void parsing() {
           if (tmp_eff == MC_FILL_COLOR && globalColor == 0x000000) set_globalColor(0xffffff);
         }
         setManualModeTo(true);
-      } else 
-      
-      if (intData[1] == 1) {          
-        // Параметр #1 эффекта 
+      } else
+
+      if (intData[1] == 1) {
+        // Параметр #1 эффекта
         if (tmp_eff == MC_CLOCK){
-           // Параметр "Вариант" меняет цвет часов. 
+           // Параметр "Вариант" меняет цвет часов.
            if (isNightClock) {
              // Для ночных часов - полученное значение -> в map 0..6 - код цвета ночных часов
              set_nightClockColor(map(intData[3], 0,255, 0,6));
@@ -1734,20 +1742,20 @@ void parsing() {
            }
         } else {
           set_EffectScaleParam(tmp_eff, intData[3]);
-          if (thisMode == tmp_eff && tmp_eff == MC_FILL_COLOR) {  
+          if (thisMode == tmp_eff && tmp_eff == MC_FILL_COLOR) {
             set_globalColor(getColorInt(CHSV(effectSpeed[MC_FILL_COLOR], effectScaleParam[MC_FILL_COLOR], 255)));
-          } else 
+          } else
           if (thisMode == tmp_eff && tmp_eff == MC_WORMS) {
             // При получении параметра эффекта "Червячки" (кол-во червячков) - надо переинициализировать эффект
             loadingFlag = true;
-          } else 
+          } else
           if (thisMode == tmp_eff && tmp_eff == MC_RUBIK) {
             // При получении параметра эффекта "Кубик Рубика" (размер плашки) - надо переинициализировать эффект
             loadingFlag = true;
           }
         }
-      } else 
-              
+      } else
+
       if (intData[1] == 3) {
         // Параметр #2 эффекта
         set_EffectScaleParam2(tmp_eff, intData[3]);
@@ -1802,49 +1810,49 @@ void parsing() {
           // При получении параметра 2 эффекта "Фейерврк" -  вид - надо переинициализировать эффект
           // Если установлена анимация - "случайная" - продолжаем показывать тот что был
           loadingFlag = effectScaleParam2[tmp_eff] != 0;
-        } 
+        }
         #if (USE_SD == 1)
         else
         if (thisMode == tmp_eff && tmp_eff == MC_SDCARD) {
           // При получении параметра 2 эффекта "SD-карта" -  вид - надо переинициализировать эффект
           // Если установлен эффект - "случайный" - продолжаем показывать тот что был
-          loadingFlag = effectScaleParam2[tmp_eff] != 0;  // effectScaleParam2[tmp_eff]: 0 - случайно; 1 - последовательно; 2 и далее - привести к индексу массива списка файлов 
-        }          
+          loadingFlag = effectScaleParam2[tmp_eff] != 0;  // effectScaleParam2[tmp_eff]: 0 - случайно; 1 - последовательно; 2 и далее - привести к индексу массива списка файлов
+        }
         #endif
       } else
 
       if (intData[1] == 4) {
         // Вкл/выкл оверлей бегущей строки поверх эффекта
-        set_EffectTextOverlayUsage(tmp_eff, intData[3] == 1);           
-      } else 
+        set_EffectTextOverlayUsage(tmp_eff, intData[3] == 1);
+      } else
 
       if (intData[1] == 5) {
         // Вкл/выкл оверлей часов поверх эффекта
-        set_EffectClockOverlayUsage(tmp_eff, intData[3] == 1);           
+        set_EffectClockOverlayUsage(tmp_eff, intData[3] == 1);
       } else
 
       if (intData[1] == 6) {
         // Контрастность эффекта
-        set_EffectContrast(tmp_eff, intData[3]);          
+        set_EffectContrast(tmp_eff, intData[3]);
       } else
 
       // Запрос параметров эффекта в виде объекта JSON (Web-интерфейс)
       if (intData[1] == 7) {
         String param2 = getStateValue("SQ", tmp_eff, true);
-        
+
         doc.clear();
         doc["act"]        = F("EDIT");
         doc["id"]         = String(tmp_eff);
-        doc["name"]       = getEffectName(tmp_eff);          
+        doc["name"]       = getEffectName(tmp_eff);
         doc["allowClock"] = getStateValue("UC", tmp_eff, true);
         doc["allowText"]  = getStateValue("UT", tmp_eff, true);
         doc["speed"]      = getStateValue("SE", tmp_eff, true);
         doc["contrast"]   = getStateValue("BE", tmp_eff, true);
-        // -----------------          
+        // -----------------
         doc["paramName1"] = getParamNameForMode(tmp_eff);
         doc["paramName2"] = getParam2NameForMode(tmp_eff);
         doc["param1"]     = getStateValue("SS", tmp_eff, true);
-        doc["param2"]     = param2;       
+        doc["param2"]     = param2;
 
         // Для некоторых эффектов параметр2 может быть слишком длинным и весь собранный json объект не влезет в буфер
         // Если влезает - посылаем параметр в данном пакете json
@@ -1859,20 +1867,20 @@ void parsing() {
         if (out.indexOf("\"param2\":null") != -1) {
           SendWebKey("EDIT", param2);
         }
-                
+
         // затем отправляем структуру с остальными параметрами редактирования
         // к тому моменту когда клиент получит структуру - недостающий параметр уже будет готов
         // для формирования значений в окне данных
         SendWeb(out, TOPIC_EDT);
-        
+
       } else
 
-      // Скорость для эффекта 
+      // Скорость для эффекта
       if (intData[1] == 8) {
-        if (intData[3] == 255) intData[3] = 254;          
+        if (intData[3] == 255) intData[3] = 254;
         set_EffectSpeed(tmp_eff, 255 - intData[3]);
-        if (tmp_eff == thisMode) { 
-          if (thisMode == MC_FILL_COLOR) { 
+        if (tmp_eff == thisMode) {
+          if (thisMode == MC_FILL_COLOR) {
             set_globalColor(getColorInt(CHSV(effectSpeed[MC_FILL_COLOR], effectScaleParam[MC_FILL_COLOR], 255)));
           }
           setTimersForMode(thisMode);
@@ -1895,7 +1903,7 @@ void parsing() {
     // - $12 7 X;      - отображение температуры в часах: X - битовая карта, b0 - отображать  C/F, b1 = отображать значок градуса
     // ----------------------------------------------------
 
-    #if (USE_WEATHER == 1)                  
+    #if (USE_WEATHER == 1)
     case 12:
        switch (intData[1]) {
          case 2:               // $12 2 X; - использовать Цельсий/Фаренгейт: X=0 - Цельсий; X=1 - Фаренгейт
@@ -1907,13 +1915,13 @@ void parsing() {
          case 4:               // $12 4 X; - Использовать получение погоды с сервера 0 - нет; 1 - Yandex 2 - OpenWeatherMap
            set_useWeather(intData[2]);
            if (wifi_connected) {
-             refresh_weather = true; weather_t = 0; weather_cnt = 0; init_weather = false; 
+             refresh_weather = true; weather_t = 0; weather_cnt = 0; init_weather = false;
            }
            if (thisMode == MC_WEATHER && !useWeather) {
              loadingFlag = true;
            }
            break;
-         case 5:               // $12 5 I C C2; - Интервал обновления погоды с сервера в минутах, Код региона Yandex, Код региона OpenWeatherMap 
+         case 5:               // $12 5 I C C2; - Интервал обновления погоды с сервера в минутах, Код региона Yandex, Код региона OpenWeatherMap
            // Из WebUI прихдит СНАЧАЛА регион погоды '$12 5', затем тут же - установка вкл/выкл - '$12 4'
            // Чтобы два раза не вызывать обновление погоды - здесь ничего не делаем, а в '$12 4' выше сбрасываем таймеры и флаги необходимости обновления погоды
            set_SYNC_WEATHER_PERIOD(intData[2]);
@@ -1941,7 +1949,7 @@ void parsing() {
     // - $13 2 N;   - запросить текст бегущей строки с индексом N 0..35 как есть, без обработки макросов - ответ TY
     // - $13 3 X;   - отображение температуры в макросе {WT}: X - битовая карта, b0 - отображать  C/F, b1 = отображать значок градуса
     // - $13 9 D;   - сохранить настройку D - интервал в секундах отображения бегущей строки
-    // - $13 11 X;  - Режим цвета бегущей строки X: 0,1,2,           
+    // - $13 11 X;  - Режим цвета бегущей строки X: 0,1,2,
     // - $13 13 X;  - скорость прокрутки бегущей строки
     // - $13 15 00FFAA; - цвет текстовой строки для режима "монохромный", сохраняемый в globalTextColor
     // - $13 16;    - Команда "Импорт текстовых строк"
@@ -1951,10 +1959,10 @@ void parsing() {
 
     case 13:
        switch (intData[1]) {
-         case 1:               // $13 1 N; установить строку N = 0..35 как активную отображаемую строку          
+         case 1:               // $13 1 N; установить строку N = 0..35 как активную отображаемую строку
            // Если строка 0 - управляющая - ее нельзя включать принудительно.
            b_tmp = intData[2] > 0 || (intData[2] == 0 && textIndecies.length() > 0 && textIndecies[0] != '#');
-           if (b_tmp) {              
+           if (b_tmp) {
              if (thisMode == MC_TEXT){
                setRandomMode();
              }
@@ -1970,20 +1978,20 @@ void parsing() {
              addKeyToChanged("TY");                  // Отправить также строку в канал WEB
            }
            break;
-         #if (USE_WEATHER == 1)                  
+         #if (USE_WEATHER == 1)
          case 3:               // $13 3 X;   - отображение температуры в макросе {WT}: X - битовая карта, b0 - отображать  C/F, b1 = отображать значок градуса
            set_ShowTempTextProps(intData[2]);
            break;
-         #endif  
+         #endif
          case 9:               // $13 9 D; - Периодичность отображения бегущей строки (в секундах D)
            set_TEXT_INTERVAL(intData[2]);
            SendWebInfo(MSG_OP_SUCCESS);
            break;
-         case 11:               // $13 11 X; - Режим цвета бегущей строкой X: 0,1,2,           
+         case 11:               // $13 11 X; - Режим цвета бегущей строкой X: 0,1,2,
            set_COLOR_TEXT_MODE(intData[2]);
            break;
          case 13:               // $13 13 X; - скорость прокрутки бегущей строки
-           set_textScrollSpeed(255 - intData[2]);             
+           set_textScrollSpeed(255 - intData[2]);
            setTimersForMode(thisMode);
            break;
          case 15:               // $13 15 00FFAA;
@@ -2010,15 +2018,15 @@ void parsing() {
           break;
       }
       break;
-      
+
     // ----------------------------------------------------
     //  14 - быстрая установка ручных режимов с пред-настройками
-    // - $14 0;  Черный экран (выкл);  
-    // - $14 1;  Белый экран (освещение - яркая лампа);  
-    // - $14 2;  Цветной экран;  
+    // - $14 0;  Черный экран (выкл);
+    // - $14 1;  Белый экран (освещение - яркая лампа);
+    // - $14 2;  Цветной экран;
     // - $14 3;  Часы ночные;
-    // - $14 4;  Часы простые;  
-    // - $14 5;  Ночник - белая лампа на малой яркости;  
+    // - $14 4;  Часы простые;
+    // - $14 5;  Ночник - белая лампа на малой яркости;
     // - $14 6;  Выключение ночных часов - включить тот эффект что был до включения, восстановить состояние "Автосмена режима";
     // ----------------------------------------------------
 
@@ -2029,34 +2037,34 @@ void parsing() {
         if (intData[1] == 2) {
            // Если в строке цвет - "$14 2 00FFAA;" - цвет лампы, сохраняемый в globalColor
            set_globalColor((uint32_t)HEXtoInt(incomeBuffer.substring(6,12)));
-        }        
+        }
         setSpecialMode(intData[1]);
       }
       break;
-    
+
     // ----------------------------------------------------
     // 15 - скорость $15 скорость таймер; 0 - таймер эффектов
     // ----------------------------------------------------
 
-    case 15: 
+    case 15:
       if (intData[2] == 0) {
         if (intData[1] == 255) intData[1] = 254;
-        set_EffectSpeed(thisMode,255 - intData[1]); 
-        if (thisMode == MC_FILL_COLOR) { 
+        set_EffectSpeed(thisMode,255 - intData[1]);
+        if (thisMode == MC_FILL_COLOR) {
           set_globalColor(getColorInt(CHSV(effectSpeed[MC_FILL_COLOR], effectScaleParam[MC_FILL_COLOR], 255)));
         }
-        setTimersForMode(thisMode);           
+        setTimersForMode(thisMode);
       } else {
         notifyUnknownCommand(incomeBuffer);
       }
       break;
 
     // ----------------------------------------------------
-    // 16 - Режим смены эффектов: $16 N; 
-    //    - $16 0; - ручной режим;  
-    //    - $16 1; - авторежим; 
-    //    - $16 2; - PrevMode; 
-    //    - $16 3; - NextMode; 
+    // 16 - Режим смены эффектов: $16 N;
+    //    - $16 0; - ручной режим;
+    //    - $16 1; - авторежим;
+    //    - $16 2; - PrevMode;
+    //    - $16 3; - NextMode;
     //    - $16 5; - вкл/выкл случайный выбор следующего режима
     // ----------------------------------------------------
 
@@ -2068,32 +2076,32 @@ void parsing() {
       else if (intData[1] == 5) set_useRandomSequence(intData[2] == 1);
 
       putCurrentManualMode(manualMode ? (int8_t)thisMode : -1);
-      
+
       if (manualMode) {
         set_CurrentSpecialMode(-1);
       }
 
       if (intData[1] == 1) {
-        set_idleTime(getIdleTime());    
-        setIdleTimer();             
+        set_idleTime(getIdleTime());
+        setIdleTimer();
         if (thisMode == MC_FILL_COLOR && globalColor == 0x000000) {
           // Было выключено, режим "Лампа" с черным цветом - включить случайный режим
           setRandomMode();
         }
-      }  
+      }
       break;
 
     // ----------------------------------------------------
     // 17 - Время автосмены эффектов и бездействия: $17 сек
     // ----------------------------------------------------
 
-    case 17: 
-      set_autoplayTime((uint32_t)intData[1] * 1000UL);   // секунды -> миллисек 
+    case 17:
+      set_autoplayTime((uint32_t)intData[1] * 1000UL);   // секунды -> миллисек
       set_idleTime((uint32_t)intData[2] * 60 * 1000UL);  // минуты -> миллисек
       if (!manualMode) {
         autoplayTimer = millis();
       }
-      setIdleTimer();             
+      setIdleTimer();
       SendWebInfo(MSG_OP_SUCCESS);
       break;
 
@@ -2105,8 +2113,8 @@ void parsing() {
     //   $18 4;   - Сброс позиции вывода часов при скроллинге в начальную позицию
     //   $18 5 X; - Вкл/выкл отображение рамки областей вывода часов/температуры/календаря - полной и фактической
     // ----------------------------------------------------
-    
-    case 18: 
+
+    case 18:
        switch (intData[1]) {
          case 1:               // $18 1 HH MM TT DD MM YYYY; - Установить указанное время HH:MM и температуру TT, день DD месяц MM год YYYY  - для отладки позиционирования часов с температурой
            debug_hours = intData[2];
@@ -2134,7 +2142,7 @@ void parsing() {
            break;
        }
        break;
-       
+
     // ----------------------------------------------------
     // 19 - работа с настройками часов
     //   $19 1 X;   - сохранить настройку X "Часы в эффектах" (общий, для всех эффектов)
@@ -2163,7 +2171,7 @@ void parsing() {
     //   $19 25 Y;   - Смещение текста по Y
     // ----------------------------------------------------
 
-    case 19: 
+    case 19:
        switch (intData[1]) {
          case 1:               // $19 1 X; - сохранить настройку X "Часы в эффектах"
            set_clockOverlayEnabled(((CLOCK_ORIENT == 0 && allowHorizontal) || (CLOCK_ORIENT == 1 && allowVertical)) ? intData[2] == 1 : false);
@@ -2182,19 +2190,19 @@ void parsing() {
            set_CLOCK_ORIENT(intData[2] == 1 ? 1  : 0);
            if (allowHorizontal || allowVertical) {
              if (CLOCK_ORIENT == 0 && !allowHorizontal) set_CLOCK_ORIENT(1);
-             if (CLOCK_ORIENT == 1 && !allowVertical) set_CLOCK_ORIENT(0);              
+             if (CLOCK_ORIENT == 1 && !allowVertical) set_CLOCK_ORIENT(0);
            } else {
              set_clockOverlayEnabled(false);
-           }             
+           }
            // Центрируем часы по горизонтали/вертикали по ширине / высоте матрицы
-           loadPlacementOptions();           
+           loadPlacementOptions();
            checkClockOrigin();
            break;
          case 7:               // $19 7 X; - Размер часов  X: 0 - авто, 1 - малые 3х5, 2 - большие 5х7
            set_CLOCK_SIZE(intData[2]);
-           loadPlacementOptions();           
+           loadPlacementOptions();
            checkClockOrigin();
-           // Шрифт отображения температуры в эффекте Погода зависит от установленного размера часов 
+           // Шрифт отображения температуры в эффекте Погода зависит от установленного размера часов
            if (thisMode == MC_WEATHER) {
              loadingFlag = true;
            }
@@ -2206,7 +2214,7 @@ void parsing() {
            setCurrentTime((uint8_t)intData[5],(uint8_t)intData[6],0,(uint8_t)intData[4],(uint8_t)intData[3],(uint16_t)intData[2]);
            SendWebInfo(MSG_OP_SUCCESS);
            break;
-         case 9:               
+         case 9:
            // $19 9 X Y;  - Флаги отображения часов/календаря в циклах T1-T4  часы - младшие 4 бита, календарь - старшие 4 бита
            set_clockCycleF1(intData[2]);
            set_clockCycleF2(intData[3]);
@@ -2215,21 +2223,21 @@ void parsing() {
            set_nightClockColor(intData[2]);
            if (isNightClock) {
               set_specialBrightness(nightClockBrightness);
-           }             
+           }
            break;
          case 11:               // $19 11 X; - Яркость ночных часов:  1..255;
-           set_nightClockBrightness(intData[2]); // setter             
+           set_nightClockBrightness(intData[2]); // setter
            if (isNightClock) {
               set_specialBrightness(nightClockBrightness);
-           }             
+           }
            break;
          case 12:               // $19 12 X; - скорость прокрутки часов оверлея или 0, если часы остановлены по центру
            set_clockScrollSpeed(255 - intData[2]);
            setTimersForMode(thisMode);
            break;
          case 13:               // $19 13 X; - Отображение года в горизонтальном календаре 0/2/4 цифры, 1/2 строки
-           set_CalendarYearWidth(intData[2]);          
-           checkClockOrigin(); 
+           set_CalendarYearWidth(intData[2]);
+           checkClockOrigin();
            break;
          case 14:               // $19 14 00FFAA;
            // В строке цвет - "$19 14 00FFAA;" - цвет часов оверлея, сохраняемый в globalClockColor
@@ -2289,7 +2297,7 @@ void parsing() {
     //  20 - настройки и управление будильников
     // - $20 0;       - отключение будильника (сброс состояния isAlarming)
     // - $20 2 X VV MA MB;
-    //      X    - исп звук будильника X=0 - нет, X=1 - да 
+    //      X    - исп звук будильника X=0 - нет, X=1 - да
     //     VV    - максимальная громкость
     //     MA    - номер файла звука будильника
     //     MB    - номер файла звука рассвета
@@ -2304,18 +2312,18 @@ void parsing() {
     // - $20 5 VV; - установит уровень громкости проигрывания примеров (когда уже играет)
     //     VV - уровень громкости
     // ----------------------------------------------------
-    
+
     case 20:
-      switch (intData[1]) { 
-        case 0:  
+      switch (intData[1]) {
+        case 0:
           // $20 0;       - отключение будильника (сброс состояния isAlarming)
-          if (isAlarming || isPlayAlarmSound) stopAlarm();            
+          if (isAlarming || isPlayAlarmSound) stopAlarm();
           break;
         case 2:
-          #if (USE_MP3 == 1)          
+          #if (USE_MP3 == 1)
           if (isDfPlayerOk) {
             // $20 2 X VV MA MB;
-            //    X    - исп звук будильника X=0 - нет, X=1 - да 
+            //    X    - исп звук будильника X=0 - нет, X=1 - да
             //   VV    - максимальная громкость
             //   MA    - номер файла звука будильника
             //   MB    - номер файла звука рассвета
@@ -2324,7 +2332,7 @@ void parsing() {
             set_soundFile(0);
             set_isAlarming(false);
             set_isAlarmStopped(false);
-            set_useAlarmSound(intData[2] == 1);              
+            set_useAlarmSound(intData[2] == 1);
             set_maxAlarmVolume(constrain(intData[3],0,30));
             set_alarmSound(intData[4] - 2);  // Индекс от приложения: 0 - нет; 1 - случайно; 2 - 1-й файл; 3 - ... -> -1 - нет; 0 - случайно; 1 - 1-й файл и т.д
             set_dawnSound(intData[5] - 2);   // Индекс от приложения: 0 - нет; 1 - случайно; 2 - 1-й файл; 3 - ... -> -1 - нет; 0 - случайно; 1 - 1-й файл и т.д
@@ -2356,7 +2364,7 @@ void parsing() {
                 set_soundFile(0);
               }
             }
-          }  
+          }
           #endif
           break;
         case 4:
@@ -2414,31 +2422,31 @@ void parsing() {
 
     case 21:
       // Настройки подключения к сети
-      switch (intData[1]) { 
+      switch (intData[1]) {
         // $21 0 0 - не использовать точку доступа $21 0 1 - использовать точку доступа
-        case 0:  
+        case 0:
           set_useSoftAP(intData[2] == 1);
-          if (useSoftAP && !ap_connected) 
+          if (useSoftAP && !ap_connected)
             startSoftAP();
           else if (!useSoftAP && ap_connected) {
-            if (wifi_connected) { 
-              ap_connected = false;              
+            if (wifi_connected) {
+              ap_connected = false;
               WiFi.softAPdisconnect(true);
               DEBUGLN(F("Точка доступа отключена."));
             }
-          }      
+          }
           SendWebInfo(MSG_OP_SUCCESS);
           break;
-        case 1:  
+        case 1:
           // $21 1 IP1 IP2 IP3 IP4 - установить статический IP адрес подключения к локальной WiFi сети, пример: $21 1 192 168 0 106
           // Локальная сеть - 10.х.х.х или 172.16.х.х - 172.31.х.х или 192.168.х.х
-          // Если задан адрес не локальной сети - сбросить его в 0.0.0.0, что означает получение динамического адреса 
+          // Если задан адрес не локальной сети - сбросить его в 0.0.0.0, что означает получение динамического адреса
           if (!(intData[2] == 10 || (intData[2] == 172 && intData[3] >= 16 && intData[3] <= 31) || (intData[2] == 192 && intData[3] == 168))) {
             set_StaticIP(0, 0, 0, 0);
           }
           set_StaticIP(intData[2], intData[3], intData[4], intData[5]);
           break;
-        case 2:  
+        case 2:
           // $21 2; Выполнить переподключение к сети WiFi
           saveSettings();
           delay(10);
@@ -2462,7 +2470,7 @@ void parsing() {
     // - $22 HH1 MM1 NN1 HH2 MM2 NN2 HH3 MM3 NN3 HH4 MM4 NN4 NN5 NN6;
     //     HHn - час срабатывания
     //     MMn - минуты срабатывания
-    //     NNn - эффект: -3 - выключено; -2 - выключить матрицу; -1 - ночные часы; 0 - случайный режим и далее по кругу; 1 и далее - список режимов EFFECT_LIST 
+    //     NNn - эффект: -3 - выключено; -2 - выключить матрицу; -1 - ночные часы; 0 - случайный режим и далее по кругу; 1 и далее - список режимов EFFECT_LIST
     // ----------------------------------------------------
 
     case 22:
@@ -2486,8 +2494,8 @@ void parsing() {
       set_dusk_effect_id(intData[14]);   // Действие на время "Закат"
 
       saveSettings();
-      
-      
+
+
       SendWebInfo(MSG_OP_SUCCESS);
       break;
 
@@ -2501,7 +2509,7 @@ void parsing() {
     //       E2 - данные в кадре: 0 - физическое расположение цепочки диодов
     //                            1 - логическое расположение - X,Y - 0,0 - левый верхний угол и далее вправо по X, затем вниз по Y
     //                            2 - payload пакета - строка команды
-    //       E3 - группа синхронизации 0..9                      
+    //       E3 - группа синхронизации 0..9
     // - $23 4; - перезагрузить устройство
     // - $23 5 MX, MY, LX, LY, LW, LH; - настройуа окна отображения трансляции с MASTER на SLAVE
     //       MX - логическая координата X мастера с которого начинается вывод на локальную матрицу    X,Y - левый верхний угол начала трансляции мастера
@@ -2519,7 +2527,7 @@ void parsing() {
     //     Sx - начальный индекс в цепочке светодиодов (в массиве leds) с которого начинается вывод на матрицу с линии x
     //     Lx - длина цепочки светодиодов, подключенной к линии x
     // - $23 10 X; - X - DEVICE_TYPE - 0 - труба, 1 - плоская панель
-    // - $23 11 X Y; - кнопка 
+    // - $23 11 X Y; - кнопка
     //     X - GPIO пин к которому подключена кнопка
     //     Y - BUTTON_TYPE - 0 - сенсорная кнопка, 1 - тактовая кнопка
     // - $23 12 X Y; - управление питанием матрицы
@@ -2528,7 +2536,7 @@ void parsing() {
     // - $23 13 X Y; - для SD-карты - алгоритм воспроизведения ролика
     //     X - WAIT_PLAY_FINISHED - алгоритм проигрывания эффекта SD-карта
     //     Y - REPEAT_PLAY - алгоритм проигрывания эффекта SD-карта
-    // - $23 14 X;  - Вкл/выкл отладочного вывода в монитор порта DEBUG_SERIAL - 1-вкл, 0-выкл 
+    // - $23 14 X;  - Вкл/выкл отладочного вывода в монитор порта DEBUG_SERIAL - 1-вкл, 0-выкл
     // - $23 15 X Y;  - Подключение пинов MP3 DFPlayer
     //     X - STX - GPIO пин контроллера TX -> к RX плеера
     //     Y - SRX - GPIO пин контроллера RX -> к TX плеера
@@ -2550,7 +2558,7 @@ void parsing() {
       switch(intData[1]) {
         case 0:
           set_CURRENT_LIMIT(intData[2]);
-          FastLED.setMaxPowerInVoltsAndMilliamps(5, CURRENT_LIMIT == 0 ? 100000 : CURRENT_LIMIT); 
+          FastLED.setMaxPowerInVoltsAndMilliamps(5, CURRENT_LIMIT == 0 ? 100000 : CURRENT_LIMIT);
           break;
         case 1:
           err = !saveEepromToFile(intData[2] == 1 ? F("SD") : F("FS"));
@@ -2589,15 +2597,15 @@ void parsing() {
               DisposeE131();
               InitializeE131();
             } else {
-              printWorkMode();  
+              printWorkMode();
             }
           }
           #endif
           break;
-        case 4:     
-          // Сохранить несохраненные настройки перед перезапуском устройства  
+        case 4:
+          // Сохранить несохраненные настройки перед перезапуском устройства
           saveSettings();
-          delay(100);     
+          delay(100);
           // Погасить экран, перезапустить контроллер
           needRestart = true;
           needRestartTime = millis();
@@ -2613,8 +2621,8 @@ void parsing() {
             localH  = intData[7];
 
             // Сохранить настройки Viewport
-            set_SyncViewport(masterX, masterY, localX, localY, localW, localH);  
-            saveSettings();                  
+            set_SyncViewport(masterX, masterY, localX, localY, localW, localH);
+            saveSettings();
           }
           #endif
           break;
@@ -2655,7 +2663,7 @@ void parsing() {
           putDeviceType(intData[2]);
           break;
         case 11:
-          // - $23 11 X Y; - кнопка 
+          // - $23 11 X Y; - кнопка
           //     X - GPIO пин к которому подключена кнопка
           //     Y - BUTTON_TYPE - 0 - сенсорная кнопка, 1 - тактовая кнопка
           putButtonPin(intData[2]);
@@ -2676,7 +2684,7 @@ void parsing() {
           putRepeatPlay(intData[3] == 1);
           break;
         case 14:
-          // - $23 14 X;  - Вкл/выкл отладочного вывода в монитор порта DEBUG_SERIAL - 1-вкл, 0-выкл 
+          // - $23 14 X;  - Вкл/выкл отладочного вывода в монитор порта DEBUG_SERIAL - 1-вкл, 0-выкл
           putDebugSerialEnable(intData[2] == 1);
           break;
         case 15:
@@ -2722,7 +2730,7 @@ void parsing() {
       }
 
       if (needSendAck) {
-         
+
          SendWebInfo(MSG_OP_SUCCESS);
       }
       break;
@@ -2738,7 +2746,7 @@ void parsing() {
 String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   yield();
-  
+
   // W:число     ширина матрицы
   // H:число     высота матрицы
   // AB:текст    пароль точки доступа - Web-канал
@@ -2772,12 +2780,12 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // CE:X        оверлей часов вкл/выкл, где Х = 0 - выкл; 1 - вкл (использовать часы в эффектах)
   // CF:X        отображение года в календаре - 2/4 цифры
   // CH:X        доступны горизонтальные часы (по размерам), где Х = 0 - не доступны; 1 - доступны
-  // CK:X        размер горизонтальных часов, где Х = 0 - авто; 1 - малые 3x5; 2 - большие 5x7 
+  // CK:X        размер горизонтальных часов, где Х = 0 - авто; 1 - малые 3x5; 2 - большие 5x7
   // CL:X        цвет рисования в формате RRGGBB
   // CO:X        ориентация часов: 0 - горизонтально, 1 - вертикально
   // CS:X        ширина пробела вокруг точки в больших часах
   // CSV:X       флаги вариантов размещения календаря и темепратуры - относительно часов или произвольно по указанному смещению
-  // CSA:X       флаги выравнивани часов/календаря/температуры в области их отображения;                
+  // CSA:X       флаги выравнивани часов/календаря/температуры в области их отображения;
   // CX:X        смещение часов по оси X
   // CY:X        смещение часов по оси Y
   // CRS1        контрольная сумма списка звуков будильника S1
@@ -2786,7 +2794,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // CRLE        контрольная сумма списка эффектов LE
   // CRF0        контрольная сумма списка картинок с внутренней файловой системы FL0
   // CRF1        контрольная сумма списка картинок с SD-карты FL1
-  // CRLF        контрольная сумма списка роликов с SD-карты LF   
+  // CRLF        контрольная сумма списка роликов с SD-карты LF
   // CT:X        режим цвета текстовой строки: 0,1,2
   // CT1:число   интервал показа даты при отображении часов (в секундах) - фаза T1/T3
   // CT2:число   время показа даты при отображении часов (в секундах) - фаза T2/T4
@@ -2798,7 +2806,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // DM:Х        демо режим, где Х = 0 - ручное управление; 1 - авторежим
   // DW:X        показывать температуру вместе с часами 0-нет, 1-да
   // E0:X        поддержка протокола E1.31 0-нет, 1-есть
-  // E1:X        режим работы 0 - STANDALONE, 1 - MASTER, 2 - SLAVE  
+  // E1:X        режим работы 0 - STANDALONE, 1 - MASTER, 2 - SLAVE
   // E2:X        тип данных работы 0 - PHYSIC, 1 - LOGIC, 2 - COMMAND
   // E3:X        группа синхронизации 0..9
   // E4:X        0 - вещание не идет (нет приема или передачи в режиме MASTER/SLAVE или текущий режим STANDALONE); 1 - идет вещание мастера, слушатели получают пакеты от мастера
@@ -2807,7 +2815,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // ELX:X       X-позиция окна вывода изображения с мастера в локальный viewport
   // ELY:X       Y-позиция окна вывода изображения с мастера в локальный viewport
   // ELW:X       ширина окна вывода изображения с мастера в локальный viewport
-  // ELH:X       высота окна вывода изображения с мастера в локальный viewport  
+  // ELH:X       высота окна вывода изображения с мастера в локальный viewport
   // EE:X        Наличие сохраненных настроек EEPROM на SD-карте или в файловой системе МК: 0 - нет 1 - есть в FS; 2 - есть на SD; 3 - есть в FS и на SD
   // EF:число    текущий эффект - id
   // EN:текст    текущий эффект - название
@@ -2857,7 +2865,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // NZ:текст    правило временной зоны
   // OF:X        выключать часы TM1637 вместе с лампой 0-нет, 1-да
   // PD:число    продолжительность режима в секундах
-  // PN:список   список пинов, разделенный запятыми: SS,MOSI,MISO,SCK,SDA,SCL,TX,RX 
+  // PN:список   список пинов, разделенный запятыми: SS,MOSI,MISO,SCK,SDA,SCL,TX,RX
   // PS:X        состояние программного вкл/выкл панели 0-выкл, 1-вкл
   // PW:число    ограничение по току в миллиамперах
   // PZ0:X       использовать управление питанием матрицы 0-нет, 1-да --> USE_POWER
@@ -2870,7 +2878,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // SC:число    скорость смещения часов оверлея
   // SD:X        наличие и доступность SD карты: Х = 0 - нат SD карты; 1 - SD карта доступна
   // SE:число    скорость эффектов
-  // SM:число    текущий "специальный режим" или -1 если работа в обычном режиме 
+  // SM:число    текущий "специальный режим" или -1 если работа в обычном режиме
   // SS:число    параметр #1 эффекта
   // SQ:спец     параметр #2 эффекта; спец - "L>val>item1,item2,..itemN" - список, где val - текущее, далее список; "C>x>title" - чекбокс, где x=0 - выкл, x=1 - вкл; title - текст чекбокса
   // ST:число    скорость смещения бегущей строки
@@ -2879,7 +2887,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // TE:X        оверлей текста бегущей строки вкл/выкл, где Х = 0 - выкл; 1 - вкл (использовать бегущую строку в эффектах)
   // T1:[ЧЧ:MM]  время рассвета, полученное с погодного сервера
   // T2:[ЧЧ:MM]  время заката, полученное с погодного сервера
-  // TF:X        Температура C/F: 0 - Цельсий; 1 - Фаренгейт 
+  // TF:X        Температура C/F: 0 - Цельсий; 1 - Фаренгейт
   // TI:число    интервал отображения текста бегущей строки
   // TM:X        в системе присутствует индикатор TM1637, где Х = 0 - нет; 1 - есть
   // TS:строка   строка состояния кнопок выбора текста из массива строк: TEXTS_MAX_COUNT символов 0..5, где
@@ -2889,7 +2897,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   //               3 - голубой - активна, содержит макросы кроме даты
   //               4 - синий - активная, содержит макрос даты
   //               5 - красный - для строки 0 - это управляющая строка
-  // TY:[Z:текст] текст для строки, с указанным индексом I 0..35, Z 0..9,A..Z. Ограничители [] обязательны; текст ответа в формате: 'I:Z > текст'; 
+  // TY:[Z:текст] текст для строки, с указанным индексом I 0..35, Z 0..9,A..Z. Ограничители [] обязательны; текст ответа в формате: 'I:Z > текст';
   // UВ:X        использовать кнопку 0-нет, 1-да --> USE_BUTTON
   // UC:X        использовать часы поверх эффекта 0-нет, 1-да
   // UP:число    uptime системы в секундах
@@ -2920,20 +2928,20 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // 2316:X Y    X - GPIO пин DIO на TN1637; Y - GPIO пин CLK на TN1637
   // 2317:X Y    X - GPIO пин управления питанием по линии будильника; Y - уровень управления питанием по линии будильника - 0 - LOW; 1 - HIGH
   // 2318:X Y    X - GPIO пин управления дополнительной линии питания; Y - уровень управления дополнительной линии питания - 0 - LOW; 1 - HIGH
- 
+
   CRGB c;
 
   if (key == "CRLE") {
-    uint16_t len = strlen_P(EFFECT_LIST); 
+    uint16_t len = strlen_P(EFFECT_LIST);
     char buf[len + 1];
-    strcpy_P(buf, EFFECT_LIST); 
+    strcpy_P(buf, EFFECT_LIST);
     uint8_t crc = getCrc8(reinterpret_cast<uint8_t*>(buf), len);
     if (shrt) {
       return String(crc);
     }
     String str("CRLE:");
     str += crc;
-    return str; 
+    return str;
   }
 
   // Список эффектов прошивки
@@ -2943,22 +2951,22 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("LE:");
     str += FPSTR(EFFECT_LIST);
-    return str; 
+    return str;
   }
 
   // Контрольная сумма списка картинок с внутренней файловой системы
   if (key == "CRF0") {
     String tmp(getStoredImages("FS", pWIDTH, pHEIGHT));
-    uint16_t len = tmp.length(); 
+    uint16_t len = tmp.length();
     char buf[len + 1];
-    strcpy(buf, tmp.c_str()); 
+    strcpy(buf, tmp.c_str());
     uint8_t crc = getCrc8(reinterpret_cast<uint8_t*>(buf), len);
     if (shrt) {
       return String(crc);
     }
     String str("CRF0:");
     str += crc;
-    return str; 
+    return str;
   }
 
   // Список картинок с внутренней файловой системы
@@ -2968,23 +2976,23 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("FL:");
     str += getStoredImages("FS", pWIDTH, pHEIGHT);
-    return str; 
+    return str;
   }
 
 #if (USE_SD == 1)
 
   if (key == "CRF1") {
     String tmp(getStoredImages("SD", pWIDTH, pHEIGHT));
-    uint16_t len = tmp.length(); 
+    uint16_t len = tmp.length();
     char buf[len + 1];
-    strcpy(buf, tmp.c_str()); 
+    strcpy(buf, tmp.c_str());
     uint8_t crc = getCrc8(reinterpret_cast<uint8_t*>(buf), len);
     if (shrt) {
       return String(crc);
     }
     String str("CRF1:");
     str += crc;
-    return str; 
+    return str;
   }
 
   // Список картинок с карты SD
@@ -2994,7 +3002,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("FL:");
     str += getStoredImages("SD", pWIDTH, pHEIGHT);
-    return str; 
+    return str;
   }
 
   // Cписок файлов эффектов с SD-карты, разделенный запятыми
@@ -3004,20 +3012,20 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
       tmp += "," + nameFiles[i];
     }
     if (tmp.length() > 0) tmp = tmp.substring(1);
-    uint16_t len = tmp.length(); 
+    uint16_t len = tmp.length();
     char buf[len + 1];
-    strcpy(buf, tmp.c_str()); 
+    strcpy(buf, tmp.c_str());
     uint8_t crc = getCrc8(reinterpret_cast<uint8_t*>(buf), len);
     if (shrt) {
       return String(crc);
     }
     String str("CRLF:");
     str += crc;
-    return str; 
+    return str;
   }
 
   // Cписок файлов эффектов с SD-карты, разделенный запятыми
-  if (key == "LF") {    
+  if (key == "LF") {
     String tmp;
     for (uint8_t i=0; i < countFiles; i++) {
       tmp += "," + nameFiles[i];
@@ -3028,7 +3036,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("LF:");
     str += tmp;
-    return str; 
+    return str;
   }
 #endif
 
@@ -3036,44 +3044,44 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   // Запрос контролльной суммы списка звуков будильника
   if (key == "CRS1") {
-    uint16_t len = strlen_P(ALARM_SOUND_LIST); 
+    uint16_t len = strlen_P(ALARM_SOUND_LIST);
     char buf[len + 1];
-    strcpy_P(buf, ALARM_SOUND_LIST); 
+    strcpy_P(buf, ALARM_SOUND_LIST);
     uint8_t crc = getCrc8(reinterpret_cast<uint8_t*>(buf), len);
     if (shrt) {
       return String(crc);
     }
     String str("CRS1:");
     str += crc;
-    return str; 
+    return str;
   }
 
   // Запрос контролльной суммы списка звуков рассвета
   if (key == "CRS2") {
-    uint16_t len = strlen_P(DAWN_SOUND_LIST); 
+    uint16_t len = strlen_P(DAWN_SOUND_LIST);
     char buf[len + 1];
-    strcpy_P(buf, DAWN_SOUND_LIST); 
+    strcpy_P(buf, DAWN_SOUND_LIST);
     uint8_t crc = getCrc8(reinterpret_cast<uint8_t*>(buf), len);
     if (shrt) {
       return String(crc);
     }
     String str("CRS2:");
     str += crc;
-    return str; 
+    return str;
   }
 
   // Запрос контролльной суммы списка звуков бегущей строки
   if (key == "CRS3") {
-    uint16_t len = strlen_P(NOTIFY_SOUND_LIST); 
+    uint16_t len = strlen_P(NOTIFY_SOUND_LIST);
     char buf[len + 1];
-    strcpy_P(buf, NOTIFY_SOUND_LIST); 
+    strcpy_P(buf, NOTIFY_SOUND_LIST);
     uint8_t crc = getCrc8(reinterpret_cast<uint8_t*>(buf), len);
     if (shrt) {
       return String(crc);
     }
     String str("CRS3:");
     str += crc;
-    return str; 
+    return str;
   }
 
   // Запрос звуков будильника
@@ -3083,7 +3091,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("S1:");
     str += FPSTR(ALARM_SOUND_LIST);;
-    return str; 
+    return str;
   }
 
   // Запрос звуков рассвета
@@ -3103,7 +3111,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("S3:");
     str += FPSTR(NOTIFY_SOUND_LIST);
-    return str; 
+    return str;
   }
 #endif
 
@@ -3227,7 +3235,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("PD:");
     str += (autoplayTime / 1000);
-    return str; 
+    return str;
   }
 
   // PN:список   список пинов, разделенный запятыми: SS,MOSI,MISO,SCK,SDA,SCL,TX,RX
@@ -3239,7 +3247,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("PN:");
     str += tmp;
-    return str; 
+    return str;
   }
 
   // Время бездействия в минутах
@@ -3259,7 +3267,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("AL:");
     str +=  ((isAlarming || isPlayAlarmSound) && !isAlarmStopped);
-    return str; 
+    return str;
   }
 
   // Смена режимов в случайном порядке, где Х = 0 - выкл; 1 - вкл
@@ -3282,7 +3290,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     return str;
   }
 
-  // Прошивка поддерживает погоду 
+  // Прошивка поддерживает погоду
   if (key == "WZ") {
     if (shrt) {
       return String(USE_WEATHER == 1);
@@ -3292,7 +3300,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     return str;
   }
 
-#if (USE_WEATHER == 1)               
+#if (USE_WEATHER == 1)
   // Температура в Цельсиях / Фаренгейте
   if (key == "TF") {
     if (shrt) {
@@ -3302,7 +3310,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += isFarenheit;
     return str;
   }
-   
+
   // Использовать получение погоды с сервера: 0 - выключено; 1 - Yandex; 2 - OpenWeatherMap
   if (key == "WU") {
     if (shrt) {
@@ -3382,7 +3390,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += temperature;
     return str;
   }
-  
+
   // Время рассвета, полученное с погодного сервера
   if (key == "T1") {
     String t1(padNum(dawn_hour,2)); t1 += ':'; t1 += padNum(dawn_minute,2);
@@ -3415,7 +3423,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += value;
     return str;
   }
-  
+
   // Отображать в температуре малым шрифтом значок градуса и букву C/F - в макросе {WT} бегущей строки
   if (key == "WW") {
     int8_t value = (showTempTextDegree ? 0x02 : 0x00) | (showTempTextLetter ? 0x01 : 0x00);
@@ -3426,7 +3434,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += value;
     return str;
   }
-#endif  
+#endif
 
   // Текущий эффект - id
   if (key == "EF") {
@@ -3463,7 +3471,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += effect_order;
     return str;
   }
-  
+
   // Оверлей бегущей строки
   if (key == "UT") {
     String tmp(getEffectTextOverlayUsage(effect));
@@ -3474,25 +3482,25 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
       return tmp;
     }
     String str("UT:");
-    str += (effect == MC_MAZE || effect == MC_SNAKE || effect == MC_TETRIS || effect == MC_ARKANOID) 
-      ? String("X") 
+    str += (effect == MC_MAZE || effect == MC_SNAKE || effect == MC_TETRIS || effect == MC_ARKANOID)
+      ? String("X")
       : tmp;
     return str;
   }
 
-  // Оверлей часов   
+  // Оверлей часов
   if (key == "UC") {
     if (shrt) {
        if (effect == MC_MAZE || effect == MC_SNAKE || effect == MC_TETRIS || effect == MC_ARKANOID || effect == MC_CLOCK) {
-         return "X"; 
+         return "X";
        }
        return String(getEffectClockOverlayUsage(effect));
     }
     String str("UC:");
-    str += (effect == MC_MAZE || effect == MC_SNAKE || effect == MC_TETRIS || effect == MC_ARKANOID || effect == MC_CLOCK) 
-      ? String("X") 
+    str += (effect == MC_MAZE || effect == MC_SNAKE || effect == MC_TETRIS || effect == MC_ARKANOID || effect == MC_CLOCK)
+      ? String("X")
       : String(getEffectClockOverlayUsage(effect));
-    return str;     
+    return str;
   }
 
   // Настройка скорости
@@ -3504,10 +3512,10 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
       return String(255 - constrain(map(getEffectSpeed(effect), D_EFFECT_SPEED_MIN,D_EFFECT_SPEED_MAX, 0,255), 0,255));
     }
     String str("SE:");
-    str += (effect == MC_PACIFICA || effect == MC_SHADOWS || effect == MC_CLOCK || effect == MC_FIRE2 || effect == MC_IMAGE 
+    str += (effect == MC_PACIFICA || effect == MC_SHADOWS || effect == MC_CLOCK || effect == MC_FIRE2 || effect == MC_IMAGE
          ? String("X")
          : String(255 - constrain(map(getEffectSpeed(effect), D_EFFECT_SPEED_MIN,D_EFFECT_SPEED_MAX, 0,255), 0,255)));
-    return str;     
+    return str;
   }
 
   // Контраст
@@ -3516,14 +3524,14 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     if (shrt) {
       if (effect == MC_PACIFICA || effect == MC_DAWN_ALARM || effect == MC_MAZE || effect == MC_SNAKE || effect == MC_TETRIS || effect == MC_ARKANOID || effect == MC_CLOCK || effect == MC_SDCARD) {
         return String("X");
-      }  
+      }
       return tmp;
     }
     String str("BE:");
     str += (effect == MC_PACIFICA || effect == MC_DAWN_ALARM || effect == MC_MAZE || effect == MC_SNAKE || effect == MC_TETRIS || effect == MC_ARKANOID || effect == MC_CLOCK || effect == MC_SDCARD)
-         ? String("X") 
+         ? String("X")
          : tmp;
-    return str;     
+    return str;
   }
 
   // Эффекты не имеющие настройки вариации (параметр #1) отправляют значение "Х" - программа делает ползунок настройки недоступным
@@ -3646,7 +3654,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     if (editIdx >= 0 && editIdx < TEXTS_MAX_COUNT) {
       tmp += editIdx; tmp += ':'; tmp += getAZIndex(editIdx); tmp += " > "; tmp += getTextByIndex(editIdx);
     } else {
-      tmp += "-1: >";      
+      tmp += "-1: >";
     }
     if (shrt) {
       return tmp;
@@ -3661,7 +3669,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     if (shrt) {
       if (allowVertical || allowHorizontal) {
         return String(getClockOverlayEnabled());
-      } 
+      }
       return String("X");
     }
     String str("CE:");
@@ -3698,7 +3706,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += clockDotWidth;
     return str;
   }
-  
+
   // Наличие пробелов между цифрами и точкой в больих часах
   if (key == "CS") {
     if (shrt) {
@@ -3944,7 +3952,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   }
 
   // Отправка в UI правила временной зоны
-  if (key == "NZ") { 
+  if (key == "NZ") {
     String tmp(getTimeZone());
     if (tmp.length() == 0) tmp = TZONE;
     if (shrt) {
@@ -3954,7 +3962,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   // Имя сервера NTP (url)
   if (key == "NS") {
     String tmp(getNtpServer());
@@ -3994,7 +4002,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     String str("AW:");
     str.reserve(22);
     for (uint8_t i=0; i<7; i++) {
-       if (((alarmWeekDay>>i) & 0x01) == 1) str += "1"; else str += "0";  
+       if (((alarmWeekDay>>i) & 0x01) == 1) str += "1"; else str += "0";
        if (i<6) str += '.';
     }
     return str;
@@ -4005,17 +4013,17 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     String str;
     str.reserve(80);
     if (shrt) {
-      for (uint8_t i=0; i<7; i++) {      
+      for (uint8_t i=0; i<7; i++) {
         str += "|";
-        str += i + 1; 
+        str += i + 1;
         str += ' ';
-        str += alarmHour[i]; 
+        str += alarmHour[i];
         str += ' ';
         str += alarmMinute[i];
       }
       return str.substring(1);
     }
-    for (uint8_t i=0; i<7; i++) {      
+    for (uint8_t i=0; i<7; i++) {
       str += "|AT:";
       str += i + 1;
       str += ' ';
@@ -4044,7 +4052,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("MD:");
     str += alarmDuration;
-    return str; 
+    return str;
   }
 
   // Текущий "специальный режим" или -1 если нет активного
@@ -4054,7 +4062,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("SM:");
     str += specialModeId;
-    return str; 
+    return str;
   }
 
   // Доступность MP3-плеера - разрешен в прошивке USE_MP3? неважно подключен или нет
@@ -4067,7 +4075,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     return str;
   }
 
-  // Доступность MP3-плеера - разрешен в прошивке USE_MP3 и обнаружено подключение    
+  // Доступность MP3-плеера - разрешен в прошивке USE_MP3 и обнаружено подключение
   if (key == "MX") {
     if (shrt) {
       return String(isDfPlayerOk);
@@ -4077,7 +4085,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     return str;
   }
 
-  // Наличие индикатора TM1637    
+  // Наличие индикатора TM1637
   if (key == "TM") {
     if (shrt) {
       return String(USE_TM1637 == 1);
@@ -4091,11 +4099,11 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // Использовать звук будильника
   if (key == "MU") {
     if (shrt) {
-      return String(useAlarmSound); 
+      return String(useAlarmSound);
     }
     String str("MU:");
-    str += useAlarmSound; 
-    return str; 
+    str += useAlarmSound;
+    return str;
   }
 
   // Максимальная громкость будильника
@@ -4105,7 +4113,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("MV:");
     str += maxAlarmVolume;
-    return str; 
+    return str;
   }
 
   // Номер файла звука будильника из SD:/01
@@ -4136,7 +4144,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("MP:");
     str += tmp;
-    return str; 
+    return str;
   }
 #endif
 
@@ -4144,7 +4152,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   if (key == "UP") {
     uint32_t upt = millis()/1000;
     if (shrt) {
-      return String(upt);  
+      return String(upt);
     }
     String str("UP:");
     str += upt;
@@ -4155,7 +4163,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   if (key == "FM") {
     int32_t freemem = ESP.getFreeHeap();
     if (shrt) {
-      return String(freemem);  
+      return String(freemem);
     }
     String str("FM:");
     str += freemem;
@@ -4165,7 +4173,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // создавать точку доступа
   if (key == "AU") {
     if (shrt) {
-      return String(useSoftAP);  
+      return String(useSoftAP);
     }
     String str("AU:");
     str += useSoftAP;
@@ -4228,7 +4236,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     } else {
       tmp = String(wifi_connected ? WiFi.localIP().toString() : "");
     }
-    
+
     if (shrt) {
       return tmp;
     }
@@ -4240,7 +4248,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   // IP адрес - текущий
   if (key == "IPC") {
-    String tmp(wifi_connected ? WiFi.localIP().toString() : "");    
+    String tmp(wifi_connected ? WiFi.localIP().toString() : "");
     if (shrt) {
       return tmp;
     }
@@ -4253,7 +4261,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   if (key == "DH") {
     bool useDHCP = getUseDHCP();
     if (shrt) {
-      return String(useDHCP);  
+      return String(useDHCP);
     }
     String str("DH:");
     str += useDHCP;
@@ -4371,18 +4379,18 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("EE:");
     str += eeprom_backup;
-    return str; 
+    return str;
   }
 
   // Имя файла резервной копии EEPROM
   if (key == "BF") {
-    String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";  
+    String fileName(F("eeprom_0x")); fileName += IntToHex(EEPROM_OK, 2); fileName += ".hex";
     if (shrt) {
       return fileName;
     }
     String str("BF:");
     str += fileName;
-    return str; 
+    return str;
   }
 
   // Доступность внутренней файловой системы
@@ -4392,7 +4400,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("FS:");
     str += spiffs_ok;
-    return str; 
+    return str;
   }
 
   // Поддержка функционала SD-карты
@@ -4413,7 +4421,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("SX:");
     str += isSdCardExist;
-    return str; 
+    return str;
   }
 
   // Доступность на SD карте файлов эффектов (в т.ч и эмуляция в FS)
@@ -4423,7 +4431,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("SD:");
     str += isSdCardReady;
-    return str; 
+    return str;
   }
 
 #endif
@@ -4539,8 +4547,8 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   }
 
   // Cписок файлов карт индексов, разделенный запятыми, ограничители [] обязательны
-  if (key == "M10") {   
-    String tmp; 
+  if (key == "M10") {
+    String tmp;
     for (uint8_t i=0; i < mapListLen; i++) {
       tmp += "," + mapFiles[i];
     }
@@ -4550,7 +4558,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("M10:");
     str += tmp;
-    return str; 
+    return str;
   }
 
   // Индекс текущей используемой карты индексов (элемента в массиве mapFiles)
@@ -4583,7 +4591,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   }
 
   #if (USE_E131 == 1)
-  
+
   // режим работы 0 - STANDALONE, 1 - MASTER, 2 - SLAVE
   if (key == "E1") {
     String tmp(workMode);
@@ -4594,7 +4602,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   // тип данных работы 0 - PHYSIC, 1 - LOGIC, 2 - COMMAND
   if (key == "E2") {
     String tmp(syncMode);
@@ -4605,7 +4613,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   // Группа синхронизации 0..9
   if (key == "E3") {
     String tmp(syncGroup);
@@ -4637,7 +4645,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str +=  tmp;
     return str;
   }
-  
+
   // Позиция Y окна трансляции мастера
   if (key == "EMY") {
     String tmp(masterY);
@@ -4648,7 +4656,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   // Позиция X локального окна окна приема трансляции с мастера
   if (key == "ELX") {
     String tmp(localX);
@@ -4659,7 +4667,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   // Позиция Y локального окна окна приема трансляции с мастера
   if (key == "ELY") {
     String tmp(localY);
@@ -4670,7 +4678,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   // Ширина локального окна окна приема трансляции с мастера
   if (key == "ELW") {
     String tmp(localW);
@@ -4681,7 +4689,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   // Высота локального окна окна приема трансляции с мастера
   if (key == "ELH") {
     String tmp(localH);
@@ -4692,7 +4700,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-  
+
   #endif
 
   // Поддержка управления питанием матрицы
@@ -4826,7 +4834,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   // 2311:X Y    X - GPIO пин кнопки, Y - тип кнопки vBUTTON_TYPE: 0 - сенсорная; 1 - тактовая
   if (key == "2311") {
-    int8_t pin = USE_BUTTON == 1 ? getButtonPin() : -1; 
+    int8_t pin = USE_BUTTON == 1 ? getButtonPin() : -1;
     String tmp(pin); tmp += ' '; tmp += vBUTTON_TYPE;
     if (shrt) {
       return String(tmp);
@@ -4838,7 +4846,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   // 2312:X Y    X - GPIO пин управления питанием; Y - уровень управления питанием - 0 - LOW; 1 - HIGH
   if (key == "2312") {
-    int8_t pin = USE_POWER == 1 ? getPowerPin() : -1; 
+    int8_t pin = USE_POWER == 1 ? getPowerPin() : -1;
     String tmp(pin); tmp += ' '; tmp += getPowerActiveLevel();
     if (shrt) {
       return String(tmp);
@@ -4871,8 +4879,8 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   // 2315:X Y    X - GPIO пин TX на DFPlayer; Y - GPIO пин RX на DFPlayer
   if (key == "2315") {
-    int8_t pin1 = USE_MP3 == 1 ? getDFPlayerSTXPin() : -1; 
-    int8_t pin2 = USE_MP3 == 1 ? getDFPlayerSRXPin() : -1; 
+    int8_t pin1 = USE_MP3 == 1 ? getDFPlayerSTXPin() : -1;
+    int8_t pin2 = USE_MP3 == 1 ? getDFPlayerSRXPin() : -1;
     String tmp(pin1); tmp += ' '; tmp += pin2;
     if (shrt) {
       return String(tmp);
@@ -4884,8 +4892,8 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   // 2316:X Y    X - GPIO пин DIO на TN1637; Y - GPIO пин CLK на TN1637
   if (key == "2316") {
-    int8_t pin1 = USE_TM1637 == 1 ? getTM1637DIOPin() : -1; 
-    int8_t pin2 = USE_TM1637 == 1 ? getTM1637CLKPin() : -1; 
+    int8_t pin1 = USE_TM1637 == 1 ? getTM1637DIOPin() : -1;
+    int8_t pin2 = USE_TM1637 == 1 ? getTM1637CLKPin() : -1;
     String tmp(pin1); tmp += ' '; tmp += pin2;
     if (shrt) {
       return String(tmp);
@@ -4897,7 +4905,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
   // 2317:X Y    X - GPIO пин управления питанием линии будильника; Y - уровень управления питанием линии будильника - 0 - LOW; 1 - HIGH
   if (key == "2317") {
-    int8_t pin = USE_ALARM == 1 ? getAlarmPin() : -1; 
+    int8_t pin = USE_ALARM == 1 ? getAlarmPin() : -1;
     String tmp(pin); tmp += ' '; tmp += getAlarmActiveLevel();
     if (shrt) {
       return String(tmp);
@@ -4906,10 +4914,10 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     str += tmp;
     return str;
   }
-    
+
   // 2318:X Y    X - GPIO пин управления дополнительной линии питания; Y - уровень управления дополнительной линии питания - 0 - LOW; 1 - HIGH
   if (key == "2318") {
-    int8_t pin = USE_AUX == 1 ? getAuxPin() : -1; 
+    int8_t pin = USE_AUX == 1 ? getAuxPin() : -1;
     String tmp(pin); tmp += ' '; tmp += getAuxActiveLevel();
     if (shrt) {
       return String(tmp);
@@ -4926,12 +4934,12 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     s += (debug_frame ? "1" : "0");
     s += (debug_cross ? "1" : "0");
     if (shrt) {
-      return s; 
+      return s;
     }
     String str("DBG:");
     str += s;
     return str;
-  }  
+  }
 
   // Запрошенный ключ не найден - вернуть пустую строку
   return "";
@@ -4939,8 +4947,8 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
 
 // Первый параметр эффекта thisMode для отправки на телефон параметра "SS:"
 String getParamForMode(uint8_t mode) {
- // Эффекты не имеющие настройки "Вариант" (параметр #1) отправляют значение "Х" - программа делает ползунок настройки недоступным 
- String str; 
+ // Эффекты не имеющие настройки "Вариант" (параметр #1) отправляют значение "Х" - программа делает ползунок настройки недоступным
+ String str;
  switch (mode) {
    case MC_DAWN_ALARM:
    case MC_COLORS:
@@ -4964,7 +4972,7 @@ String getParamForMode(uint8_t mode) {
      str = "X";
      break;
    case MC_CLOCK:
-     str = isNightClock 
+     str = isNightClock
        ? map(nightClockColor, 0,6, 1,255)
        : effectScaleParam[mode];
      break;
@@ -4972,13 +4980,13 @@ String getParamForMode(uint8_t mode) {
      str = effectScaleParam[mode];
      break;
  }
- return str;   
+ return str;
 }
 
 // Название первого параметра эффекта для отображения в WEB-интерфейсе
 String getParamNameForMode(uint8_t mode) {
- // Эффекты не имеющие настройки "Вариант" (параметр #1) отправляют значение "Х" - программа делает ползунок настройки недоступным 
- String str; 
+ // Эффекты не имеющие настройки "Вариант" (параметр #1) отправляют значение "Х" - программа делает ползунок настройки недоступным
+ String str;
  switch (mode) {
    case MC_DAWN_ALARM:
    case MC_COLORS:
@@ -5018,13 +5026,13 @@ String getParamNameForMode(uint8_t mode) {
      str = F("Вариант");
      break;
  }
- return str;   
+ return str;
 }
 
 // Второй параметр эффекта thisMode для отправки на телефон параметра "SQ:"
 String getParam2ForMode(uint8_t mode) {
- // Эффекты не имеющие настройки вариации (параметр #2) отправляют значение "Х" - программа делает ползунок настройки недоступным 
- String str; 
+ // Эффекты не имеющие настройки вариации (параметр #2) отправляют значение "Х" - программа делает ползунок настройки недоступным
+ String str;
  switch (mode) {
    case MC_RAINBOW:
      // Эффект "Радуга" имеет несколько вариантов - список выбора варианта отображения
@@ -5050,24 +5058,24 @@ String getParam2ForMode(uint8_t mode) {
      //           Маркер типа - список выбора         0,1,2,3,4               0               1      2      3       4
      str = String(sFL); str += effectScaleParam2[mode]; str += F(">Случайный выбор,На шаг,Полоса,Спираль,Пятнашки");
      break;
-   #if (USE_SD == 1)     
+   #if (USE_SD == 1)
    case MC_SDCARD:
      // Эффект "SD-card" имеет несколько вариантов - список выбора файла эффекта
      // Дополнительный параметр представлен в приложении списком выбора
      str = String(sFL); str += effectScaleParam2[mode]; str += F(">Случайный выбор,Последовательно");
      for (uint8_t i=0; i < countFiles; i++) {
        str += ","; str += nameFiles[i];
-     }     
+     }
      break;
    #endif
-   #if (USE_ANIMATION == 1)  
+   #if (USE_ANIMATION == 1)
    case MC_IMAGE:
      // Эффект "Анимация" имеет несколько вариантов - список выбора отображаемой картинки
      // Дополнительный параметр представлен в приложении списком выбора
      //           Маркер типа - список выбора         0,1,2,3,4               0                     1, 2, ...
      str = String(sFL); str += effectScaleParam2[mode]; str += F(">Случайный выбор,"); str += animations_list;
      break;
-   #endif  
+   #endif
    case MC_PAINTBALL:
    case MC_SWIRL:
    case MC_CYCLON:
@@ -5100,15 +5108,15 @@ String getParam2ForMode(uint8_t mode) {
      break;
    default:
      str = 'X';
-     break;  
+     break;
  }
- return str;   
+ return str;
 }
 
 // Название второго параметра эффекта для отображения в Web-интерфейсе
 String getParam2NameForMode(uint8_t mode) {
- // Эффекты не имеющие настройки вариации (параметр #2) отправляют значение "Х" - программа делает ползунок настройки недоступным 
- String str; 
+ // Эффекты не имеющие настройки вариации (параметр #2) отправляют значение "Х" - программа делает ползунок настройки недоступным
+ String str;
  switch (mode) {
    case MC_RAINBOW:
    case MC_ARROWS:
@@ -5140,23 +5148,23 @@ String getParam2NameForMode(uint8_t mode) {
      break;
    default:
      str = 'X';
-     break;  
+     break;
  }
- return str;   
+ return str;
 }
 
 void setSpecialMode(int8_t spc_mode) {
-        
+
   loadingFlag = true;
 
   #if (USE_E131 == 1)
     commandSetSpecialMode(spc_mode);
-  #endif      
+  #endif
 
   String str;
   int8_t tmp_eff = -1;
-  
-  specialClock = getClockOverlayEnabled() && ((CLOCK_ORIENT == 0 && allowHorizontal) || (CLOCK_ORIENT == 1 && allowVertical)); 
+
+  specialClock = getClockOverlayEnabled() && ((CLOCK_ORIENT == 0 && allowHorizontal) || (CLOCK_ORIENT == 1 && allowVertical));
 
   switch(spc_mode) {
     case 0:  // Черный экран (выкл);
@@ -5166,19 +5174,19 @@ void setSpecialMode(int8_t spc_mode) {
       specialClock = false;
       set_isTurnedOff(true); // setter
       break;
-      
+
     case 1:  // Белый экран (освещение);
       tmp_eff = MC_FILL_COLOR;
       set_globalColor(0xffffff);
       set_specialBrightness(255);
       break;
-      
+
     case 2:  // Лампа указанного цвета;
       tmp_eff = MC_FILL_COLOR;
       set_globalColor(getGlobalColor());
       break;
-      
-    case 3:  // Ночные часы;  
+
+    case 3:  // Ночные часы;
       tmp_eff = MC_CLOCK;
       // Сохранить какой эффект до до включения ночных часов, его яркость, состояние автосмены режима
       saveSpecialMode = specialMode;
@@ -5191,38 +5199,38 @@ void setSpecialMode(int8_t spc_mode) {
       set_specialBrightness(nightClockBrightness);
       FastLED.clear();
       break;
-      
-    case 4:  // Часы (отдельным эффектом, а не оверлеем);  
+
+    case 4:  // Часы (отдельным эффектом, а не оверлеем);
       tmp_eff = MC_CLOCK;
       set_globalColor(getGlobalClockColor());
       specialClock = true;
       set_specialBrightness(deviceBrightness);
       break;
-      
+
     case 5:  // Белый экран (ночник);
       tmp_eff = MC_FILL_COLOR;
       set_globalColor(0xffffff);
       set_specialBrightness(25);
       break;
-      
+
     case 6:  // Выключение ночных часов - восстановить эффект который был до включения и состояние "Автосмена режима" и яркость
       if (isNightClock) {
-        set_isTurnedOff(false); 
-        set_isNightClock(false);        
+        set_isTurnedOff(false);
+        set_isNightClock(false);
         if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId != 3 && saveSpecialModeId < SPECIAL_EFFECTS_START) {
           setSpecialMode(saveSpecialModeId);
         } else {
           saveMode = getCurrentManualMode();
           if (saveMode >= MAX_EFFECT) {
-            setRandomMode(); 
+            setRandomMode();
           } else {
             if (saveMode == MC_FILL_COLOR && globalColor == 0) set_globalColor(0xFFFFFF);
             setEffect(saveMode);
           }
           setManualModeTo(saveManualMode);
           FastLEDsetBrightness(getMaxBrightness());
-        }        
-        // Восстановили режим который был до ночных часов, дальше ничего делать не нужно       
+        }
+        // Восстановили режим который был до ночных часов, дальше ничего делать не нужно
         return;
       }
       break;
@@ -5231,17 +5239,17 @@ void setSpecialMode(int8_t spc_mode) {
       break;
   }
 
-  set_isTurnedOff(spc_mode == 0); 
+  set_isTurnedOff(spc_mode == 0);
   set_isNightClock(spc_mode == 3);
-  
-  if (tmp_eff >= 0) {    
+
+  if (tmp_eff >= 0) {
     // Дальнейшее отображение изображения эффекта будет выполняться стандартной процедурой customRoutine()
     putCurrentManualMode(thisMode);
     set_thisMode(tmp_eff);
     setTimersForMode(thisMode);
-    setIdleTimer();             
+    setIdleTimer();
     FastLEDsetBrightness(specialBrightness);
-  }  
+  }
 
   setManualModeTo(true);
   set_CurrentSpecialMode(spc_mode);
@@ -5256,7 +5264,7 @@ void resetModes() {
   wifi_print_ip = false;
   wifi_print_ip_text = false;
   wifi_print_version = false;
-  #if (USE_SD == 1)  
+  #if (USE_SD == 1)
     play_file_finished = false;
   #endif
 }
@@ -5264,12 +5272,12 @@ void resetModes() {
 void resetModesExt() {
   resetModes();
   gamePaused = false;
-  set_isAlarming(false); 
+  set_isAlarming(false);
   set_isPlayAlarmSound(false);
   set_manualMode(false);
   autoplayTimer = millis();
-  set_autoplayTime(getAutoplayTime());  
-  #if (USE_SD == 1)  
+  set_autoplayTime(getAutoplayTime());
+  #if (USE_SD == 1)
     play_file_finished = false;
   #endif
 }
@@ -5280,7 +5288,7 @@ void setEffect(uint8_t eff) {
   if (eff >= MAX_EFFECT && eff < SPECIAL_EFFECTS_START) {
     return;
   }
-  
+
   if (eff == MC_TEXT)
     loadingTextFlag = true;
   else
@@ -5288,7 +5296,7 @@ void setEffect(uint8_t eff) {
 
   set_thisMode(eff);
 
-  setTimersForMode(thisMode);  
+  setTimersForMode(thisMode);
   setIdleTimer();
 
   set_CurrentSpecialMode(-1);
@@ -5309,9 +5317,9 @@ void setEffect(uint8_t eff) {
   if (effect_name.length() == 0) {
     effect_name = getEffectName(eff);
   }
-  
+
   if (thisMode != MC_DAWN_ALARM) {
-    FastLEDsetBrightness(deviceBrightness);      
+    FastLEDsetBrightness(deviceBrightness);
   }
 }
 
@@ -5322,9 +5330,9 @@ void showCurrentIP() {
   setEffect(MC_TEXT);
   textHasMultiColor = false;
   wifi_print_version = false;
-  wifi_print_ip = wifi_connected;  
+  wifi_print_ip = wifi_connected;
   wifi_print_ip_text = true;
-  wifi_print_idx = 0; 
+  wifi_print_idx = 0;
   wifi_current_ip = wifi_connected ? WiFi.localIP().toString() : F("Нет подключения к сети WiFi");
   loadingTextFlag = true;
   fullTextFlag = false;
@@ -5337,23 +5345,23 @@ void showCurrentVersion() {
   setEffect(MC_TEXT);
   textHasMultiColor = false;
   wifi_print_version = true;
-  wifi_print_ip = false;  
+  wifi_print_ip = false;
   wifi_print_ip_text = false;
   loadingTextFlag = true;
   fullTextFlag = false;
 }
 
 void setRandomMode() {
-  
+
   int8_t newMode;
   String eff_list = String(IDX_LINE);
-  
-  #if (USE_SD == 1)  
+
+  #if (USE_SD == 1)
   // На SD карте содержится более 40 эффектов плюсом к 40 эффектам, заданных в прошивке
   // Когда следующий эффект выбирается случайным образом, вероятность что выпадет SD-карта достаточно мала.
   // Искусственным образом увеличиваем вероятность эффекта с SD-карты
   char eff_sd = eff_list[MC_SDCARD];
-  int8_t idx = effect_order.indexOf(eff_sd);  
+  int8_t idx = effect_order.indexOf(eff_sd);
   if (idx >= 0 && isSdCardReady && (random16(0, 200) % 10 == 0)) {
     effect_order_idx = idx;
     newMode = MC_SDCARD;
@@ -5361,7 +5369,7 @@ void setRandomMode() {
     updateSdCardFileIndex();
     setEffect(newMode);
     return;
-  }   
+  }
   #endif
 
   // выборку делать только из эффектов, разрешенных к использованию
@@ -5381,21 +5389,21 @@ void setRandomMode() {
     effect_order_idx = random8(effect_order.length());
     eff = effect_order[effect_order_idx];
   }
-  
-  newMode = eff_list.indexOf(eff); 
+
+  newMode = eff_list.indexOf(eff);
   if (newMode < 0) newMode = 0; else
   if (newMode >= MAX_EFFECT) newMode = MAX_EFFECT - 1;
 
-  #if (USE_SD == 1)  
+  #if (USE_SD == 1)
   if (newMode == MC_SDCARD && isSdCardReady) {
     updateSdCardFileIndex();
-  }   
+  }
   #endif
-  
+
   setEffect(newMode);
 }
 
-#if (USE_SD == 1)  
+#if (USE_SD == 1)
 void updateSdCardFileIndex() {
   if (effectScaleParam2[MC_SDCARD] == 0) {
     sf_file_idx = random16(0,countFiles);
@@ -5410,7 +5418,7 @@ void updateSdCardFileIndex() {
 
 void setManualModeTo(bool isManual) {
   set_manualMode(isManual);
-  setIdleTimer();             
+  setIdleTimer();
   autoplayTimer = millis();
 }
 
@@ -5419,7 +5427,7 @@ void sendImageLine(uint8_t typ, uint8_t idx) {
   // typ=0 - отправить строку с номером idx
   // typ=1 - отправить колонку с номером idx
   // idx   - номер строки / колонки; Точка (0,0)  на матрице - левый нижний угол, на телефоне / web - левый верхний угол
-  
+
   // Выполняется отправка изображения с матрицы в приложение на телефоне?
   bool sendByRow = typ == 0;
   String imageLine, sHex, sCmd;
@@ -5443,9 +5451,9 @@ void sendImageLine(uint8_t typ, uint8_t idx) {
       }
     }
     imageLine.trim();
-    imageLine.replace(" ", ",");    
+    imageLine.replace(" ", ",");
     SendWebKey(sCmd, imageLine);
-  }  
+  }
 }
 
 void turnOnOff() {
@@ -5472,9 +5480,9 @@ void turnOff() {
     putCurrentManualMode(saveMode);
     putAutoplay(mm);
 
-    FastLED.clear();  
+    FastLED.clear();
     FastLEDshow();
-    
+
     // Если устройство в режиме приемника и идет прием пакетов от мастера - вызов выше setSpecialMode(0) - выключение устройства
     // Уберет яркость в 0, хотя трансляция с мастера продолжает идти. Следующее правильное значение яркости придет
     // только со сменой эффекта или изменение контролов яркости мастера - когда мастер отсылает текущее значение яркости
@@ -5484,7 +5492,7 @@ void turnOff() {
         // Кадр выведен на экран - очистить матрицу перед вормированием нового кадра
         // Это нужно для случая -  кадр автономной работы по размерам больше кадра получаемого с мастера
         // Если не очищать матрицу - при включении вещания мы получим изображение с мастера, но в остальной области останется
-        // изображение кадра с автономной работы           
+        // изображение кадра с автономной работы
         FastLED.setBrightness(bright);
       }
     #endif
@@ -5501,7 +5509,7 @@ void turnOn() {
     } else {
       saveMode = getCurrentManualMode();
       if (saveMode >= MAX_EFFECT) {
-        setRandomMode(); 
+        setRandomMode();
       } else {
         if (saveMode == MC_FILL_COLOR && globalColor == 0) set_globalColor(0xFFFFFF);
         setManualModeTo(getAutoplay());
@@ -5514,7 +5522,7 @@ void turnOn() {
 }
 
 void setImmediateText(const String& str) {
-  // текст бегущей строки для немедленного отображения без сохранения 
+  // текст бегущей строки для немедленного отображения без сохранения
   currentText = str;
   showTextNow = false;
   ignoreTextOverlaySettingforEffect = true;
@@ -5523,11 +5531,11 @@ void setImmediateText(const String& str) {
   #if (USE_E131 == 1)
     commandSetTextSpeed(textScrollSpeed);
     commandSetImmediateText(str);
-  #endif  
+  #endif
 }
 
 // Установка времени вручную, аргументы переданы из Web-UI - команда '$19 8 YYYY MM DD HH MM;'
-// Параметры передаются в виде отдельных int в массиве 
+// Параметры передаются в виде отдельных int в массиве
 void setCurrentTime(uint8_t hh, uint8_t mm, uint8_t ss, uint8_t dd, uint8_t nn, uint16_t yy) {
 
   struct tm tmStruct;
@@ -5545,14 +5553,14 @@ void setCurrentTime(uint8_t hh, uint8_t mm, uint8_t ss, uint8_t dd, uint8_t nn, 
   settimeofday(&tv, NULL);
 
   init_time = true;
-  
+
   debug_hours = -1;  debug_mins = -1; debug_temperature = -99;
   rescanTextEvents();
-  calculateDawnTime();      
-  
+  calculateDawnTime();
+
   #if (USE_E131 == 1)
   if (workMode == MASTER) {
     commandSetCurrentTime(hh,mm,ss,dd,nn,yy);
   }
-  #endif    
+  #endif
 }

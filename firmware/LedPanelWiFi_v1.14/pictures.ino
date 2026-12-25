@@ -7,12 +7,12 @@
 //   4. Если картинки не найдены - ищем картинки в файловой системе МК,  в папке с размерами 16x16
 //   5. Если картинки не найдены - слайды 16x16 будем брать из эффекта анимации "Погода" - там 20 фреймов - 20 картинок 16x16
 //
-// Картинки для эффекта "Слайды" могут быть подготовлены в приложении JinxFramer или нарисованы на самой матрице 
+// Картинки для эффекта "Слайды" могут быть подготовлены в приложении JinxFramer или нарисованы на самой матрице
 // используя приложение управления матрицей WiFiPlayer
 //
 // Подготовленные картинки должны быть помещены а папку 'data' скетча, внутрь папки "WpH" - где W - ширина матрицы и H - высота матрицы.
 // Так, для полного размера матрицы 24 x 18 имя папки должно быть "24p18" и в ней - подготовленные картинки размером 24x18
-// 
+//
 // Для примера в папке дата размещена папка 16p16 и в ней набор картинок "от автора".
 // Если папка с размерами картинок под вашу матрицу не будет найдена микроконтроллером - для эффекта будут смпользованы картинки 16x16
 // из папки с примерами "16p16";
@@ -41,7 +41,7 @@ int8_t   pic_fade;         // способ появления / скрытия �
 void initializePictures() {
 
   uint8_t tokenCount;
-  
+
   // Для поиска картинок в папке используем процедуру getStoredImages() из animation.ini
   // Поскольку она ищет картинки в папке, соответствующей текущим pWIDTH и pHEIGHT - их нужно будет временно переопределить, в конце процедуры - восстановить
   // Результат из процедуры getStoredImages() - строка с именами файлов, разделенные запятыми
@@ -67,9 +67,9 @@ void initializePictures() {
     if (pictureList.length() != 0) {
       pictureWidth = pWIDTH;
       pictureHeight = pHEIGHT;
-    }    
+    }
   }
-  
+
   // Если матрица не 16x16 - и файлов не найдено (в файловой системе и на SD-карте) - ищем в папке 16x16
   // Если размер матрицы и так 16х16 - второй раз сканировать папки незачем
   if (pictureList.length() == 0 && (pWIDTH != 16 || pHEIGHT != 16)) {
@@ -83,10 +83,10 @@ void initializePictures() {
         if (pictureList.length() != 0) {
           pictureWidth = 16;
           pictureHeight = 16;
-        }    
+        }
       }
     #endif
-  
+
     // Шаг 4. Если в Шаг 2 не нашли слайдов в файловой системе, соответствующих размеру матрицы - ищем слайды в файловой системе в папке '16p16'
     if (pictureList.length() == 0) {
       DEBUGLN(F("Поиск слайдов на FS в папке '16p16'..."));
@@ -95,15 +95,15 @@ void initializePictures() {
       if (pictureList.length() != 0) {
         pictureWidth = 16;
         pictureHeight = 16;
-      }    
+      }
     }
-    
+
   }
 
   // Шаг 5. Если ни одного слайда нигде не найдена - слайды будут формироваться из внктренних кадров анимации "Погода"
   //        Усли хоть что-то найдено в папках файловой системы или на SD-карте - будем использовать найденную анимацию для эффекта "Слайды"
-  if (pictureList.length() == 0) {  
-    // Если подходящих картинок не найдено - будем брать картинки 16x16 - фреймы из эффекта "Погода" 
+  if (pictureList.length() == 0) {
+    // Если подходящих картинок не найдено - будем брать картинки 16x16 - фреймы из эффекта "Погода"
     pictureStorage.clear();
     pictureWidth = 16;
     pictureHeight = 16;
@@ -111,11 +111,11 @@ void initializePictures() {
     tokenCount = CountTokens(IMAGE_LIST, ',');
     for (int i = 0; i < tokenCount; i++) {
       String animName(GetToken(IMAGE_LIST, i + 1, ','));
-      if (animName == "Погода") {        
+      if (animName == "Погода") {
         weatherIndex = i;
         animation_t weather = animations[weatherIndex];
         pictureWidth  = weather.frame_width;
-        pictureHeight = weather.frame_height;        
+        pictureHeight = weather.frame_height;
         for (int j = 0; j < MAX_FRAMES_COUNT; j++) {
           if (weather.frames[j] == NULL) break;
           pictureIndexMax = j + 1;
@@ -123,23 +123,23 @@ void initializePictures() {
         break;
       }
     }
-    
+
     if (pictureIndexMax == 0) {
-      DEBUGLN(F("Слайды не найдены"));  
+      DEBUGLN(F("Слайды не найдены"));
     } else {
-      DEBUGLN(F("Слайды не найдены. Будут использованы картинки эффекта 'Погода'"));  
+      DEBUGLN(F("Слайды не найдены. Будут использованы картинки эффекта 'Погода'"));
     }
-    
+
   } else {
-    
+
     // Печатаем список найденных файлов картинок
     pictureIndexMax = CountTokens(pictureList, ',');
     DEBUG(F("Найдено ")); DEBUG(pictureIndexMax); DEBUG(F(" слайд(oв) размером ")); DEBUG(pictureWidth); DEBUG('x'); DEBUG(pictureHeight); DEBUGLN(':');
     for (int i = 0; i < pictureIndexMax; i++) {
-      DEBUG("   "); DEBUG(GetToken(pictureList, i + 1, ',')); DEBUGLN(".p");  
+      DEBUG("   "); DEBUG(GetToken(pictureList, i + 1, ',')); DEBUGLN(".p");
     }
   }
-  
+
   DEBUGLN();
 }
 
@@ -158,11 +158,11 @@ bool getNextSlide() {
         CRGB color = gammaCorrection(expandColor(clr));
         picture[x + y * weather.frame_width] = color;
       }
-    }      
+    }
   } else {
     // Загрузка картинки из файла. В файле цвета уже в 24-битном формате RGB888 - расширения не требуют
-    String picFile(GetToken(pictureList, pictureIndex + 1, ',')); picFile += ".p";      
-    DEBUG(F("Загрузка слайда '")); DEBUG(picFile); DEBUGLN("'");      
+    String picFile(GetToken(pictureList, pictureIndex + 1, ',')); picFile += ".p";
+    DEBUG(F("Загрузка слайда '")); DEBUG(picFile); DEBUGLN("'");
     String file('/'); file += pictureWidth; file += 'p'; file += pictureHeight; file += '/'; file += picFile;
     String error = openImage(pictureStorage, file, picture, true, pWIDTH, pHEIGHT);
     // Была ошибка при загрузке файла?
@@ -173,27 +173,27 @@ bool getNextSlide() {
 }
 
 void DrawSlide() {
-  CRGB     color, color1, color2;  
+  CRGB     color, color1, color2;
   bool     drawBlack, allBlack;
   int8_t   lim, counter;
-  
+
   uint8_t  effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   FastLED.clear();
 
   // Показ полной картинки
-  if (phase == 0) {    
+  if (phase == 0) {
     for (int y = 0; y < pictureHeight; y++) {
-      for (int x = 0; x < pictureWidth; x++) {      
+      for (int x = 0; x < pictureWidth; x++) {
         idx = x + y * pictureWidth;
         color = picture[idx];
-        color = color.nscale8_video(effectBrightness);    
+        color = color.nscale8_video(effectBrightness);
         drawPixelXY(pic_offset_x + x, pic_offset_y + y, color);
       }
     }
-    return;    
-  }  
+    return;
+  }
 
-  // Фаза 2 (появление) или 4 (скрытие) картинки; loopCounter -- число оставшихся шагов; 
+  // Фаза 2 (появление) или 4 (скрытие) картинки; loopCounter -- число оставшихся шагов;
   // Когда loopCounter == 0 - появление или скрытие акартинки завершено
   allBlack = true;
 
@@ -203,10 +203,10 @@ void DrawSlide() {
     case 2:  // гориз от края к центру:  Height / 2 шагов для движения
     case 3:  // гориз от верха к низу:   Height шагов
     case 4:  // гориз от низа у верху:   Height шагов
-    
+
       counter = (pic_fade == 1 || pic_fade == 2) ? pictureHeight / 2 : pictureHeight;
       for (int y = 0; y < counter; y++) {
-        for (int x = 0; x < pictureWidth; x++) {      
+        for (int x = 0; x < pictureWidth; x++) {
           int16_t idx1 = x + y * pictureWidth;
           int16_t idx2 = x + (pictureHeight - y - 1) * pictureWidth;
           if (pic_fade == 2 || pic_fade == 4) {
@@ -215,36 +215,36 @@ void DrawSlide() {
           } else {
             // 1 или 3
             lim = loopCounter;
-            drawBlack = y < lim;            
-          }          
-          if (phase == 4) drawBlack = !drawBlack;          
+            drawBlack = y < lim;
+          }
+          if (phase == 4) drawBlack = !drawBlack;
           allBlack &= drawBlack;
           if (y == lim) {
             color1 = CHSV(0,0,128);
             color2 = CHSV(0,0,128);
           } else
           if (drawBlack) {
-            color1 = CRGB(0, 0, 0); 
-            color2 = CRGB(0, 0, 0); 
+            color1 = CRGB(0, 0, 0);
+            color2 = CRGB(0, 0, 0);
           } else {
             color1 = picture[idx1];
             color2 = picture[idx2];
-            color1 = color1.nscale8_video(effectBrightness);    
-            color2 = color2.nscale8_video(effectBrightness);    
+            color1 = color1.nscale8_video(effectBrightness);
+            color2 = color2.nscale8_video(effectBrightness);
           }
           drawPixelXY(pic_offset_x + x, pic_offset_y + y, color1);
           if (pic_fade == 1 || pic_fade == 2) {
             drawPixelXY(pic_offset_x + x, pic_offset_y + pictureHeight - y - 1, color2);
           }
         }
-      }       
+      }
       break;
 
     case 5:  // верт от краев к центру:  Width / 2 шагов для движения от края к центру
     case 6:  // верт от центра к краям:  Width / 2 шагов для движения от края к центру
     case 7:  // верт слева направо -     Width шагов
     case 8:  // верт справа налево -     Width шагов
-    
+
       counter = (pic_fade == 5 || pic_fade == 6) ? pictureWidth / 2 : pictureWidth;
       for (int x = 0; x < counter; x++) {
         for (int y = 0; y < pictureHeight; y++) {
@@ -256,30 +256,30 @@ void DrawSlide() {
           } else {
             // 5 или 7
             lim = loopCounter;
-            drawBlack = x < lim;            
-          }          
-          if (phase == 4) drawBlack = !drawBlack;          
+            drawBlack = x < lim;
+          }
+          if (phase == 4) drawBlack = !drawBlack;
           allBlack &= drawBlack;
           if (x == lim) {
             color1 = CHSV(0,0,128);
             color2 = CHSV(0,0,128);
           } else
           if (drawBlack) {
-            color1 = CRGB(0, 0, 0); 
-            color2 = CRGB(0, 0, 0); 
+            color1 = CRGB(0, 0, 0);
+            color2 = CRGB(0, 0, 0);
           } else {
             color1 = picture[idx1];
             color2 = picture[idx2];
-            color1 = color1.nscale8_video(effectBrightness);    
-            color2 = color2.nscale8_video(effectBrightness);    
+            color1 = color1.nscale8_video(effectBrightness);
+            color2 = color2.nscale8_video(effectBrightness);
           }
           drawPixelXY(pic_offset_x + x, pic_offset_y + y, color1);
           if (pic_fade == 5 || pic_fade == 6) {
             drawPixelXY(pic_offset_x + pictureWidth - x - 1, pic_offset_y + y, color2);
           }
         }
-      }       
-      break;    
+      }
+      break;
   }
   if (phase == 4 && allBlack) phase = 1;
 }
@@ -296,40 +296,40 @@ void slideRoutine() {
 
   //  pic_fade  1 - гориз. от центра к краям; 2 - от краев к центру; 3 - от верха к низу; 4 - от низа к верху
   //            5 - верт. от центра к краям;  6 - от краев к центру; 7 - слева направо; 8 - справа налево
-  
+
   if (loadingFlag) {
     // modeCode = MC_SLIDE;
-    if (picture != NULL) { delete [] picture; }    
-    picture = new CRGB[pictureWidth * pictureHeight]; 
+    if (picture != NULL) { delete [] picture; }
+    picture = new CRGB[pictureWidth * pictureHeight];
 
     if (picture == NULL) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       slideRoutineRelease();
       setRandomMode();
-      return;      
-    }        
-    
+      return;
+    }
+
     // Инициализация эффекта завершилась без ошибок
     loadingFlag = false;
     lastMillis  = millis();
     lastMillisX = millis();
     lastMillisY = millis();
-    
+
     phase = 1;                                     // фаза эффекта 0 -  показ картинки; 1 - настройка "появления" картинки;  2 - появление картинки 3 - настройка скрытия картинки 4 - "скрытие" картинки
     pic_fade = random8(0,100) % 8 + 1;             // 1 - гориз. от центра к краям; 2 - от краев к центру; 3 - от верха к низу; 4 - от низа к верху
-                                                   // 5 - верт. от центра к краям;  6 - от краев к центру; 7 - слева направо; 8 - справа налево    
+                                                   // 5 - верт. от центра к краям;  6 - от краев к центру; 7 - слева направо; 8 - справа налево
     FastLED.clear();
-  }  
+  }
 
   uint8_t changeDelay = map8(255 - getEffectScaleParamValue(thisMode),1,30);
-  if (abs((long long)(millis() - lastMillis)) > 1000UL * changeDelay) {
+  if (((uint32_t)(millis() - lastMillis)) > 1000UL * changeDelay) {
     lastMillis = millis();
     // Подошло время смены слайда и мы находимся в фазе "покоя" - перейти к фазе подготовки скрытия картинки
     phase = phase == 0 ? 3 : 1;
-  }  
+  }
   bool nextSlide = phase == 1;  // Фаза 1 - начать отображение нового слайда
   bool changeSlide = nextSlide;
-  
+
   // Время показа слайда вышло - заменить на следующий
   // Если слайд загрузить не удалось - перейти в режим "Анимация"
   if (nextSlide) {
@@ -339,7 +339,7 @@ void slideRoutine() {
       return;
     }
   }
-  
+
   if (phase == 1) {
     pic_fade = random8(0,100) % 8 + 1;
     switch(pic_fade) {
@@ -351,22 +351,22 @@ void slideRoutine() {
       case 6:  loopCounter = pictureWidth / 2;   break;      // верт от центра к краям:  Width / 2 шагов для движения от края к центру
       case 7:  loopCounter = pictureWidth;       break;      // верт слева направо -     Width шагов
       case 8:  loopCounter = pictureWidth;       break;      // верт справа налево -     Width шагов
-    }    
+    }
     phase = 2;
   }
-  
+
   if (phase == 2) {
     // Фаза появления картинки
     changeSlide = true;
-    loopCounter--;    
-    
+    loopCounter--;
+
     // Появление картинки завершено. Перейти к файзе покоя картинки
     if (loopCounter < 0) {
       loopCounter = 0;
       phase = 0;
     }
   }
-  
+
   if (phase == 3) {
     // настройка скрытия картинки - выбрать способ
     // pic_fade = random8(0,100) % 9;
@@ -380,33 +380,33 @@ void slideRoutine() {
       case 6:  loopCounter = pictureWidth / 2;   break;  // верт от центра к краям:  Width / 2 шагов для движения от края к центру
       case 7:  loopCounter = pictureWidth;       break;  // верт слева направо -     Width шагов
       case 8:  loopCounter = pictureWidth;       break;  // верт справа налево -     Width шагов
-    }    
+    }
     phase = 4;
   }
-  
+
   if (phase == 4) {
     // фаза скрытия картинки
     changeSlide = true;
     loopCounter--;
-    
+
     // Скрытие картинки завершено. Перейти к файзе показа следующей картинки
     if (loopCounter < 0) {
       loopCounter = 0;
       phase = 1;
     }
-  } 
+  }
 
   // Отисовка полного кадра и смещение по полю матрицы
   // Ползунок "Вариант" регулирует скорость перемещения картинки слайда по матрице, если размер слайда меньше размера матрицы
-  
+
   // Ползунок "Скорость" регулирует скорость перемещения картинки слайда по матрице, если размер слайда меньше размера матрицы
   // Если ползунок в крайнем левом положении - картинка не движется, стоит по центру матрицы.
   uint8_t moveDelay = getEffectSpeedValue(thisMode);
   if (moveDelay > 252) {
     pic_offset_x = (pWIDTH - pictureWidth) / 2;
-    pic_offset_y = (pHEIGHT - pictureHeight) / 2; 
+    pic_offset_y = (pHEIGHT - pictureHeight) / 2;
     dir_x = 0;
-    dir_y = 0;   
+    dir_y = 0;
     changeSlide = true;
   } else {
     if (pictureWidth >= pWIDTH) {
@@ -414,12 +414,12 @@ void slideRoutine() {
       dir_x = 0;
     }
     if (pictureHeight >= pHEIGHT) {
-      pic_offset_y = (pHEIGHT - pictureHeight) / 2; 
-      dir_y = 0;   
+      pic_offset_y = (pHEIGHT - pictureHeight) / 2;
+      dir_y = 0;
     }
     moveDelay = map8(moveDelay, 5, 200);
     move_delay_x = pWIDTH >= pHEIGHT ? moveDelay * 10 : moveDelay * 10 / 3 * 2;
-    move_delay_y = pWIDTH >= pHEIGHT ? moveDelay * 10 / 3 * 2 : moveDelay * 10 ;    
+    move_delay_y = pWIDTH >= pHEIGHT ? moveDelay * 10 / 3 * 2 : moveDelay * 10 ;
     if (pWIDTH - pictureWidth > 6 && dir_x == 0) dir_x = 1;
     if (pHEIGHT - pictureHeight > 6 && dir_y == 0) dir_y = 1;
     if (dir_x != 0 && millis() - lastMillisX > move_delay_x) {
@@ -452,16 +452,16 @@ void slideRoutine() {
 
   // Параметр "Вариант"
   // getEffectScaleParamValue2(thisMode)
-  
+
   // Если сменился слайд или позиция отображения слайда - перерисовать его на матрице
-  if (changeSlide) {    
+  if (changeSlide) {
     DrawSlide();
     if (phase != 0) delay(20);
   }
 }
 
 void slideRoutineRelease() {
-  if (picture   != NULL) { delete [] picture; picture = NULL; }  
+  if (picture   != NULL) { delete [] picture; picture = NULL; }
 }
 
 #endif

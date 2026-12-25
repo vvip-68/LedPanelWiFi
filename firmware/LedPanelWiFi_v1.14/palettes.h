@@ -1,3 +1,4 @@
+#pragma once
 // ------------------------------------------
 // Палитра для эффекта "Фейерверк"
 // ------------------------------------------
@@ -100,7 +101,7 @@ DEFINE_GRADIENT_PALETTE( Coral_reef_gp ) {
     0,  40,199,197,
    50,  10,152,155,
    96,   1,111,120,
-   96,  43,127,162,
+   97,  43,127,162,
   139,  10, 73,111,
   255,   1, 34, 71};
 
@@ -350,7 +351,7 @@ DEFINE_GRADIENT_PALETTE( Blue_Cyan_Yellow_gp ) {
 const TProgmemRGBGradientPaletteRef gGradientPrizmataPalettes[] = {
 #else
 const TProgmemRGBGradientPalettePtr gGradientPrizmataPalettes[] = {
-#endif  
+#endif
   Sunset_Real_gp,
   es_rivendell_15_gp,
   es_ocean_breeze_036_gp,
@@ -383,12 +384,12 @@ const TProgmemRGBGradientPalettePtr gGradientPrizmataPalettes[] = {
   BlacK_Blue_Magenta_White_gp,
   BlacK_Magenta_Red_gp,
   BlacK_Red_Magenta_Yellow_gp,
-  Blue_Cyan_Yellow_gp 
+  Blue_Cyan_Yellow_gp
 };
 
 #if FASTLED_VERSION >= 3009000
 const TProgmemRGBGradientPaletteRef gGradientShadowsPalettes[] = {
-#else  
+#else
 const TProgmemRGBGradientPalettePtr gGradientShadowsPalettes[] = {
 #endif
   Sunset_Real_gp,
@@ -423,10 +424,10 @@ const TProgmemRGBGradientPalettePtr gGradientShadowsPalettes[] = {
   BlacK_Blue_Magenta_White_gp,
   BlacK_Magenta_Red_gp,
   BlacK_Red_Magenta_Yellow_gp,
-  Blue_Cyan_Yellow_gp 
+  Blue_Cyan_Yellow_gp
 };
-  
-#if FASTLED_VERSION >= 3009000  
+
+#if FASTLED_VERSION >= 3009000
 const uint8_t gGradientPrizmataPaletteCount = sizeof( gGradientPrizmataPalettes) / sizeof( TProgmemRGBGradientPaletteRef );
 const uint8_t gGradientShadowsPaletteCount = sizeof( gGradientShadowsPalettes) / sizeof( TProgmemRGBGradientPaletteRef );
 #else

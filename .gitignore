@@ -1,6 +1,9 @@
 .gitattributes
+!/.githooks/.gitattributes
 .pio
+.build/
 .vscode
 user_*.ini
 /*.hex
 /web/.angular
+/AGENTS.md

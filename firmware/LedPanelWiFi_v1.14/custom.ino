@@ -6,16 +6,16 @@ void customRoutine(uint8_t aMode) {
 }
 
 void doEffectWithOverlay(uint8_t aMode) {
-  
+
   bool clockReady = clockTimer.isReady();
   bool textReady = textTimer.isReady();
 
-  bool effectReady = aMode == MC_IMAGE || effectTimer.isReady(); // "Анимация" использует собственные "таймеры" для отрисовки - отрисовка без задержек; Здесь таймер опрашивать нельзя - он после опроса сбросится. 
-                                                                 //  А должен читаться в эффекте анимации, проверяя не пришло ли время отрисовать эффект фона    
-                                                                 
-  // Проверить есть ли активное событие текста? 
+  bool effectReady = aMode == MC_IMAGE || effectTimer.isReady(); // "Анимация" использует собственные "таймеры" для отрисовки - отрисовка без задержек; Здесь таймер опрашивать нельзя - он после опроса сбросится.
+                                                                 //  А должен читаться в эффекте анимации, проверяя не пришло ли время отрисовать эффект фона
+
+  // Проверить есть ли активное событие текста?
   // Если нет - после проверки  momentTextIdx = -1 и momentIdx = -1
-  // Если есть - momentTextIdx - индекс текста для вывода в зависимости от ДО или ПОСЛЕ события текущее время; momentIdx - активная позиция в массиве событий moments[] 
+  // Если есть - momentTextIdx - индекс текста для вывода в зависимости от ДО или ПОСЛЕ события текущее время; momentIdx - активная позиция в массиве событий moments[]
   if (init_time) {
 
     checkMomentText();
@@ -29,20 +29,20 @@ void doEffectWithOverlay(uint8_t aMode) {
 
       String text(getTextByIndex(currentTextLineIdx));
       if (text.length() > 0 && text[0] == '-') text = text.substring(1);
-      
+
       while (text.indexOf("{-}") >= 0) text.replace("{-}","");
       currentText = text;
       ignoreTextOverlaySettingforEffect = textOverlayEnabled;
       loadingTextFlag = true;
     }
-    
+
   }
 
   // Оверлей нужен для всех эффектов, иначе при малой скорости эффекта и большой скорости часов поверх эффекта буквы-цифры "смазываются"
   bool textOvEn  = ((textOverlayEnabled && (getEffectTextOverlayUsage(aMode))) || ignoreTextOverlaySettingforEffect) && !isTurnedOff && (!isNightClock || (isNightClock && textIndecies.length() > 0)) && thisMode < MAX_EFFECT;
   bool clockOvEn = clockOverlayEnabled && (getEffectClockOverlayUsage(aMode) || thisMode == MC_CLOCK) && thisMode != MC_DRAW && thisMode != MC_LOADIMAGE;
   bool needStopText = false;
-  
+
   String out;
 
   // Если команда отображения текущей строки передана из приложения или
@@ -53,12 +53,12 @@ void doEffectWithOverlay(uint8_t aMode) {
 
     // Обработать следующую строку для отображения, установить параметры;
     // Если нет строк к отображению - продолжать отображать оверлей часов
-    
+
     if (prepareNextText(currentText)) {
-      moment_active = momentTextIdx >= 0;      
+      moment_active = momentTextIdx >= 0;
       fullTextFlag = false;
       loadingTextFlag = false;
-      showTextNow = true;                  // Флаг переключения в режим текста бегущей строки 
+      showTextNow = true;                  // Флаг переключения в режим текста бегущей строки
       textCurrentCount = 0;                // Сбросить счетчик количества раз, сколько строка показана на матрице;
       textStartTime = millis();            // Запомнить время начала отображения бегущей строки
 
@@ -78,20 +78,20 @@ void doEffectWithOverlay(uint8_t aMode) {
       doc.clear();
       doc["act"] = F("TEXT");
       doc["run"] = true;
-      
+
       if (textHasDateTime) {
         outText = processDateMacrosInText(currentText);         // Обработать строку, превратив макросы даты в отображаемые значения
         if (outText.length() == 0) {                            // Если дата еще не инициализирована - вернет другую строку, не требующую даты
           outText = currentText;
-        }      
+        }
       } else {
         outText = currentText;
       }
 
       doc["text"] = outText;
-      serializeJson(doc, out);    
+      serializeJson(doc, out);
       doc.clear();
-      
+
       SendWeb(out, TOPIC_TXT);
 
       #if (USE_MP3 == 1)
@@ -104,20 +104,20 @@ void doEffectWithOverlay(uint8_t aMode) {
         runTextSoundRepeat = false;
         runTextSoundFirst = true;
         runTextSoundTime = millis();
-      #endif      
+      #endif
     }
-    
+
   } else
 
   // Если строка отображается, но флаг разрешения сняли - прекратить отображение
   if (showTextNow && !textOvEn) {
     ignoreTextOverlaySettingforEffect = false;
     needStopText = true;
-  } else 
-  
+  } else
+
   // Если находимся в режиме бегущей строки и строка полностью "прокручена" или сняли разрешение на отображение бегущей строки - переключиться в режим отображения часов оверлеем
   // С учетом того, показана ли строка нужное количество раз или указанную продолжительность по времени
-  if (showTextNow && fullTextFlag && !moment_active) {  
+  if (showTextNow && fullTextFlag && !moment_active) {
     if (textShowTime > 0) {
       // Показ строки ограничен по времени
       if ((millis() - textStartTime) > (textShowTime * 1000UL)) {
@@ -126,7 +126,7 @@ void doEffectWithOverlay(uint8_t aMode) {
     } else {
       // Ограничение по количеству раз отображения строки
       // Увеличить счетчик показа бегущей строки; Сколько раз нужно показать - инициализируется в textShowCount во время получения и обработки очередной бегущей строки
-      textCurrentCount++;                  
+      textCurrentCount++;
       // Если текст уже показан нужное количество раз - переключиться в режим отображения часов поверх эффектов
       if (textCurrentCount >= textShowCount) {
         needStopText = true;
@@ -143,16 +143,16 @@ void doEffectWithOverlay(uint8_t aMode) {
     rescanTextEvents();
   }
 
-  // Отображался IP-адрес или версия прошики и показ строки завершен - включить режим 
-  if (thisMode == MC_TEXT && (wifi_print_ip_text || wifi_print_version) && fullTextFlag) {   
+  // Отображался IP-адрес или версия прошики и показ строки завершен - включить режим
+  if (thisMode == MC_TEXT && (wifi_print_ip_text || wifi_print_version) && fullTextFlag) {
     wifi_print_ip = false;
     wifi_print_ip_text = false;
     wifi_print_version = false;
-    if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId < SPECIAL_EFFECTS_START) 
+    if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId < SPECIAL_EFFECTS_START)
       setSpecialMode(saveSpecialModeId);
     else {
       if (saveMode >= MAX_EFFECT) {
-        setRandomMode(); 
+        setRandomMode();
       } else {
         setEffect(saveMode);
       }
@@ -160,8 +160,8 @@ void doEffectWithOverlay(uint8_t aMode) {
   }
 
   // Нужно прекратить показ текста бегущей строки
-  if (needStopText || mandatoryStopText) {    
-    showTextNow = false; 
+  if (needStopText || mandatoryStopText) {
+    showTextNow = false;
     mandatoryStopText = false;
 
     ResetRunningTextFlags();
@@ -169,7 +169,7 @@ void doEffectWithOverlay(uint8_t aMode) {
 
     // Если макросом {#N} была определена слудующая строк и именно она отображалась - сбросить, т.к. действие завершено
     if (currentTextLineIdx >= 0 && currentTextLineIdx == nextTextLineIdx) nextTextLineIdx = -1;
-    
+
     ignoreTextOverlaySettingforEffect = nextTextLineIdx >= 0;
     specialTextEffectParam = -1;
     macrosTextLineIdx = -1;
@@ -186,14 +186,14 @@ void doEffectWithOverlay(uint8_t aMode) {
     if (saveEffectBeforeText >= 0 || useSpecialBackColor) {
       loadingFlag = specialTextEffect != saveEffectBeforeText || useSpecialBackColor;  // Восстановленный эффект надо будет перезагрузить, т.к. иначе эффекты с оверлеем будут использовать оставшийся от спецэффекта/спеццвета фон
       saveEffectBeforeText = -1;                                                       // Сбросить сохраненный / спецэффект
-      specialTextEffect = -1;    
+      specialTextEffect = -1;
       useSpecialBackColor = false;
     }
 
     // Текст мог быть на фоне другого эффекта, у которого свой таймер.
     // После остановки отображения текста на фоне эффекта, установить таймер текущего эффекта
     setTimersForMode(thisMode);
-    
+
     // Если к показу задана следующая строка - установить время показа предыдущей в 0, чтобы
     // следующая строка начала показываться немедленно, иначе - запомнить время окончания показа строки,
     // от которого отсчитывается когда начинать следующий показ
@@ -210,14 +210,14 @@ void doEffectWithOverlay(uint8_t aMode) {
       runTextSoundFirst = true;
       runTextSoundTime = 0;
     #endif
-    
+
     doc.clear();
     doc["act"] = F("TEXT");
     doc["run"] = false;
 
-    serializeJson(doc, out);    
+    serializeJson(doc, out);
     doc.clear();
-    
+
     SendWeb(out, TOPIC_TXT);
 
     // Если показ завершен и к отображению задана следующая строка - не нужно рисовать эффекты и все прочее - иначе экран мелькает
@@ -239,15 +239,15 @@ void doEffectWithOverlay(uint8_t aMode) {
   if (millis() - showDateStateLastChange > ((clock_cycle_phase & 0x01) == 0 ? clock_cycle_T1 : clock_cycle_T2) * 1000L) {
     showDateStateLastChange = millis();
     if (++clock_cycle_phase > 3) clock_cycle_phase = 0;
-  }  
+  }
 
   if (effectReady) {
     if (showTextNow) {
-      
+
       #if (USE_MP3 == 1)
         if (runTextSound >= 0 && playingTextSound != runTextSound) {
-          if (isDfPlayerOk && noteSoundsCount > 0) {            
-            if (runTextSoundFirst && (millis() - runTextSoundTime > 100)) { 
+          if (isDfPlayerOk && noteSoundsCount > 0) {
+            if (runTextSoundFirst && (millis() - runTextSoundTime > 100)) {
               playingTextSound = runTextSound;
               runTextSoundFirst = false;
               dfPlayer.setVolume(constrain(maxAlarmVolume,1,30));  Delay(GUARD_DELAY);
@@ -262,7 +262,7 @@ void doEffectWithOverlay(uint8_t aMode) {
             runTextSoundTime = millis();
           }
         }
-      #endif      
+      #endif
 
       // Если указан другой эффект, поверх которого бежит строка - отобразить его
       if (!isNightClock) {
@@ -271,7 +271,7 @@ void doEffectWithOverlay(uint8_t aMode) {
             // Если заказанный эффект не тот же, что сейчас воспроизводится или если эффект имеет вариант - выполнить инициализацию эффекта
             setTimersForMode(specialTextEffect);
             loadingFlag = (specialTextEffect != saveEffectBeforeText) || (specialTextEffectParam >= 0 && getParam2ForMode(specialTextEffect).charAt(0) != 'X');
-          }        
+          }
           processEffect(specialTextEffect);
         } else if (useSpecialBackColor) {
           fillAll(specialBackColor);
@@ -342,14 +342,14 @@ void doEffectWithOverlay(uint8_t aMode) {
 
     // Смещение движущихся часов - движется центр отображения, для часов - позиция по разделительным точкам ЧЧ:MM,
     // для календаря - точка разделения ДД.ММ
-    if (debug_hours >= 0 && debug_move != 0) {    
+    if (debug_hours >= 0 && debug_move != 0) {
       CLOCK_XC += debug_move;
       // Взять максимальную ширину из блока часов или календаря
       // Если правый край часов/календаря ушел за левый край матрицы - считать снова с правого края матрицы
       // Если левый край часов/календаря ушел за правый край матрицы - считать снова с нуля
-      uint8_t width = max(clockW, calendarW);    
+      uint8_t width = max(clockW, calendarW);
       #if (USE_WEATHER ==1)
-      if (useWeather > 0 && init_weather && weather_ok) width = max(width, temperatureW);    
+      if (useWeather > 0 && init_weather && weather_ok) width = max(width, temperatureW);
       #endif
       if (CLOCK_XC < 0) {
         if (vDEVICE_TYPE == 0) {
@@ -359,7 +359,7 @@ void doEffectWithOverlay(uint8_t aMode) {
             CLOCK_XC = pWIDTH + width / 2 - 1;
           }
         }
-      } else          
+      } else
       if (CLOCK_XC >= pWIDTH) {
         if (vDEVICE_TYPE == 0) {
           CLOCK_XC = 0;
@@ -368,7 +368,7 @@ void doEffectWithOverlay(uint8_t aMode) {
             CLOCK_XC = -(width / 2);
           }
         }
-      }           
+      }
       debug_move = 0;
     }
 
@@ -376,17 +376,17 @@ void doEffectWithOverlay(uint8_t aMode) {
     if (debug_cross && debug_hours >= 0 && debug_mins >= 0) {
       uint8_t Y = pHEIGHT / 2;
       for (int8_t i = 0; i < pWIDTH; i++) {
-        drawPixelXY(i, Y, CRGB::Yellow);      
+        drawPixelXY(i, Y, CRGB::Yellow);
       }
       for (int8_t i = 0; i < pHEIGHT; i++) {
-        drawPixelXY(getClockX(CLOCK_XC), i, CRGB::Yellow);      
-      }    
+        drawPixelXY(getClockX(CLOCK_XC), i, CRGB::Yellow);
+      }
     }
-    
-    // Если время инициализировали и пришло время его показать - нарисовать часы поверх эффекта
-    if (init_time && ((clockOvEn || aMode == MC_CLOCK) && thisMode != MC_DRAW && thisMode != MC_LOADIMAGE)) {    
 
-      // Рассчитать нужно ли показывать часы / календарь / температуру в текущей фазе цикла отображения 
+    // Если время инициализировали и пришло время его показать - нарисовать часы поверх эффекта
+    if (init_time && ((clockOvEn || aMode == MC_CLOCK) && thisMode != MC_DRAW && thisMode != MC_LOADIMAGE)) {
+
+      // Рассчитать нужно ли показывать часы / календарь / температуру в текущей фазе цикла отображения
       // clock_cycle_F1 - Флаги отображения часов/календаря в циклах T1-T4     Если бит =1 для текущей фазы цикла - отображать, если 0 - не отображать.
       // clock_cycle_F2 - Флаги отображения температуры в циклах T1-T4
 
@@ -397,11 +397,11 @@ void doEffectWithOverlay(uint8_t aMode) {
       #if (USE_WEATHER == 1)
       if (needShowTemperature) needShowTemperature = useWeather > 0 && init_weather && weather_ok;
       #endif
-      
+
       // Если сейчас отображается бегущая строка - проверить - должны ли часы / календарь / температура отображаться во время бегущей строки
       // hide_on_text_running - флаги: скрывать при бегущей строке b0 - часы  b1 - календарь  b2 - температуру
       if (showTextNow) {
-        if (needShowClock) needShowClock = (hide_on_text_running & 0x01) == 0;                 // Если бит в hide_on_text_running установлен - маскирование даст не 0 - значит скрывать 
+        if (needShowClock) needShowClock = (hide_on_text_running & 0x01) == 0;                 // Если бит в hide_on_text_running установлен - маскирование даст не 0 - значит скрывать
         if (needShowCalendar) needShowCalendar = (hide_on_text_running & 0x02) == 0;
         if (needShowTemperature) needShowTemperature = (hide_on_text_running & 0x04) == 0;
       }
@@ -426,7 +426,7 @@ void doEffectWithOverlay(uint8_t aMode) {
   // Если нужно выводить текст бегущей строки - рассчитать его позицию относительно текста экрана.
   // Прямоугольник во всю ширину экрана, высота прямоугольника - высота буквы шрифта.
   // При расчете учитывается заданное смещение относительно горизонтального центра экрана - textOffsetY
-  if (needShowText) {   
+  if (needShowText) {
     calcTextRectangle();                                 // Вычислить позицию и размеры блока под оверлей бегущей строки
   }
 
@@ -435,7 +435,7 @@ void doEffectWithOverlay(uint8_t aMode) {
     // Есть следующие режима отображения часов / температуры / календаря
     // 1. Традиционный - часы, температура и календарь отображаюься единым блоком:
     //    - Горизонтальные часы
-    //      - Часы в верхней строке при двухстрочном режиме, правый край температуры выровнен справым краем часов 
+    //      - Часы в верхней строке при двухстрочном режиме, правый край температуры выровнен справым краем часов
     //      - Температура в нижней строке  при двухстрочном режиме или за часами справа при однострочном режиме, с учетом настроенного размещения "под часами" / "за часами"
     //    - Вертикалльные часы (если лдоступны две строки)
     //       - Часы в двух строках - часы вверху, минуты внизу
@@ -459,9 +459,9 @@ void doEffectWithOverlay(uint8_t aMode) {
     if (needShowTemperature && temp_place != 3) {
       // Если часы вертикальные - они не могут отображаться вместе с температурой - часы отключить
       if (needShowClock && CLOCK_ORIENT == 1) needShowClock = false;
-      if (needShowClock) {        
+      if (needShowClock) {
         // Если часы отображаются - температуру разместить под часами (сдвинув их наверх) или за часами, сдвинув их влево
-        // так, чтобы пересечение областей часов и температуры были ...        
+        // так, чтобы пересечение областей часов и температуры были ...
         if (temp_place == 0) {
 
           // Температура одновременно с часами, температура ПОД ЧАСАМИ
@@ -474,7 +474,7 @@ void doEffectWithOverlay(uint8_t aMode) {
           int8_t shiftXc = 0;
           int8_t shiftXt = 0;
           if (clockW > temperatureW) {
-             shiftXt = (clockW - temperatureW) / 2;             
+             shiftXt = (clockW - temperatureW) / 2;
           } else {
              shiftXc = (temperatureW - clockW) / 2;
           }
@@ -490,15 +490,15 @@ void doEffectWithOverlay(uint8_t aMode) {
           // Температура одновременно с часами, температура СПРАВА ОТ ЧАСОВ
           // Изначально и часы и температура находятся по центру матрицы.
           // Нужно разнести их так, чтобы левый край температуры через 2 столбца был присоединен к правому краю часов
-          // Затем объединенный прямоугольник центрировать относительно текущей позиции CLOCK_XC, затем - сдвинуть по clockOffsetX и clockOffsetY          
+          // Затем объединенный прямоугольник центрировать относительно текущей позиции CLOCK_XC, затем - сдвинуть по clockOffsetX и clockOffsetY
 
-          // Размеры нового объединенного прямоугольника часов и погоды 
+          // Размеры нового объединенного прямоугольника часов и погоды
           int8_t newW = clockW + temperatureW + 2;
           int8_t shiftClockX = (newW - clockW) / 2;
           int8_t newClockX = clockX - shiftClockX;
           int8_t newTempX = newClockX + clockW + 2;
           int8_t shiftTempX = newTempX - temperatureX;
-      
+
           shiftClockPosition(clockOffsetX - shiftClockX, clockOffsetY);         CLOCK_X += (clockOffsetX - shiftClockX);
           shiftTemperaturePosition(clockOffsetX + shiftTempX, clockOffsetY);    TEMP_X  += (clockOffsetX + shiftTempX);
 
@@ -510,7 +510,7 @@ void doEffectWithOverlay(uint8_t aMode) {
         shiftTemperaturePosition(clockOffsetX, clockOffsetY);                       TEMP_X  += clockOffsetX;
 
       }
-   
+
       isClockPlacementCompleted = true;
 
       // Если в данном режиме отображается температура - и для календаря указано "на месте часов" - календарь не может отображаться - место занято.
@@ -527,7 +527,7 @@ void doEffectWithOverlay(uint8_t aMode) {
 
     if (needShowCalendar && cald_place != 3) {
       // Для автоматического режима, когда календарь отображается на месте часов не может быть одновременного отображения часов и календаря - они наложатся друг на друга.
-      // Если для данного режима указано отображение часов - это ошибка - отдать предпочтение отображению календаря. 
+      // Если для данного режима указано отображение часов - это ошибка - отдать предпочтение отображению календаря.
       // Если нужно - надо настроить отображение часов / календаря / температуры в настройках цикла.
       shiftCalendarPosition(clockOffsetX, clockOffsetY);                            CALENDAR_X += clockOffsetX;
       needShowClock = false;
@@ -542,8 +542,8 @@ void doEffectWithOverlay(uint8_t aMode) {
     //    уйдет за левый край матрицы, справа появится только после того, епе правй край макс. широкого блока уйдет за левый край матрицы
     // Все позиции и смещения рассчитываются относиттельно центра экрана
     //
-    
-    #if (USE_WEATHER == 1)      
+
+    #if (USE_WEATHER == 1)
     if (needShowTemperature && temp_place == 3) {
       // Произвольное размещение температуры
       if (tempOffsetX != 0 || tempOffsetY != 0) {
@@ -561,30 +561,30 @@ void doEffectWithOverlay(uint8_t aMode) {
 
     bool isClockOverlayGot = false;
     bool isCalendarOverlayGot = false;
-    #if (USE_WEATHER == 1)      
+    #if (USE_WEATHER == 1)
     bool isTemperatureOverlayGot = false;
     #endif
     bool isTextOverlayGot = false;
 
-    // Сохранить оверлей - область узора на экране поверх которого будут выведены часы / температура / календарь 
+    // Сохранить оверлей - область узора на экране поверх которого будут выведены часы / температура / календарь
     if (needShowClock)       { saveClockOverlay();    isClockOverlayGot = true; }
     if (needShowCalendar)    { saveCalendarOverlay(); isCalendarOverlayGot = true; }
     #if (USE_WEATHER == 1)
     if (needShowTemperature) { saveTemperatureOverlay(); isTemperatureOverlayGot = true;}
-    #endif  
+    #endif
 
     // Если цикл не "холостой", а была отрисовка эффекта - и пришло время перерисовать текст - сохранить оверлей под размещения текста
     // MC_CLOCK - ночные/дневные часы; MC_TEXT - показ IP адреса - всё на черном фоне
-    if (needShowText) {   
+    if (needShowText) {
       // Нарисовать оверлеем текст бегущей строки
       calcTextRectangle();                                 // Вычислить позицию и размеры блока под оверлей бегущей строки
       saveTextOverlay();                  // Сохранить оверлей - область узора на экране поверх которого будет выведена бегущая строка
       isTextOverlayGot = true;
     }
-    
-    // Нарисовать часы / температура / календарь 
+
+    // Нарисовать часы / температура / календарь
     if (needShowClock)       drawClock();
-    if (needShowCalendar)    drawCalendar();    
+    if (needShowCalendar)    drawCalendar();
     #if (USE_WEATHER == 1)
     if (needShowTemperature) drawTemperature();
     #endif
@@ -594,10 +594,10 @@ void doEffectWithOverlay(uint8_t aMode) {
     if (needShowText) runningText();        // Нарисовать бегущую строку
 
     // Вывести на матрицу подготовленное изображение
-    FastLEDshow();    
-  
+    FastLEDshow();
+
     // Восстановить пиксели эффекта сохраненные перед наложением часов / температуры / календаря / текста бегущей строки - (оверлей)
-    if (isTextOverlayGot) restoreTextOverlay(); 
+    if (isTextOverlayGot) restoreTextOverlay();
     if (isClockOverlayGot) restoreClockOverlay();
     if (isCalendarOverlayGot) restoreCalendarOverlay();
     #if (USE_WEATHER == 1)
@@ -613,13 +613,13 @@ void doEffectWithOverlay(uint8_t aMode) {
     #if (USE_WEATHER == 1)
     lastTemperatureX = temperatureX; lastTemperatureW = temperatureW;
     #endif
-  }  
+  }
 }
 
-void FastLEDshow() { 
+void FastLEDshow() {
   // Если при трансляции отправлять пакеты чаще E131_FRAME_DELAY мс - они забивают сеть до зависания роутера
   #if (USE_E131 == 1)
-    if (abs((long long)(millis() - prevSendTimer)) > E131_FRAME_DELAY) {
+    if (((uint32_t)(millis() - prevSendTimer)) > E131_FRAME_DELAY) {
       if (workMode == MASTER && (syncMode == PHYSIC || syncMode == LOGIC)) {
         sendE131Screen();
         delay(e131_send_delay);
@@ -627,7 +627,7 @@ void FastLEDshow() {
       prevSendTimer = millis();
     }
   #endif
-  
+
   FastLED.show();
 
   #if defined(ESP8266) // Почему-то на ESP8266 часто вместо выврда на матрицу просто мерцает первый светодиод
@@ -648,22 +648,22 @@ void FastLEDsetBrightness(uint8_t value) {
 }
 
 void processEffect(uint8_t aMode) {
-  
-  // Эффект сменился?  resourcesMode - эффект, который был на предыдущем шаге цикла для которого были выделены ресурсы памяти, aMode - текущий эффект  
+
+  // Эффект сменился?  resourcesMode - эффект, который был на предыдущем шаге цикла для которого были выделены ресурсы памяти, aMode - текущий эффект
   if (resourcesMode != aMode && aMode < MAX_EFFECT) {
-    // Освободить ресурсы (в основном динамическое выделение памяти под работу эффекта)    
+    // Освободить ресурсы (в основном динамическое выделение памяти под работу эффекта)
     releaseEffectResources(resourcesMode);
-    resourcesMode = aMode;        
+    resourcesMode = aMode;
     loadingFlag = true;
-  }  
-  
+  }
+
   #if (DEBUG_MEM_EFF == 1)
     bool saveLoadingFlag = loadingFlag;
     int32_t mem_bef, mem_aft, mem_dif;
     if (saveLoadingFlag) {
       mem_bef = ESP.getFreeHeap();
     }
-  #endif 
+  #endif
 
   switch (aMode) {
     case MC_NOISE_MADNESS:       madnessNoise(); break;
@@ -743,7 +743,7 @@ void releaseEffectResources(uint8_t aMode) {
     int32_t mem_bef, mem_aft, mem_dif;
     mem_bef = ESP.getFreeHeap();
   #endif
-  
+
   switch (aMode) {
     case MC_NOISE_MADNESS:       releaseNoise(); break;
     case MC_NOISE_CLOUD:         releaseNoise(); break;
@@ -851,7 +851,7 @@ void nextModeHandler() {
       effect_order_idx++;
       if (effect_order_idx >= effect_order.length()) effect_order_idx = 0;
       newMode = (String(IDX_LINE).indexOf(effect_order[effect_order_idx]));
-      // Это процедура листания "вперед". Если передистнули на режим SD_CARD, 
+      // Это процедура листания "вперед". Если передистнули на режим SD_CARD,
       // то при последовательном воспроизведении файлов SD-карты нужно индекс сбросить на начало списка
       if (newMode == MC_SDCARD && getEffectScaleParamValue2(MC_SDCARD) == 1) {
         sf_file_idx = 0;
@@ -865,13 +865,13 @@ void nextModeHandler() {
 
   if (newMode < 0) newMode = 0; else
   if (newMode >= MAX_EFFECT) newMode = MAX_EFFECT - 1;
-  
-  set_thisMode(newMode);  
-  
+
+  set_thisMode(newMode);
+
   loadingFlag = true;
   autoplayTimer = millis();
   setTimersForMode(thisMode);
-  
+
   FastLED.clear();
   FastLEDsetBrightness(deviceBrightness);
 }
@@ -884,7 +884,7 @@ void prevModeHandler() {
   }
 
   int8_t newMode = thisMode;
-    
+
   // Берем предыдущий режим по циклу режимов
   // Если режим - SD-карта и установлено последовательное воспроизведение файлов - брать предыдущий файл с SD-карты
   #if (USE_SD == 1)
@@ -892,16 +892,16 @@ void prevModeHandler() {
       if (sf_file_idx == -2 || sf_file_idx >= countFiles) sf_file_idx = countFiles - 1;
       else sf_file_idx--;
       if (sf_file_idx < 0) {
-        sf_file_idx = -2;          
-        effect_order_idx--;  // effect_order_idx имеет тип uint8_t и при переходе через 0 значение будет 255 
+        sf_file_idx = -2;
+        effect_order_idx--;  // effect_order_idx имеет тип uint8_t и при переходе через 0 значение будет 255
         if (effect_order_idx >= effect_order.length()) effect_order_idx = effect_order.length() - 1;
         newMode = (String(IDX_LINE).indexOf(effect_order[effect_order_idx]));
       }
     } else {
-      effect_order_idx--;  // effect_order_idx имеет тип uint8_t и при переходе через 0 значение будет 255 
+      effect_order_idx--;  // effect_order_idx имеет тип uint8_t и при переходе через 0 значение будет 255
       if (effect_order_idx >= effect_order.length()) effect_order_idx = effect_order.length() - 1;
       newMode = (String(IDX_LINE).indexOf(effect_order[effect_order_idx]));
-      // Это процедура листания "назад". Если перелистнули на режим SD_CARD, 
+      // Это процедура листания "назад". Если перелистнули на режим SD_CARD,
       // то при последовательном воспроизведении файлов SD-карты нужно индекс установить на конец списка
       if (newMode == MC_SDCARD && getEffectScaleParamValue2(MC_SDCARD) == 1) {
         sf_file_idx = countFiles - 1;
@@ -912,16 +912,16 @@ void prevModeHandler() {
     if (effect_order_idx >= effect_order.length()) effect_order_idx = effect_order.length() - 1;
     newMode = (String(IDX_LINE).indexOf(effect_order[effect_order_idx]));
   #endif
-      
+
   if (newMode < 0) newMode = 0; else
   if (newMode >= MAX_EFFECT) newMode = MAX_EFFECT - 1;
-  
-  set_thisMode(newMode);  
+
+  set_thisMode(newMode);
 
   loadingFlag = true;
   autoplayTimer = millis();
   setTimersForMode(thisMode);
-  
+
   FastLED.clear();
   FastLEDsetBrightness(deviceBrightness);
 }
@@ -932,12 +932,12 @@ void setTimersForMode(uint8_t aMode) {
     uint8_t efSpeed = getEffectSpeedValue(aMode);
     if (efSpeed == 0) efSpeed = 1;
     // Эти режимы смотрятся (работают) только на максимальной скорости;
-    if (aMode == MC_PAINTBALL || aMode == MC_SWIRL || aMode == MC_FLICKER || aMode == MC_PACIFICA || 
+    if (aMode == MC_PAINTBALL || aMode == MC_SWIRL || aMode == MC_FLICKER || aMode == MC_PACIFICA ||
         aMode == MC_SHADOWS || aMode == MC_PRIZMATA || aMode == MC_FIRE2 ||
-        aMode == MC_WEATHER || aMode == MC_ARKANOID || aMode == MC_TETRIS || 
+        aMode == MC_WEATHER || aMode == MC_ARKANOID || aMode == MC_TETRIS ||
         aMode == MC_PATTERNS || aMode == MC_STARS || aMode == MC_STARS2 || aMode == MC_IMAGE || aMode == MC_SLIDE ||
         aMode == MC_RAINBOW || aMode == MC_CYCLON || aMode == MC_PRIZMATA2 || aMode == MC_SHADOWS2 || aMode == MC_FIREWORKS
-        ) {      
+        ) {
       if (aMode == MC_PATTERNS) {
          uint8_t variant = map8(getEffectScaleParamValue(MC_PATTERNS),0,4);
          if (variant == 0) effectTimer.setInterval(50);
@@ -967,12 +967,12 @@ void setTimersForMode(uint8_t aMode) {
       } else
       if (aMode == MC_ARKANOID) {
         effectTimer.setInterval(50);
-        gameTimer.setInterval(efSpeed);  
+        gameTimer.setInterval(efSpeed);
       } else {
         effectTimer.setInterval(10);
       }
     } else if (aMode == MC_MAZE) {
-      effectTimer.setInterval(50 + 3 * efSpeed);              
+      effectTimer.setInterval(50 + 3 * efSpeed);
     }
     else
       effectTimer.setInterval(efSpeed);
@@ -981,7 +981,7 @@ void setTimersForMode(uint8_t aMode) {
   }
 
   currentTimerEffectId = aMode;
-  
+
   if (!e131_wait_command) {
     set_clockScrollSpeed(getClockScrollSpeed());
     if (clockScrollSpeed <= D_CLOCK_SPEED_MIN) set_clockScrollSpeed(D_CLOCK_SPEED_MIN); // Если clockScrollSpeed == 0 - бегущая строка начинает дергаться.
@@ -999,7 +999,7 @@ void setTimersForMode(uint8_t aMode) {
     if (textScrollSpeed <= D_TEXT_SPEED_MIN) set_textScrollSpeed(D_TEXT_SPEED_MIN); // Если textScrollSpeed == 0 - бегущая строка начинает дергаться.
     if (textScrollSpeed >= D_TEXT_SPEED_MAX) set_textScrollSpeed(D_TEXT_SPEED_MAX);
   }
-  
+
   textTimer.setInterval(textScrollSpeed);
 }
 
@@ -1015,7 +1015,7 @@ void checkIdleState() {
            || (thisMode == MC_SDCARD && play_file_finished)
            #endif
         ) && !(manualMode || e131_wait_command)
-      ) {    
+      ) {
       bool ok = true;
       if (
          (thisMode == MC_TEXT     && !fullTextFlag) ||   // Эффект "Бегущая строка" (показать IP адрес) не сменится на другой, пока вся строка не будет показана полностью
@@ -1032,33 +1032,33 @@ void checkIdleState() {
          || (thisMode == MC_SDCARD && ((vWAIT_PLAY_FINISHED && !play_file_finished) || ((ms - autoplayTimer <= autoplayTime) && play_file_finished && vREPEAT_PLAY) || loadingFlag))
          #endif
       )
-      {        
-        // Если бегущая строка или игра не завершены - смены режима не делать        
+      {
+        // Если бегущая строка или игра не завершены - смены режима не делать
         ok = false;
-      } 
+      }
 
       // Смена режима разрешена
       if (ok) {
         // Если режим не игра и не бегущая строка или один из этих режимов и есть флаг завершения режима -
-        // перейти к следующему режиму; если режим был - бегущая строка - зафиксировать время окончания отображения последней бегущей строки        
+        // перейти к следующему режиму; если режим был - бегущая строка - зафиксировать время окончания отображения последней бегущей строки
         autoplayTimer = millis();
         nextMode();
       }
     }
   } else {
-    if (idleTimer.isReady() && !(isTurnedOff || isNightClock)) {      // таймер холостого режима. Если время наступило - включить автосмену режимов 
+    if (idleTimer.isReady() && !(isTurnedOff || isNightClock)) {      // таймер холостого режима. Если время наступило - включить автосмену режимов
       DEBUGLN(F("Автоматический режим включен по таймеру бездействия."));
       e131_wait_command = false;
-      setManualModeTo(false);      
+      setManualModeTo(false);
       nextMode();
     }
-  }  
+  }
 }
 
 void setIdleTimer() {
-  // Таймер бездействия  
+  // Таймер бездействия
   if (idleTime == 0 || specialMode) {
-    if (!idleTimer.isStopped()) { 
+    if (!idleTimer.isStopped()) {
       DEBUGLN(F("Переход в авторежим отключен"));
       idleTimer.stopTimer();
     }
@@ -1067,7 +1067,7 @@ void setIdleTimer() {
       DEBUG(F("Таймер включения авторежима: "));
       DEBUG(idleTime / 60000UL);
       DEBUGLN(F(" минут(а)"));
-      idleTimer.setInterval(idleTime);    
+      idleTimer.setInterval(idleTime);
     }
   }
   idleTimer.reset();

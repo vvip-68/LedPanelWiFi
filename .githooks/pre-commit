@@ -1,0 +1,141 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+# The firmware sources live in the single folder under firmware/ and the folder
+# name equals the name of the main sketch file: firmware/<name>/<name>.ino.
+# That main file carries the FIRMWARE_VER definition, so it is detected from the
+# index instead of being hardcoded here.
+targets=$(git ls-files -- 'firmware' | awk -F/ 'NF == 3 && $1 == "firmware" {
+    dir = $2; file = $3; base = file
+    sub(/\.ino$/, "", base)
+    if (base != file && base == dir) print $0
+}')
+target_count=$(printf '%s\n' "$targets" | awk 'NF { count++ } END { print count + 0 }')
+if [ "$target_count" -eq 0 ]; then
+    printf '%s\n' 'Commit stopped: no main firmware sketch found in the index;' \
+        'expected the single folder firmware/<name>/ with the main sketch firmware/<name>/<name>.ino.' >&2
+    exit 1
+fi
+if [ "$target_count" -gt 1 ]; then
+    printf '%s\n' "Commit stopped: expected one main firmware sketch, found $target_count:" >&2
+    printf '%s\n' "$targets" | sed 's/^/  /' >&2
+    exit 1
+fi
+target=$(printf '%s\n' "$targets" | awk 'NF { print; exit }')
+if [ ! -f "$target" ]; then
+    printf '%s\n' "Commit stopped: firmware file not found in the working tree: $target" >&2
+    exit 1
+fi
+
+# Matches #define FIRMWARE_VER F("<any product name and version>YYYY.MMDD") and
+# replaces only the trailing YYYY.MMDD date, so the version prefix may change freely.
+version_pattern='^#define FIRMWARE_VER F\("[^"]*[0-9]{4}\.[0-9]{4}"\)'
+version_hint='expected exactly one "#define FIRMWARE_VER F("<name> YYYY.MMDD")" definition'
+
+index_entry=$(git ls-files --stage -- "$target")
+index_entry_count=$(printf '%s\n' "$index_entry" | awk 'NF { count++ } END { print count + 0 }')
+if [ "$index_entry_count" -ne 1 ]; then
+    printf '%s\n' "Commit stopped: expected one stage-0 index entry for $target; found $index_entry_count." >&2
+    exit 1
+fi
+
+index_mode=$(printf '%s\n' "$index_entry" | awk 'NF { print $1 }')
+index_stage=$(printf '%s\n' "$index_entry" | awk 'NF { print $3 }')
+if [ "$index_stage" != 0 ]; then
+    printf '%s\n' "Commit stopped: resolve merge conflicts in $target before committing." >&2
+    exit 1
+fi
+
+index_tmp=''
+index_updated_tmp=''
+worktree_tmp=''
+eol_tmp=''
+cleanup() {
+    [ -z "$index_tmp" ] || rm -f -- "$index_tmp"
+    [ -z "$index_updated_tmp" ] || rm -f -- "$index_updated_tmp"
+    [ -z "$worktree_tmp" ] || rm -f -- "$worktree_tmp"
+    [ -z "$eol_tmp" ] || rm -f -- "$eol_tmp"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+# sed from Git for Windows works in text mode and drops CR, so CRLF files would be
+# rewritten with LF only. Detect the line ending style by bytes (tr is binary safe)
+# and restore CRLF afterwards.
+uses_crlf() {
+    cr=$(tr -cd '\r' < "$1" | wc -c | tr -d ' ')
+    lf=$(tr -cd '\n' < "$1" | wc -c | tr -d ' ')
+    [ "$cr" -gt 0 ] && [ "$cr" -eq "$lf" ]
+}
+restore_crlf() {
+    eol_tmp=$(mktemp)
+    sed -E 's/$/\r/' "$1" > "$eol_tmp"
+    mv "$eol_tmp" "$1"
+    eol_tmp=''
+}
+
+index_tmp=$(mktemp)
+index_updated_tmp=$(mktemp)
+worktree_tmp=$(mktemp)
+git show ":$target" > "$index_tmp"
+
+worktree_crlf=0
+if uses_crlf "$target"; then
+    worktree_crlf=1
+fi
+index_crlf=0
+if uses_crlf "$index_tmp"; then
+    index_crlf=1
+fi
+
+worktree_matches=$(grep -Ec "$version_pattern" "$target" || true)
+index_matches=$(grep -Ec "$version_pattern" "$index_tmp" || true)
+if [ "$worktree_matches" -ne 1 ] || [ "$index_matches" -ne 1 ]; then
+    printf 'Commit stopped: %s in both the working file and index (found %s and %s).\n' \
+        "$version_hint" "$worktree_matches" "$index_matches" >&2
+    exit 1
+fi
+
+version_date=$(date '+%Y.%m%d')
+case "$version_date" in
+    [0-9][0-9][0-9][0-9].[0-9][0-9][0-9][0-9]) ;;
+    *)
+        printf '%s\n' "Commit stopped: system date did not produce YYYY.MMDD: $version_date" >&2
+        exit 1
+        ;;
+esac
+
+sed_expression="s/(^#define FIRMWARE_VER F\\(\"[^\"]*)[0-9]{4}\\.[0-9]{4}(\")/\\1${version_date}\\2/"
+sed -E "$sed_expression" "$target" > "$worktree_tmp"
+sed -E "$sed_expression" "$index_tmp" > "$index_updated_tmp"
+
+if [ "$worktree_crlf" -eq 1 ]; then
+    restore_crlf "$worktree_tmp"
+fi
+if [ "$index_crlf" -eq 1 ]; then
+    restore_crlf "$index_updated_tmp"
+fi
+
+worktree_changed=0
+index_changed=0
+if ! cmp -s "$target" "$worktree_tmp"; then
+    worktree_changed=1
+fi
+if ! cmp -s "$index_tmp" "$index_updated_tmp"; then
+    index_changed=1
+fi
+
+if [ "$worktree_changed" -eq 1 ]; then
+    mv "$worktree_tmp" "$target"
+    worktree_tmp=''
+fi
+if [ "$index_changed" -eq 1 ]; then
+    updated_object=$(git hash-object -w --stdin < "$index_updated_tmp")
+    git update-index --cacheinfo "$index_mode,$updated_object,$target"
+fi
+if [ "$worktree_changed" -eq 1 ] || [ "$index_changed" -eq 1 ]; then
+    printf 'Updated firmware version date to %s for this commit.\n' "$version_date"
+fi

@@ -24,7 +24,7 @@ const uint8_t font5x7[][5] PROGMEM = {
 //{0x3e, 0x41, 0x49, 0x49, 0x30}, // 6 0x36 54
 //{0x01, 0x71, 0x09, 0x05, 0x03}, // 7 0x37 55
 //{0x36, 0x49, 0x49, 0x49, 0x36}, // 8 0x38 56
-//{0x06, 0x49, 0x49, 0x41, 0x3E}, // 9 0x39 57 
+//{0x06, 0x49, 0x49, 0x41, 0x3E}, // 9 0x39 57
 };
 
 // шрифт 3х5 квадратный
@@ -85,9 +85,9 @@ void displayScore(uint16_t score) {
 
   // Считаем сколько '1' в счете. '1' имеет более узкое знакоместо в шрифте - 5x7 - 3 колонки, 3х5 - 1 колонку
   for (uint8_t i=0; i<str.length(); i++) {
-    if (str[i] == '1') num_one++; 
+    if (str[i] == '1') num_one++;
   }
-  
+
   if (score_size == 1) {
     // Выбран шрифт 5x7/ Вычисляем сколько нужно для отображения счета
     score_width = str_len * 5 + (str_len - 1) - num_one * 2;   // кол-во цифр 5x7 плюс пробелы между цифрами минус коррекция ширины '1'
@@ -99,7 +99,7 @@ void displayScore(uint16_t score) {
       for (uint8_t i=0; i<str.length(); i++) {
         c = str[i];
         drawDigit5x7((c - '0'), X, Y, GLOBAL_COLOR_2);
-        if (c == '1') X += 4; else X += 6; 
+        if (c == '1') X += 4; else X += 6;
       }
     }
   }
@@ -107,19 +107,19 @@ void displayScore(uint16_t score) {
   if (score_size == 0) {
     score_width = str_len * 3 + (str_len - 1) - num_one * 2;   // кол-во цифр 3x5 плюс пробелы между цифрами минус коррекция ширины '1'
     while (score_width > pWIDTH) {
-      // Ширина цифр счета не вмещается в матрицу - удалить левую цифру счета 
+      // Ширина цифр счета не вмещается в матрицу - удалить левую цифру счета
       str = str.substring(1);
       str_len = str.length();
       score_width = str_len * 3 + (str_len - 1) - num_one * 2;   // кол-во цифр 3x5 плюс пробелы между цифрами минус коррекция ширины '1'
     }
-    
+
     // Позиция начала вывода счета на матрицу
     X = (pWIDTH - score_width) / 2;
     Y = pHEIGHT / 2 - 3;
     for (uint8_t i=0; i<str.length(); i++) {
       c = str[i];
       drawDigit3x5((c - '0'), X, Y, GLOBAL_COLOR_2);
-      if (c == '1') X += 2; else X += 4; 
+      if (c == '1') X += 2; else X += 4;
     }
   }
 }
@@ -202,7 +202,7 @@ void drawPixelXYF(float x, float y, CRGB color) {
   if (leds == nullptr) return;
   // extract the fractional parts and derive their inverses
   uint8_t xx = (x - (int)x) * 255, yy = (y - (int)y) * 255, ix = 255 - xx, iy = 255 - yy;
-  
+
   // calculate the intensities for each affected pixel
   #define WU_WEIGHT(a,b) ((uint8_t) (((a)*(b)+(a)+(b))>>8))
 
@@ -326,11 +326,11 @@ void drawCircleF(float x0, float y0, float radius, CRGB color) {
 int16_t getPixelNumber(int8_t x, int8_t y) {
 
   if (x < 0 || x >= pWIDTH || y < 0 || y >= pHEIGHT) return -1;
-  
+
   uint8_t xx,yy,ww,sx,sy,mx,my,mw,snum,num;
 
   if (sMATRIX_TYPE == 0 || sMATRIX_TYPE == 1) {
-    
+
     // --------------------------------------------------
     // Матрица состоит из одного сегмента, адресация по углу подключения, типу, направлению
     // --------------------------------------------------
@@ -339,7 +339,7 @@ int16_t getPixelNumber(int8_t x, int8_t y) {
       xx = THIS_X(x, y);
       yy = THIS_Y(x, y);
       ww = THIS_W();
-    
+
       return (yy % 2 == 0 || sMATRIX_TYPE == 1)
           ? yy * ww + xx // если чётная строка
           : yy * ww + ww - xx - 1; // если нечётная строка
@@ -348,30 +348,30 @@ int16_t getPixelNumber(int8_t x, int8_t y) {
     // --------------------------------------------------
     // Матрица - сборная, состоит из нескольких сегментов, адресация по углу подключения, типу, направлению
     // --------------------------------------------------
-    
+
     sx = x / sWIDTH;    // номер сегмента по ширине
     sy = y / sHEIGHT;   // номер сегмента по высоте
     x = x % sWIDTH;     // позиция x относительно сегмента
     y = y % sHEIGHT;    // позиция y относительно сегмента
-  
+
     // Номер сегмента в последовательности сборной матрицы
     mx = THIS_SX(sx, sy);
     my = THIS_SY(sx, sy);
     mw = THIS_SW();
-  
+
     snum = (my % 2 == 0 || mTYPE == 1)
         ? my * mw + mx           // если чётная строка мета-матрицы
         : my * mw + mw - mx - 1; // если нечётная строка мета-матрицы
-    
+
     // Номер дода в сегменте
     xx = THIS_X(x, y);
     yy = THIS_Y(x, y);
     ww = THIS_W();
-    
+
     num = (yy % 2 == 0 || sMATRIX_TYPE == 1)
-        ? yy * ww + xx           // если чётная строка 
-        : yy * ww + ww - xx - 1; // если нечётная строка  
-  
+        ? yy * ww + xx           // если чётная строка
+        : yy * ww + ww - xx - 1; // если нечётная строка
+
     return snum * sWIDTH * sHEIGHT + num;
   }
 
@@ -382,8 +382,8 @@ int16_t getPixelNumber(int8_t x, int8_t y) {
     // Адресация диодов с сипользованием карты индексов
     // --------------------------------------------------
     #if (MATRIX_INDEX == 1)
-      // Карта индексов загружена из файла в массив int16_t* imap[]      
-      if (imap != NULL && x >= 0 && x < pWIDTH && y >= 0 && y < pHEIGHT && arrIndex < NUM_LEDS) {        
+      // Карта индексов загружена из файла в массив int16_t* imap[]
+      if (imap != NULL && x >= 0 && x < pWIDTH && y >= 0 && y < pHEIGHT && arrIndex < NUM_LEDS) {
         index = imap[arrIndex];
       }
     #else
@@ -394,7 +394,7 @@ int16_t getPixelNumber(int8_t x, int8_t y) {
     #endif
     return index;
   }
-  
+
   return -1;
 }
 
@@ -550,7 +550,7 @@ uint32_t HEXtoInt(const String& sValue) {
 
 // uint32_t to Hex string
 String IntToHex(uint32_t value) {
-  String sHex("00000");  
+  String sHex("00000");
   sHex.reserve(8);
   sHex += String(value, HEX);
   uint8_t len = sHex.length();
@@ -581,15 +581,15 @@ uint32_t CountTokens(const String &str, char separator) {
   String l_str(str);
 
   l_str.trim();
-  
+
   if (l_str.length() <= 0) return 0;
   pos = l_str.indexOf(separator);
-  
+
   while (pos >= 0) {
     count++;
     pos = l_str.indexOf(separator, pos + 1);
   }
-  
+
   return ++count;
 }
 
@@ -615,7 +615,7 @@ String GetToken(const String& str, uint32_t index, char separator) {
       }
     }
   }
-  
+
   return str.substring(pos_start, pos_end);
 }
 
@@ -624,7 +624,7 @@ uint32_t getColorInt(CRGB color) {
 }
 
 // Вычисление значения яркости эффектов по отношению к общей яркости
-// Общая яркость регулируется через FastLED.setBrightness(); 
+// Общая яркость регулируется через FastLED.setBrightness();
 // Вычисленная яркость эффекта влияет на компонент яркости V в модели HCSV
 uint8_t getBrightnessCalculated([[maybe_unused]] uint8_t brightness, uint8_t contrast) {
   // В данном варианте общая яркость не учитывается в расчете
@@ -647,7 +647,7 @@ String getMonthString(uint8_t month) {
     case 11: sMnth = FPSTR(SMonth_11); break;
     case 12: sMnth = FPSTR(SMonth_12); break;
     default: sMnth = "";                break;
-  }  
+  }
   return sMnth;
 }
 
@@ -667,7 +667,7 @@ String getMonthShortString(uint8_t month) {
     case 11: sMnth = FPSTR(SMnth_11); break;
     case 12: sMnth = FPSTR(SMnth_12); break;
     default: sMnth = "";               break;
-  }  
+  }
   return sMnth;
 }
 
@@ -682,7 +682,7 @@ String getWeekdayString(uint8_t wd) {
     case  6: str = FPSTR(SDayFull_6); break;
     case  7: str = FPSTR(SDayFull_7); break;
     default: str = "";                 break;
-  }  
+  }
   return str;
 }
 
@@ -697,7 +697,7 @@ String getWeekdayShortString(uint8_t wd) {
     case  6: str = FPSTR(SDayShort_6); break;
     case  7: str = FPSTR(SDayShort_7); break;
     default: str = "";                  break;
-  }  
+  }
   return str;
 }
 
@@ -712,7 +712,7 @@ String getWeekdayShortShortString(uint8_t wd) {
     case  6: str = FPSTR(SDayShrt_6); break;
     case  7: str = FPSTR(SDayShrt_7); break;
     default: str = "";                 break;
-  }  
+  }
   return str;
 }
 
@@ -723,7 +723,7 @@ String WriteDays(uint16_t iDays) {
   iDays = iDays %10;
   if (iDays2 == 1) return FPSTR(SDayForm_1);                        // F(" дней")
   if (iDays  == 1) return FPSTR(SDayForm_2);                        // F(" день")
-  if (iDays  >= 2 && iDays <= 4) return FPSTR(SDayForm_3);          // F(" дня") 
+  if (iDays  >= 2 && iDays <= 4) return FPSTR(SDayForm_3);          // F(" дня")
   return FPSTR(SDayForm_1);                                         // F(" дней")
 }
 
@@ -735,7 +735,7 @@ String WriteHours(uint8_t iHours) {
 
 String WriteMinutes(uint8_t iMinutes){
   if (iMinutes >= 5 && iMinutes <= 20) return FPSTR(SMinuteForm_1);  // F(" минут")
-  iMinutes = iMinutes %10; 
+  iMinutes = iMinutes %10;
   if (iMinutes == 1) return FPSTR(SMinuteForm_2);                    // F(" минута")
   if (iMinutes >= 2 && iMinutes <= 4) return FPSTR(SMinuteForm_3);   // F(" минуты")
   return FPSTR(SMinuteForm_1);                                       // F(" минут")
@@ -759,17 +759,17 @@ uint16_t getCrc16(uint8_t * data, uint16_t len)
         uint16_t value;
         struct { uint8_t lo, hi; } bytes;
     } crc;
- 
+
     crc.value = 0xFFFF;
- 
+
     while ( len-- )
     {
         lo = crc.bytes.lo;
         crc.bytes.lo = crc.bytes.hi;
         crc.bytes.hi = lo ^ *data++;
- 
+
         uint8_t mask = 1;
- 
+
         if ( crc.bytes.hi & mask ) crc.value ^= 0x0240;
         if ( crc.bytes.hi & ( mask << 1 ) ) crc.value ^= 0x0480;
         if ( crc.bytes.hi & ( mask << 2 ) ) crc.bytes.hi ^= 0x09;
@@ -779,7 +779,7 @@ uint16_t getCrc16(uint8_t * data, uint16_t len)
         if ( crc.bytes.hi & ( mask << 6 ) ) crc.bytes.hi ^= 0x90;
         if ( crc.bytes.hi & ( mask << 7 ) ) crc.value ^= 0x2001;
     }
- 
+
     return crc.value;
 }
 
@@ -858,26 +858,26 @@ String getDateTimeString(time_t t) {
   uint8_t dy = day(t);
   uint8_t mh = month(t);
   uint16_t yr = year(t);
-  String str(padNum(dy,2)); 
-  str += '.'; 
-  str += padNum(mh,2); 
-  str += '.'; 
-  str += padNum(yr,4); 
-  str += ' '; 
-  str += padNum(hr,2); 
-  str += ':'; 
-  str += padNum(mn,2); 
-  str += ':'; 
-  str += padNum(sc,2);  
+  String str(padNum(dy,2));
+  str += '.';
+  str += padNum(mh,2);
+  str += '.';
+  str += padNum(yr,4);
+  str += ' ';
+  str += padNum(hr,2);
+  str += ':';
+  str += padNum(mn,2);
+  str += ':';
+  str += padNum(sc,2);
   return str;
 }
 
 // ------------------------ Отправка значений в WEB ------------------------
 
-void notifyUnknownCommand(const String& text) {  
-  
+void notifyUnknownCommand(const String& text) {
+
   String tmp(F("неизвестная команда '"));
-  tmp += text; tmp += '\'';    
+  tmp += text; tmp += '\'';
   SendWeb(tmp, TOPIC_ERR);
 }
 
@@ -891,7 +891,7 @@ void SendCurrentState(String& keys) {
   if (keys.charAt(0) == '|') keys.setCharAt(0,' ');
   if (keys.charAt(keys.length() - 1) == '|') keys.setCharAt(keys.length() - 1, ' ');
   keys.trim();
-    
+
   int16_t pos_start = 0;
   int16_t pos_end = keys.indexOf('|', pos_start);
   int16_t len = keys.length();
@@ -899,15 +899,15 @@ void SendCurrentState(String& keys) {
 
   String key; key.reserve(6);
   String s_tmp; s_tmp.reserve(OUT_CMD_SIZE);
-   
+
   // Строка keys содержит ключи запрашиваемых данных, разделенных знаком '|', например "CE|CC|CO|CK|NC|SC|C1|DC|DD|DI|NP|NT|NZ|NS|DW|OF"
   while (pos_start < len && pos_end >= pos_start) {
-    if (pos_end > pos_start) {      
+    if (pos_end > pos_start) {
       key = keys.substring(pos_start, pos_end);
       if (key.length() > 0) {
         s_tmp = getStateValue(key, thisMode, true);
         SendWebKey(key, s_tmp);
-      }      
+      }
     }
     yield();
     pos_start = pos_end + 1;
@@ -917,33 +917,33 @@ void SendCurrentState(String& keys) {
 }
 
 String pinName(int8_t pin) {
-  #if defined(ESP8266) 
+  #if defined(ESP8266)
     switch (pin) {
       case 16: return String(F("D0")); /* D0     */
-      case  5: return String(F("D1")); /* D1     */ 
-      case  4: return String(F("D2")); /* D2     */ 
-      case  0: return String(F("D3")); /* D3     */ 
-      case  2: return String(F("D4")); /* D4     */ 
-      case 14: return String(F("D5")); /* D5     */ 
-      case 12: return String(F("D6")); /* D6     */ 
-      case 13: return String(F("D7")); /* D7     */ 
-      case 15: return String(F("D8")); /* D8     */ 
+      case  5: return String(F("D1")); /* D1     */
+      case  4: return String(F("D2")); /* D2     */
+      case  0: return String(F("D3")); /* D3     */
+      case  2: return String(F("D4")); /* D4     */
+      case 14: return String(F("D5")); /* D5     */
+      case 12: return String(F("D6")); /* D6     */
+      case 13: return String(F("D7")); /* D7     */
+      case 15: return String(F("D8")); /* D8     */
       #if defined(RX)
-      case  3: return String(F("RX")); /* D9/RX  */ 
-      case  1: return String(F("TX")); /* D10/TX */ 
+      case  3: return String(F("RX")); /* D9/RX  */
+      case  1: return String(F("TX")); /* D10/TX */
       #else
-      case  3: return String(F("D9")); /* D9/RX  */ 
-      case  1: return String(F("D10"));/* D10/TX */ 
+      case  3: return String(F("D9")); /* D9/RX  */
+      case  1: return String(F("D10"));/* D10/TX */
       #endif
       default: return String("N/A");
      }
   #endif
-  #if defined(ESP32) 
+  #if defined(ESP32)
     // Для ESP32 безопасное подключение ленты к следующим пинам GPIO:
     // 1,2,3,4,5,12,13,14,15,16,17,18,19,21,22,23,25,26,27
-    // 1/TX, 3/RX - если включен отладочный вывод в COM-порт - лента работать не будет 
+    // 1/TX, 3/RX - если включен отладочный вывод в COM-порт - лента работать не будет
     // 21/SDA, 22/SCL - шина I2С - предпочтительна для использования TM1637
-    String str; 
+    String str;
     if (pin >=0) {
       str += F("G");
       str += pin;
@@ -951,7 +951,7 @@ String pinName(int8_t pin) {
       str += F("N/A");
     }
     return str;
-  #else  
+  #else
     return String(F("N/A"));
   #endif
 }
@@ -965,7 +965,7 @@ void InitializeQueues() {
   // Если новая команда (длина строки) менее зарезервированной - будет использован тот же кусок памяти без выделения нового
   // Это позволит избежать излишней фрагментации
   if (isQueueInitialized) return;
-  
+
   int32_t mem_prv, mem_now;
   isQueueInitialized = true;
   mem_prv = ESP.getFreeHeap();
@@ -975,7 +975,7 @@ void InitializeQueues() {
   for (uint8_t i = 0; i < QSIZE_IN; i++) {
     cmdQueue[i].reserve(IN_CMD_SIZE);
   }
-  
+
   mem_now = ESP.getFreeHeap();
   printMemoryDiff(mem_prv, mem_now, F("Резервирование памяти под очередь сообщений:"));
 }
@@ -985,31 +985,31 @@ void printMemoryDiff(uint32_t mem_prv, uint32_t mem_now, const String& message) 
   DEBUGLN(message);
   DEBUG(mem_prv); DEBUG(" - "); DEBUG(mem_now); DEBUG(" -> ");  DEBUGLN(mem_prv - mem_now);
   printMemoryInfo();
-  DEBUGLN(DELIM_LINE);        
+  DEBUGLN(DELIM_LINE);
 }
 
 void printMemoryInfo() {
-  
+
   uint32_t memFree;
   uint32_t memMaxBlock;
-  
+
   #if defined(ESP8266)
     uint8_t  memFrag;
     ESP.getHeapStats(&memFree, &memMaxBlock, &memFrag);
   #else
     memFree = ESP.getFreeHeap();
     memMaxBlock = ESP.getMaxAllocHeap();
-  #endif     
-  
+  #endif
+
   DEBUG(F("FM: "));
   DEBUG(memFree);
-  DEBUG(F("  Max: ")); 
-  DEBUG(memMaxBlock); 
+  DEBUG(F("  Max: "));
+  DEBUG(memMaxBlock);
   #if defined(ESP8266)
   DEBUG(F("  Frag: ")); DEBUG(memFrag);
-  #endif     
-    
-  DEBUGLN();               
+  #endif
+
+  DEBUGLN();
 }
 
 String MCUType() {
@@ -1032,12 +1032,12 @@ String MCUType() {
     #else
       mcType = F("ESP32");
     #endif
-  #endif  
+  #endif
   return mcType;
 }
 
 String MCUTypeEx() {
-  
+
   // ESP32 поддерживается следующих версий (и у всех у них свой набор доступных пинови их назначение по GPIO):
   // ESP32                   https://github.com/espressif/arduino-esp32/blob/master/variants/esp32/pins_arduino.h
   // ESP32-S2                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32s2/pins_arduino.h
@@ -1055,7 +1055,7 @@ String MCUTypeEx() {
       //  S2-mini  39   37    33   35  12   11    9    8
       #if defined(USB_PRODUCT)
         return USB_PRODUCT;            // LOLIN-S2-MINI
-      #elif (SCL == 35)   
+      #elif (SCL == 35)
         return F("LOLIN-S2-MINI");
       #else
         return F("ESP32-S2");
@@ -1081,15 +1081,15 @@ String MCUTypeEx() {
     #else
       return F("ESP32");
     #endif
-  #elif defined(ESP8266) 
-    #if defined(ESP8266_NODEMCU)  
+  #elif defined(ESP8266)
+    #if defined(ESP8266_NODEMCU)
       return F("ESP8266 NodeMCU");
     #elif defined(ESP8266_WEMOS)
       return F("ESP8266 Wemos d1 mini");
     #else
       return F("ESP8266");
     #endif
-  #else  
+  #else
     return F("Unknown");
   #endif
 }
@@ -1099,4 +1099,15 @@ String humanReadableSize(const size_t bytes) {
   else if (bytes < (1024 * 1024)) return String(bytes / 1024.0) + " KB";
   else if (bytes < (1024 * 1024 * 1024)) return String(bytes / 1024.0 / 1024.0) + " MB";
   else return String(bytes / 1024.0 / 1024.0 / 1024.0) + " GB";
+}
+
+size_t utf8SafeCut(const String& str, size_t maxLen) {
+    size_t cut = min(maxLen, (size_t)str.length());
+
+    while (cut > 0 && cut < str.length() &&
+           (((uint8_t)str[cut] & 0xC0) == 0x80)) {
+        cut--;
+    }
+
+    return cut;
 }

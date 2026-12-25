@@ -6,7 +6,7 @@
 // ---------------------------------------------------
 void InitializeE131() {
   printWorkMode();
-  if (workMode == MASTER) {    
+  if (workMode == MASTER) {
     // E1.31 пакет требует уникальный идентификатор передающего устройства - сформировать его из MAC адреса и ChipId
     memset(e131_cid, '\0', 16);
     uint8_t mac[6];
@@ -21,21 +21,21 @@ void InitializeE131() {
       num = htonl(ESP.getFlashChipId());
       (uint32_t&)raw = num;
       memmove(&e131_cid[2], raw, 4);
-    #elif defined(ESP32)    
+    #elif defined(ESP32)
       uint64_t num = ESP.getEfuseMac();
       uint8_t raw[8];
       (uint64_t&)raw = num;
       memmove(&e131_cid[2], raw, 8);
-    #endif    
+    #endif
     // Инициализировать передатчик E1.31 пакетов
     e131 = new ESPAsyncE131();
     if (!e131) {
-      DEBUGLN(F("Ошибка запуска вещателя E1.31 потока"));        
+      DEBUGLN(F("Ошибка запуска вещателя E1.31 потока"));
       DisposeE131();
     }
     e131_packet = e131->createPacket(host_name.c_str(), e131_cid);
     if (!e131_packet) {
-      DEBUGLN(F("Ошибка запуска вещателя E1.31 потока"));        
+      DEBUGLN(F("Ошибка запуска вещателя E1.31 потока"));
       DisposeE131();
     }
   } else
@@ -45,10 +45,10 @@ void InitializeE131() {
     START_UNIVERSE = (syncGroup * MAX_UNIVERCE_COUNT) + 1;
     // ------------
     // Одна вселенная содержит данные 170 RGB светодиодов - используется 170*3 = 510 каналов из доступных по спецификации E1.31 DMX 512 каналов на вселенную.
-    UNIVERSE_COUNT = NUM_LEDS / 170;  
+    UNIVERSE_COUNT = NUM_LEDS / 170;
     if ((NUM_LEDS % 170) > 0) UNIVERSE_COUNT++;
-    if (UNIVERSE_COUNT > MAX_UNIVERCE_COUNT) UNIVERSE_COUNT = MAX_UNIVERCE_COUNT;    
-    // На маленькую матрицу может приходить картинка с большой, поэтому инициализировать слушатель нужно на максимально поддерживаемое 
+    if (UNIVERSE_COUNT > MAX_UNIVERCE_COUNT) UNIVERSE_COUNT = MAX_UNIVERCE_COUNT;
+    // На маленькую матрицу может приходить картинка с большой, поэтому инициализировать слушатель нужно на максимально поддерживаемое
     // количество вселенных в одной группе
     UNIVERSE_COUNT = MAX_UNIVERCE_COUNT; // !!!
     // ------------
@@ -58,16 +58,16 @@ void InitializeE131() {
 
     // Считываем из EEPROM параметры viewport на который будет выполняться трансляция с МАСТЕРА
     loadSyncViewport();
-    
+
     // Инициализировать слушатель E1.31 пакетов
     e131 = new ESPAsyncE131(UNIVERSE_COUNT);
     if (!(e131 && e131->begin(E131_MULTICAST, START_UNIVERSE, UNIVERSE_COUNT))) {  // Listen via Multicast
-      DEBUGLN(F("Ошибка запуска слушателя потока E1.31"));        
+      DEBUGLN(F("Ошибка запуска слушателя потока E1.31"));
       DisposeE131();
     }
     e131_packet = e131->createPacket(host_name.c_str(), e131_cid);
     if (!e131_packet) {
-      DEBUGLN(F("Ошибка запуска слушателя потока E1.31"));        
+      DEBUGLN(F("Ошибка запуска слушателя потока E1.31"));
       DisposeE131();
     }
 
@@ -75,7 +75,7 @@ void InitializeE131() {
     flag_2 = false;
     e131_wait_command = syncMode == COMMAND;
   }
-} 
+}
 
 // ---------------------------------------------------
 // Отключение протокола E1.31 с освобождением ресурсов
@@ -135,25 +135,25 @@ void printE131packet(e131_packet_t *packet) {
 // ---------------------------------------------------
 // Отображение информации из полученного пакета E1.31 на матрицу
 // ---------------------------------------------------
-int cnt = 0;  
+int cnt = 0;
 bool drawE131frame(e131_packet_t *packet, eSyncModes syncMode) {
-  uint16_t CURRENT_UNIVERSE = htons(packet->universe);      
+  uint16_t CURRENT_UNIVERSE = htons(packet->universe);
   /*
     Serial.print(CURRENT_UNIVERSE);
     Serial.print(",");
-    cnt++; 
+    cnt++;
     if (cnt>60) {
       Serial.println();
       cnt=0;
     }
-  */  
-  uint16_t offset = (CURRENT_UNIVERSE - START_UNIVERSE) * 170; // if more than 170 LEDs (510 channels), client will send in next higher universe    
+  */
+  uint16_t offset = (CURRENT_UNIVERSE - START_UNIVERSE) * 170; // if more than 170 LEDs (510 channels), client will send in next higher universe
   uint8_t *data = packet->property_values + 1;
   if (syncMode == PHYSIC) {
     if (offset >= NUM_LEDS) return false;
     // Режим вывода PHYSIC - просто передаем весь полученный массив данных на ленту
     // Порядок следования светодиодов на матрице должен соответствовать порядку следования пикселей на MASTER-устройстве
-    uint16_t len = (170 + offset > NUM_LEDS) ? (NUM_LEDS - offset) * 3 : 510;  
+    uint16_t len = (170 + offset > NUM_LEDS) ? (NUM_LEDS - offset) * 3 : 510;
     memmove(&leds[offset], data, len);
   } else {
     // Режим вывода LOGIC - начало картинки X,Y = localX,localY; Далее по строке слева направо, затем строки сверху вниз
@@ -161,7 +161,7 @@ bool drawE131frame(e131_packet_t *packet, eSyncModes syncMode) {
     uint8_t w = masterWidth == 0 ? pWIDTH : masterWidth;
     uint8_t h = masterHeight == 0 ? pHEIGHT : masterHeight;
     uint16_t numLeds = w * h;
-    uint16_t len = (170 + offset > numLeds) ? (numLeds - offset) : 170;      
+    uint16_t len = (170 + offset > numLeds) ? (numLeds - offset) : 170;
     for (uint16_t i = 0; i < len; i++) {
       uint16_t idx = offset + i;
       int8_t  x = idx % w;                // Позиция точки X с экрана МАСТЕРА
@@ -169,7 +169,7 @@ bool drawE131frame(e131_packet_t *packet, eSyncModes syncMode) {
       // Если X,Y попадают в оболасть трансляции - вывести точку на матрицу, если не попадает - пропустить
       if (x >= masterX && x < (masterX + localW) && y >= masterY && y < (masterY + localH)) {
         uint16_t n = i * 3;
-        CRGB color = CRGB(data[n], data[n+1], data[n+2]);      
+        CRGB color = CRGB(data[n], data[n+1], data[n+2]);
         drawPixelXY(localX + x - masterX, localY + y - masterY, color);
       }
     }
@@ -187,10 +187,10 @@ void printWorkMode() {
     DEBUGLN(F("\nРежим работы: АВТОНОМНЫЙ, синхронизация E1.31 отключена\n"));
   } else {
     START_UNIVERSE = (syncGroup * MAX_UNIVERCE_COUNT) + 1;
-    UNIVERSE_COUNT = NUM_LEDS / 170;  
+    UNIVERSE_COUNT = NUM_LEDS / 170;
     if ((NUM_LEDS % 170) > 0) UNIVERSE_COUNT++;
     if (UNIVERSE_COUNT > MAX_UNIVERCE_COUNT) UNIVERSE_COUNT = MAX_UNIVERCE_COUNT;
-    
+
     // В режиме SLAVE на маленькую матрицу может приходить сигнал с большой, поэтому задействовать нужно все доступное для группы количество вселенных
     if (workMode == SLAVE) UNIVERSE_COUNT = MAX_UNIVERCE_COUNT;
 
@@ -209,7 +209,7 @@ void printWorkMode() {
       }
     } else
 
-    if (workMode == SLAVE) {      
+    if (workMode == SLAVE) {
       DEBUG(F("\nРежим работы: ПРИЕМНИК; Тип потока - "));
       if (syncMode == PHYSIC) {
         DEBUGLN(F("светодиоды в порядке подключения"));
@@ -218,7 +218,7 @@ void printWorkMode() {
       } else {
         DEBUGLN(F("команды"));
       }
-    }  
+    }
 
     DEBUG(F("Группа: "));
     DEBUG(syncGroup);
@@ -232,7 +232,7 @@ void printWorkMode() {
 // ---------------------------------------------------
 // Отправка изображения с матрицы на устройства-получатели
 // ---------------------------------------------------
-void sendE131Screen() {  
+void sendE131Screen() {
   if (!e131) return;
   if (!(syncMode == PHYSIC || syncMode == LOGIC)) return;
 
@@ -240,19 +240,19 @@ void sendE131Screen() {
   // На некоторых режимах (вероятно) экран отправлся настолько часто, что "забивал" сеть, роутер не справлялся и
   // сеть отваливалась - компы в сети писали "нет доступа к интернету".
   // Причина - вероятная. Наблюдаем.
-  // На матрице 32x16 
+  // На матрице 32x16
   // - если не стаить задержку - на клиенте FPS - 90-95? сеть падает...
   // - задержка 15 мс - FPS 32-35, немного тормозит видео в Youtube на двух компах
   // - задержка 25 мс - FPS 32-27, видео в Youtube на двух компах подтормаживает, но меньше
   // - задержка 50 мс - FPS 13-15, теперь бегущая строка на матрице и эффекты идут рывками...
-  if (abs((long long)(millis() - last_sent_screen_sync)) < 15) return;
+  if (((uint32_t)(millis() - last_sent_screen_sync)) < 15) return;
   last_sent_screen_sync = millis();
-  
+
   if (syncMode == PHYSIC) {
     uint16_t cnt = 0, universe = START_UNIVERSE;
     for (uint16_t idx = 0; idx < NUM_LEDS; idx++) {
       CRGB color = leds[idx];
-      e131->setRGB(e131_packet,cnt,color.r,color.g,color.b);      
+      e131->setRGB(e131_packet,cnt,color.r,color.g,color.b);
       cnt++;
       if (cnt == 170 || idx == NUM_LEDS-1) {
         // отправить пакет
@@ -273,8 +273,8 @@ void sendE131Screen() {
     uint16_t idx = 0, cnt = 0, universe = START_UNIVERSE;
     for (int8_t y = pHEIGHT-1; y >= 0; y--) {
       for (int8_t x = 0; x < pWIDTH; x++) {
-        CRGB color = getPixColorXY(x,y);  
-        e131->setRGB(e131_packet,cnt,color.r,color.g,color.b);      
+        CRGB color = getPixColorXY(x,y);
+        e131->setRGB(e131_packet,cnt,color.r,color.g,color.b);
         idx++; cnt++;
         if (cnt == 170 || idx == NUM_LEDS) {
           // отправить пакет
@@ -305,11 +305,11 @@ bool isCommandPacket(e131_packet_t *packet) {
 // ---------------------------------------------------
 void processCommandPacket(e131_packet_t *packet) {
   if (!packet) return;
-  /*  
+  /*
    Команда содержится в каналах:
      3 -       - ID команды
      4 и далее - параметры команды (зависит от команды)
-  
+
    Команды:
      Канал 3 = 0 - Вкл/выкл устройства
      Канал 4 = x - 0 - выключить 1 - включить
@@ -368,7 +368,7 @@ void processCommandPacket(e131_packet_t *packet) {
      Канал 3 = 13 - Ширина и высота панели Мастера
      Канал 4 = W  - ширина
      Канал 5 = H  - высота
-  */  
+  */
 
   uint8_t cmd = packet->property_values[3];
   debugSyncCommand(cmd);
@@ -403,26 +403,26 @@ void processCommandPacket(e131_packet_t *packet) {
       FastLED.setBrightness(packet->property_values[4]);
       break;
 
-    // Включить эффект  
+    // Включить эффект
     case CMD_EFFECT:
       syncEffectSpeed    = packet->property_values[5];              // Скорость эффекта
-      syncEffectContrast = packet->property_values[6];              // Контраст эффекта 
+      syncEffectContrast = packet->property_values[6];              // Контраст эффекта
       syncEffectParam1   = packet->property_values[7];              // Параметр эффекта 1
       syncEffectParam2   = packet->property_values[8];              // Параметр эффекта 2
       masterWidth        = packet->property_values[12];
       masterHeight       = packet->property_values[13];
       globalColor        = ((packet->property_values[9] & 0xFF) << 16) | ((packet->property_values[10] && 0xFF) << 8) | (packet->property_values[11] && 0xFF);
-      setEffect(packet->property_values[4]);        
+      setEffect(packet->property_values[4]);
       break;
 
-    // Включить специальный эффект  
+    // Включить специальный эффект
     case CMD_SPCEFFECT:
       setSpecialMode(packet->property_values[4]);
       break;
 
     // Включить отображение текста, переданного в параметре 4 и далее
     case CMD_RUNTEXT: {
-      // property_values[4] - char* null terminated string 
+      // property_values[4] - char* null terminated string
       char* buf = (char*)(&packet->property_values[4]);
       String text(buf);
       setImmediateText(text);
@@ -433,7 +433,7 @@ void processCommandPacket(e131_packet_t *packet) {
     case CMD_STOPTEXT:
       // Если ширина матрицы на мастере отличается от ширины устройства -
       // текст принудительно останавливать не нужно - на мастере он уже может пробежать,
-      // а на более широкой матрице - все еще отображаться      
+      // а на более широкой матрице - все еще отображаться
       mandatoryStopText = masterWidth > 0 && pWIDTH <= masterWidth;
       break;
 
@@ -447,33 +447,33 @@ void processCommandPacket(e131_packet_t *packet) {
       //   Канал 9 = x - секунды
       setCurrentTime(packet->property_values[7], packet->property_values[8], packet->property_values[9],
                      packet->property_values[6], packet->property_values[5], 2000+packet->property_values[4]);
-      break;      
+      break;
 
     case CMD_SPEED:
       // Скорость текущего эффекта
       syncEffectSpeed    = packet->property_values[4];              // Скорость эффекта
       setTimersForMode(thisMode);
-      break;      
+      break;
 
     case CMD_CONTRAST:
       // Контрастность текущего эффекта
-      syncEffectContrast = packet->property_values[4];              // Контраст эффекта 
-      break;      
+      syncEffectContrast = packet->property_values[4];              // Контраст эффекта
+      break;
 
     case CMD_PARAM1:
       // Параметр-1 текущего эффекта
       syncEffectParam1   = packet->property_values[4];              // Параметр эффекта 1
-      break;      
+      break;
 
     case CMD_PARAM2:
       // Параметр-2 текущего эффекта
       syncEffectParam2   = packet->property_values[4];              // Параметр эффекта 2
-      break;      
+      break;
 
     case CMD_COLOR:
       // globalColor
       globalColor = ((packet->property_values[4] & 0xFF) << 16) | ((packet->property_values[5] && 0xFF) << 8) | (packet->property_values[6] && 0xFF);
-      break;      
+      break;
 
     case CMD_DIMENSION:
     {
@@ -485,14 +485,14 @@ void processCommandPacket(e131_packet_t *packet) {
         masterHeight = hh;
         FastLED.clear();
       }
-      break;      
+      break;
     }
-    
+
     case CMD_TEXTSPEED:
       // Скорость прокрутки текста
       textScrollSpeed = packet->property_values[4];
       textTimer.setInterval(textScrollSpeed);
-      break;      
+      break;
 
     case CMD_CLOCKSPEED:
       // Скорость прокрутки часов
@@ -503,7 +503,7 @@ void processCommandPacket(e131_packet_t *packet) {
       } else {
         clockTimer.setInterval(clockScrollSpeed);
       }
-      break;      
+      break;
   }
 }
 
@@ -574,7 +574,7 @@ void commandSetCurrentBrightness(uint8_t value) {
 void commandSetImmediateText(const String& str) {
   if (!(workMode == MASTER && syncMode == COMMAND)) return;
   makeCommandPacket(CMD_RUNTEXT, e131_packet);
-  str.getBytes(&e131_packet->property_values[4], str.length() + 1);  
+  str.getBytes(&e131_packet->property_values[4], str.length() + 1);
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
   // DEBUGLN("SEND CMD_RUNTEXT");
@@ -618,7 +618,7 @@ void commandSetMode(int8_t value) {
 
   e131_packet->property_values[12] = pWIDTH;
   e131_packet->property_values[13] = pHEIGHT;
-  
+
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
   // DEBUGLN("SEND CMD_EFFECT");
@@ -688,7 +688,7 @@ void commandSetDimension(uint8_t w, uint8_t h) {
   e131_packet->property_values[5] = h;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
-  // DEBUGLN("SEND CMD_DIMENSION");  
+  // DEBUGLN("SEND CMD_DIMENSION");
 }
 
 void commandSetTextSpeed(uint8_t value) {
@@ -697,7 +697,7 @@ void commandSetTextSpeed(uint8_t value) {
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
-  // DEBUGLN("SEND CMD_TEXTSPEED");  
+  // DEBUGLN("SEND CMD_TEXTSPEED");
 }
 
 void commandSetClockSpeed(uint8_t value) {

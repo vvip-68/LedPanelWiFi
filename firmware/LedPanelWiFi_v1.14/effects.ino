@@ -2,12 +2,12 @@
 // Эта функция в FastLED объявлена как forward;
 // линкуется с библиотекой FastLed, которая использует её для определения индекса светодиода в массиве leds[]
 // ври вызове функций типа blur2d() и т.п.
-uint16_t XY(uint8_t x, uint8_t y) { 
+uint16_t XY(uint8_t x, uint8_t y) {
   return (uint16_t)getPixelNumber(x, y);
 }
 
 // Эта функция используется как callback при вызове некоторых эффектов FastLED 3.9.x - например blur2d()
-uint16_t XYfunc(uint16_t x, uint16_t y, [[maybe_unused]] uint16_t width, [[maybe_unused]] uint16_t height) { 
+uint16_t XYfunc(uint16_t x, uint16_t y, [[maybe_unused]] uint16_t width, [[maybe_unused]] uint16_t height) {
   return (uint16_t)getPixelNumber(x, y);
 }
 
@@ -18,7 +18,7 @@ uint8_t USE_SEGMENTS = 0;
 uint8_t getEffectSpeedValue(int8_t eff) {
   #if (USE_E131 == 1)
   if (workMode == SLAVE && e131_streaming) {
-    return syncEffectSpeed;  
+    return syncEffectSpeed;
   }
   #endif
   return effectSpeed[eff];
@@ -27,7 +27,7 @@ uint8_t getEffectSpeedValue(int8_t eff) {
 uint8_t getEffectContrastValue(int8_t eff) {
   #if (USE_E131 == 1)
   if (workMode == SLAVE && e131_streaming) {
-    return syncEffectContrast;  
+    return syncEffectContrast;
   }
   #endif
   return effectContrast[eff];
@@ -36,19 +36,19 @@ uint8_t getEffectContrastValue(int8_t eff) {
 uint8_t getEffectScaleParamValue(int8_t eff) {
   #if (USE_E131 == 1)
   if (workMode == SLAVE && e131_streaming) {
-    return syncEffectParam1;  
+    return syncEffectParam1;
   }
   #endif
-  return effectScaleParam[eff];  
+  return effectScaleParam[eff];
 }
 
 uint8_t getEffectScaleParamValue2(int8_t eff) {
   #if (USE_E131 == 1)
   if (workMode == SLAVE && e131_streaming) {
-    return syncEffectParam2;  
+    return syncEffectParam2;
   }
   #endif
-  return effectScaleParam2[eff];  
+  return effectScaleParam2[eff];
 }
 
 // ---------------------------------------------
@@ -94,11 +94,11 @@ void lightBallsRoutine() {
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                   // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);     // вычисляем количество сегментов, умещающихся на матрице
     seg_size = dir_mx == 0 ? pHEIGHT : pWIDTH;                           // Размер квадратного сегмента (высота и ширина равны)
-    seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами    
+    seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами
     BorderWidth = 0;
     USE_SEGMENTS = getEffectScaleParamValue2(MC_PAINTBALL);
   }
-    
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   // Apply some blurring to whatever's already on the matrix
@@ -109,7 +109,7 @@ void lightBallsRoutine() {
   uint8_t actualBrightness = map(effectBrightness, 32,255, 125,250);
   #if FASTLED_VERSION >= 3009000
     blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
-  #else 
+  #else
     blur2d(leds, pWIDTH, pHEIGHT, blurAmount);
   #endif
 
@@ -126,7 +126,7 @@ void lightBallsRoutine() {
   uint8_t m3 = ( 73.0 * spd) + 0.51;
   uint8_t m4 = (123.0 * spd) + 0.51;
 
-  // Для неквадратных - вычленяем квадратные сегменты, которые равномерно распределяем по ширине / высоте матрицы 
+  // Для неквадратных - вычленяем квадратные сегменты, которые равномерно распределяем по ширине / высоте матрицы
 
   if (USE_SEGMENTS != 0) {
     uint8_t  i = beatsin8(m1, 0, seg_size - BorderWidth - 1);
@@ -138,7 +138,7 @@ void lightBallsRoutine() {
     uint8_t d2 = ms / 41;
     uint8_t d3 = ms / 73;
     uint8_t d4 = ms / 97;
-    
+
     for (uint8_t ii = 0; ii < seg_num; ii++) {
       yield();
       uint8_t cx = dir_mx == 0 ? (seg_offset * (ii + 1) + seg_size * ii) : 0;
@@ -148,39 +148,39 @@ void lightBallsRoutine() {
       if (cnt <= 2) { idx = getPixelNumber(j+cx, k+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d2, 200, actualBrightness); }
       if (cnt <= 3) { idx = getPixelNumber(k+cx, m+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d3, 200, actualBrightness); }
       if (cnt <= 4) { idx = getPixelNumber(m+cx, i+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d4, 200, actualBrightness); }
-      
-      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые 
+
+      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые
       // не гаснут обычным blur - гасим полоски левой и правой стороны дополнительно.
       // При соединении из угла влево или вправо или на неквадратных матрицах такого эффекта не наблюдается
       uint8_t fade_step = map8(effectBrightness, 1, 15);
-      for (uint8_t i2 = cy; i2 < cy + seg_size; i2++) { 
+      for (uint8_t i2 = cy; i2 < cy + seg_size; i2++) {
         fadePixel(cx + BorderWidth, i2, fade_step);
         fadePixel(cx + seg_size - BorderWidth - 1, i2, fade_step);
       }
     }
   }
-  else 
+  else
   {
     uint8_t  i = beatsin8(m1, BorderWidth, pWIDTH - BorderWidth - 1);
     uint8_t  j = beatsin8(m1, BorderWidth, pHEIGHT - BorderWidth - 1);
     uint8_t  k = beatsin8(m3, BorderWidth, pWIDTH - BorderWidth - 1);
     uint8_t  m = beatsin8(m4, BorderWidth, pHEIGHT - BorderWidth - 1);
-    
+
     if (cnt <= 1) { idx = getPixelNumber(i, j); if (idx >= 0) leds[idx] += CHSV( ms / 29, 200, actualBrightness); }
     if (cnt <= 2) { idx = getPixelNumber(k, j); if (idx >= 0) leds[idx] += CHSV( ms / 41, 200, actualBrightness); }
     if (cnt <= 3) { idx = getPixelNumber(k, m); if (idx >= 0) leds[idx] += CHSV( ms / 73, 200, actualBrightness); }
     if (cnt <= 4) { idx = getPixelNumber(i, m); if (idx >= 0) leds[idx] += CHSV( ms / 97, 200, actualBrightness); }
-  
+
     if (pWIDTH == pHEIGHT) {
-      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые 
+      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые
       // не гаснут обычным blur - гасим полоски левой и правой стороны дополнительно.
       // При соединении из угла влево или вправо или на неквадратных матрицах такого эффекта не наблюдается
       uint8_t fade_step = map8(effectBrightness, 1, 15);
-      for (uint8_t i = 0; i < pHEIGHT; i++) { 
+      for (uint8_t i = 0; i < pHEIGHT; i++) {
         fadePixel(0, i, fade_step);
         fadePixel(pWIDTH-1, i, fade_step);
       }
-    } 
+    }
   }
 }
 
@@ -194,7 +194,7 @@ void swirlRoutine() {
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                   // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);     // вычисляем количество сегментов, умещающихся на матрице
     seg_size = dir_mx == 0 ? pHEIGHT : pWIDTH;                           // Размер квадратного сегмента (высота и ширина равны)
-    seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами    
+    seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами
     BorderWidth = seg_num == 1 ? 0 : 1;
     USE_SEGMENTS = getEffectScaleParamValue2(MC_SWIRL);
   }
@@ -210,11 +210,11 @@ void swirlRoutine() {
   uint8_t actualBrightness = map(effectBrightness, 32,255, 125,250);
   #if FASTLED_VERSION >= 3009000
     blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
-  #else 
+  #else
     blur2d(leds, pWIDTH, pHEIGHT, blurAmount);
   #endif
 
-  uint32_t ms = millis();  
+  uint32_t ms = millis();
   float spd = (map8(255-getEffectSpeedValue(MC_SWIRL), 50, 100) / 100.0) / (USE_SEGMENTS != 0 ? 1 : (float)seg_num);
 
   // Отрисовка режима происходит на максимальной скорости. Значение effectSpeed влияет на параметр BPM функции beatsin8
@@ -237,13 +237,13 @@ void swirlRoutine() {
     uint8_t d4 = ms / 29;
     uint8_t d5 = ms / 37;
     uint8_t d6 = ms / 41;
-    
+
     for (uint8_t ii = 0; ii < seg_num; ii++) {
       yield();
       uint8_t cx = dir_mx == 0 ? (seg_offset * (ii + 1) + seg_size * ii) : 0;
       uint8_t cy = dir_mx == 0 ? 0 : (seg_offset * (ii + 1) + seg_size * ii);
       uint8_t color_shift = ii * 50;
-    
+
       // The color of each point shifts over time, each at a different speed.
       idx = getPixelNumber( i+cx, j+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d1, 200, actualBrightness);
       idx = getPixelNumber(ni+cx,nj+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d2, 200, actualBrightness);
@@ -251,20 +251,20 @@ void swirlRoutine() {
       idx = getPixelNumber(ni+cx, j+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d4, 200, actualBrightness);
       idx = getPixelNumber( j+cx, i+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d5, 200, actualBrightness);
       idx = getPixelNumber(nj+cx,ni+cy); if (idx >= 0) leds[idx] += CHSV( color_shift + d6, 200, actualBrightness);
-      
-      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые 
+
+      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые
       // не гаснут обычным blur - гасим полоски левой и правой стороны дополнительно.
       // При соединении из угла влево или вправо или на неквадратных матрицах такого эффекта не наблюдается
       uint8_t fade_step = map8(effectBrightness, 1, 15);
-      for (uint8_t i2 = cy; i2 < cy + seg_size; i2++) { 
+      for (uint8_t i2 = cy; i2 < cy + seg_size; i2++) {
         fadePixel(cx, i2, fade_step);
         fadePixel(cx + BorderWidth, i2, fade_step);
         fadePixel(cx + seg_size - 1, i2, fade_step);
         fadePixel(cx + seg_size - BorderWidth - 1, i2, fade_step);
       }
     }
-  } 
-  else 
+  }
+  else
   {
     // Use two out-of-sync sine waves
     uint8_t  i = beatsin8(m1, BorderWidth, pWIDTH - BorderWidth - 1);
@@ -279,21 +279,21 @@ void swirlRoutine() {
     idx = getPixelNumber(ni,nj); if (idx >= 0) leds[idx] += CHSV( ms / 13, 200, actualBrightness);
     idx = getPixelNumber( i,nj); if (idx >= 0) leds[idx] += CHSV( ms / 17, 200, actualBrightness);
     idx = getPixelNumber(ni, j); if (idx >= 0) leds[idx] += CHSV( ms / 29, 200, actualBrightness);
-    
+
     if (pHEIGHT == pWIDTH) {
       // для квадратных матриц - 6 точек создают более красивую картину
       idx = getPixelNumber( j, i); if (idx >= 0) leds[idx] += CHSV( ms / 37, 200, actualBrightness);
       idx = getPixelNumber(nj,ni); if (idx >= 0) leds[idx] += CHSV( ms / 41, 200, actualBrightness);
-      
-      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые 
+
+      // При соединении матрицы из угла вверх или вниз почему-то слева и справа узора остаются полосы, которые
       // не гаснут обычным blur - гасим полоски левой и правой стороны дополнительно.
       // При соединении из угла влево или вправо или на неквадратных матрицах такого эффекта не наблюдается
       uint8_t fade_step = map8(effectBrightness, 1, 15);
-      for (uint8_t i = 0; i < pHEIGHT; i++) { 
+      for (uint8_t i = 0; i < pHEIGHT; i++) {
         fadePixel(0, i, fade_step);
         fadePixel(pWIDTH-1, i, fade_step);
       }
-    }  
+    }
   }
 }
 
@@ -309,7 +309,7 @@ CRGB    ballColor;
 void ballRoutine() {
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
-  
+
   if (loadingFlag) {
     for (uint8_t i = 0; i < 2; i++) {
       coordB[i] = pWIDTH / 2 * 10;
@@ -370,7 +370,7 @@ void rainbowRoutine() {
     // Если авто - генерировать один из типов - 1-Вертикальная радуга, 2-Горизонтальная радуга, 3-Диагональная радуга, 4-Вращающаяся радуга
     if (rainbow_type == 0 || rainbow_type > 4) {
       rainbow_type = random8(1,5);
-    }     
+    }
     FastLED.clear();  // очистить
   }
 
@@ -387,14 +387,14 @@ void rainbowRoutine() {
 void rainbowDiagonal() {
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   uint8_t koef = map8(getEffectScaleParamValue(MC_RAINBOW),1, maxDim);
-  hue += 2;  
+  hue += 2;
   for (uint8_t x = 0; x < pWIDTH; x++) {
     for (uint8_t y = 0; y < pHEIGHT; y++) {
       float dx = (pWIDTH >= pHEIGHT)
          ? (float)(pWIDTH / pHEIGHT * x + y)
          : (float)(pHEIGHT / pWIDTH * y + x);
       CRGB thisColor = CHSV((uint8_t)(hue + dx * koef), 255, effectBrightness);
-      drawPixelXY(x, y, thisColor); 
+      drawPixelXY(x, y, thisColor);
     }
   }
 }
@@ -435,12 +435,12 @@ void rainbowRotate() {
   uint8_t  lineStartHue = ms / 65536;
   int8_t   yHueDelta8   = yHueDelta32 / 32768;
   int8_t   xHueDelta8   = xHueDelta32 / 32768;
-  
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   for(uint8_t y = 0; y < pHEIGHT; y++) {
     lineStartHue += yHueDelta8;
-    uint8_t pixelHue = lineStartHue;      
+    uint8_t pixelHue = lineStartHue;
     for(uint8_t x = 0; x < pWIDTH; x++) {
       pixelHue += xHueDelta8;
       idx = getPixelNumber(x, y);
@@ -492,11 +492,11 @@ void cyclonRoutine() {
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   uint8_t actualBrightness = map(effectBrightness, 32,255, 125,250);
-  
+
   // Использовать отрисовку по сегментам
   // Если сегменты не используется - ширина одной полоски - кол-во сегментов
-  for (uint8_t i=0; i < seg_num; i++) {  
-    for (uint8_t k=0; k < inc_cnt; k++) { 
+  for (uint8_t i=0; i < seg_num; i++) {
+    for (uint8_t k=0; k < inc_cnt; k++) {
       if (USE_SEGMENTS == 1) {
         if (cycle_y + k - seg_offset_y >= seg_size) continue;
         idx = dir_mx == 0
@@ -506,13 +506,13 @@ void cyclonRoutine() {
         if (cycle_y + k  >= pHEIGHT) continue;
         idx = getPixelNumber(cycle_x + i, cycle_y + k);
       }
-      if (idx >= 0 && idx < NUM_LEDS) 
-          leds[idx] = CHSV(hue + k + (USE_SEGMENTS == 1 ? i * 85 : 0), 255, actualBrightness);              
+      if (idx >= 0 && idx < NUM_LEDS)
+          leds[idx] = CHSV(hue + k + (USE_SEGMENTS == 1 ? i * 85 : 0), 255, actualBrightness);
     }
-  }  
+  }
 
   hue += inc_cnt;
-  
+
   // Затухание - не на каждый цикл, а регулируется параметром эффекта
   uint8_t fader_param = map8(255 - getEffectScaleParamValue(MC_CYCLON),0,5);
   fade_divider++;
@@ -524,51 +524,51 @@ void cyclonRoutine() {
   cycle_y += inc_cnt;
 
   if (USE_SEGMENTS) {
-    
+
     if (cycle_y - seg_offset_y >= seg_size) {
       cycle_y = seg_offset_y;
-  
+
       if (move_dir == 0) {
         // Слева направо
-        cycle_x++;     
+        cycle_x++;
         if (cycle_x - seg_offset_x >= seg_size) {
             move_dir = 1;
             cycle_x = seg_size - 1 + seg_offset_x;
         }
       } else {
         // Справа налево
-        cycle_x--;     
+        cycle_x--;
         if (cycle_x < seg_offset_x) {
             move_dir = 0;
             cycle_x = seg_offset_x;
         }
-      }    
+      }
     }
-    
+
   } else {
-    
+
     if (cycle_y >= pHEIGHT) {
       cycle_y = 0;
-  
+
       if (move_dir == 0) {
         // Слева направо
-        cycle_x += seg_num;     
+        cycle_x += seg_num;
         if (cycle_x >= pWIDTH) {
             move_dir = 1;
             cycle_x = pWIDTH - 1;
         }
       } else {
         // Справа налева
-        cycle_x -= seg_num;     
+        cycle_x -= seg_num;
         if (cycle_x < 0) {
             move_dir = 0;
             cycle_x = 0;
         }
-      }    
+      }
     }
-    
+
   }
-  
+
 }
 
 // ********************** огонь **********************
@@ -613,7 +613,7 @@ void fireRoutine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       fireRoutineRelease();
       setRandomMode();
-      return;      
+      return;
     }
     generateLine();
     memset(matrixValue, 0, sizeof(matrixValue));
@@ -685,23 +685,23 @@ void drawFrame(uint8_t pcnt) {
                        255, // S
                        (uint8_t)max(0, nextv) // V
                      );
-                     
+
         CRGB color2 = color.nscale8_video(effectBrightness);
 
         idx = getPixelNumber(x, y);
         if (idx >= 0) leds[idx] = color2;
-        
+
       } else if (y == 8 && SPARKLES) {
-        if (random8(0, 20) == 0 && getPixColorXY(x, y - 1) != 0) 
+        if (random8(0, 20) == 0 && getPixColorXY(x, y - 1) != 0)
           drawPixelXY(x, y, getPixColorXY(x, y - 1));
-        else 
+        else
           drawPixelXY(x, y, 0);
       } else if (SPARKLES) {
 
         // старая версия для яркости
         if (getPixColorXY(x, y - 1) > 0)
           drawPixelXY(x, y, getPixColorXY(x, y - 1));
-        else 
+        else
           drawPixelXY(x, y, 0);
       }
     }
@@ -720,7 +720,7 @@ void drawFrame(uint8_t pcnt) {
 
     // idx = getPixelNumber(newX, 0); // На форуме пишут что это ошибка - вместо newX должно быть x, иначе
     idx = getPixelNumber(x, 0);       // на матрицах шире 16 столбцов нижний правый угол неработает
-    if (idx >= 0) leds[idx] = color2; 
+    if (idx >= 0) leds[idx] = color2;
   }
 }
 
@@ -732,7 +732,7 @@ void matrixRoutine() {
     // modeCode = MC_MATRIX;
     FastLED.clear();
   }
-  
+
   uint8_t  effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   uint32_t cut_out = pHEIGHT < 10 ? 0x40 : 0x20; // на 0x004000 хвосты матрицы короткие (4 точки), на 0x002000 - длиннее (8 точек)
 
@@ -740,7 +740,7 @@ void matrixRoutine() {
     // заполняем случайно верхнюю строку
     CRGB thisColor = getPixColorXY(x, pHEIGHT - 1);
     if (thisColor.g == 0) {
-      idx = getPixelNumber(x, pHEIGHT - 1); 
+      idx = getPixelNumber(x, pHEIGHT - 1);
       if (idx >= 0) leds[idx] = random8(0, map8(255 - getEffectScaleParamValue(MC_MATRIX),5,15)) == 0 ? CRGB(0, effectBrightness, 0) : CRGB(0,0,0);
     } else if (thisColor.g < cut_out)
       drawPixelXY(x, pHEIGHT - 1, 0);
@@ -770,7 +770,7 @@ void trafficRoutine() {
     loadingFlag = false;
     // modeCode = MC_TRAFFIC;
     hue = random8(0,255);
-    
+
     if (traficTColors == NULL) { traficTColors = (uint8_t*)malloc(pWIDTH * sizeof(uint8_t));  }
     if (traficTIndex  == NULL) { traficTIndex  = (int16_t*)malloc(pWIDTH * sizeof(int16_t));  }
     if (traficBColors == NULL) { traficBColors = (uint8_t*)malloc(pWIDTH * sizeof(uint8_t));  }
@@ -786,7 +786,7 @@ void trafficRoutine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       trafficRoutineRelease();
       setRandomMode();
-      return;      
+      return;
     }
 
     for (int x = 0; x < pWIDTH; x++) {
@@ -797,11 +797,11 @@ void trafficRoutine() {
       traficLIndex[y] = -1;
       traficRIndex[y] = -1;
     }
-    
-    uint8_t variant = getEffectScaleParamValue2(thisMode);  // 0 - Случайный, 1 - цветной, 2 - Монохром 
+
+    uint8_t variant = getEffectScaleParamValue2(thisMode);  // 0 - Случайный, 1 - цветной, 2 - Монохром
     if (variant == 0) variant = random8() % 2;
-    isColored = variant == 1;  
-    
+    isColored = variant == 1;
+
     FastLED.clear();
   }
 
@@ -810,7 +810,7 @@ void trafficRoutine() {
   uint8_t  effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   // Сгенерировать начало новых дорожек для верха и низа
-  density = map8(255 - getEffectScaleParamValue(thisMode), 1, pWIDTH * 2) * 5;  
+  density = map8(255 - getEffectScaleParamValue(thisMode), 1, pWIDTH * 2) * 5;
   for (int x = 0; x < pWIDTH; x++) {
     // Все элементы массива изначально -1 - что означает "не активно"
     // В случайном порядке назначить дорожку активной, если она зще не активна
@@ -825,7 +825,7 @@ void trafficRoutine() {
   }
 
   // Сгенерировать начало новых дорожек для левой и правой стороны
-  density = map8(255 - getEffectScaleParamValue(thisMode), 1, pHEIGHT * 2) * 5;  
+  density = map8(255 - getEffectScaleParamValue(thisMode), 1, pHEIGHT * 2) * 5;
   for (int y = 0; y < pHEIGHT; y++) {
     // Все элементы массива изначально -1 - что означает "не активно"
     // В случайном порядке назначить дорожку активной, если она зще не активна
@@ -861,7 +861,7 @@ void trafficRoutine() {
       for (int16_t i = y; i >= 0; i--) {
         cnt++;
         idx = getPixelNumber(x, pHEIGHT - i - 1);
-        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_height ? 0 : b);   
+        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_height ? 0 : b);
         b -= step_height;
         if (b < 0) b = 0;
         if (cnt == max_height) break;
@@ -886,7 +886,7 @@ void trafficRoutine() {
       for (int16_t i = x; i >= 0; i--) {
         cnt++;
         idx = getPixelNumber(i, y);
-        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_width ? 0 : b);   
+        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_width ? 0 : b);
         b -= step_width;
         if (b < 0) b = 0;
         if (cnt == max_width) break;
@@ -896,7 +896,7 @@ void trafficRoutine() {
       if (traficLIndex[y] < 0) traficLColors[y] = random8();
     }
   }
-  
+
 
   // Снизу вверх
   for (int x = 0; x < pWIDTH; x++) {
@@ -908,10 +908,10 @@ void trafficRoutine() {
     if (traficBIndex[x] >= 0) {
       uint8_t c = isColored ? traficBColors[x] : hue;
       cnt = 0;
-      for (int16_t i = y; i >= 0; i--) {        
+      for (int16_t i = y; i >= 0; i--) {
         cnt++;
         idx = getPixelNumber(x, i);
-        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_height ? 0 : b);   
+        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_height ? 0 : b);
         b -= step_height;
         if (b < 0) b = 0;
         if (cnt == max_height) break;
@@ -935,7 +935,7 @@ void trafficRoutine() {
       for (int16_t i = x; i >= 0; i--) {
         cnt++;
         idx = getPixelNumber(pWIDTH - i - 1, y);
-        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_width ? 0 : b);   
+        if (idx >=0) leds[idx] = CHSV(c, 255, cnt == max_width ? 0 : b);
         b -= step_width;
         if (b < 0) b = 0;
         if (cnt == max_width) break;
@@ -975,10 +975,10 @@ void wormsRoutine() {
     // modeCode = MC_WORMS;
     loadingFlag = false;
     FastLED.clear();
-    
+
     // Текущее количество шариков из настроек
-    WORMS_AMOUNT = map8(getEffectScaleParamValue(MC_WORMS), 3, WORMS_AMOUNT_MAX); 
-    
+    WORMS_AMOUNT = map8(getEffectScaleParamValue(MC_WORMS), 3, WORMS_AMOUNT_MAX);
+
     for (uint8_t j = 0; j < WORMS_AMOUNT; j++) {
       int8_t sign;
 
@@ -994,7 +994,7 @@ void wormsRoutine() {
   }
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
-  TRACK_STEP = map8(255 - getEffectScaleParamValue2(MC_WORMS), 10, 255);  
+  TRACK_STEP = map8(255 - getEffectScaleParamValue2(MC_WORMS), 10, 255);
 
   // Скорость затухания - косвенно - длина хвоста
   fader(map8(effectBrightness, 4, TRACK_STEP));
@@ -1015,13 +1015,13 @@ void wormsRoutine() {
       coord[j][0] = (pWIDTH - 1) * 10;
       vector[j][0] = -vector[j][0];
     }
-    
+
     if (coord[j][1] > (pHEIGHT - 1) * 10) {
       coord[j][1] = (pHEIGHT - 1) * 10;
       vector[j][1] = -vector[j][1];
     }
-    
-    idx = getPixelNumber(coord[j][0] / 10, coord[j][1] / 10);    
+
+    idx = getPixelNumber(coord[j][0] / 10, coord[j][1] / 10);
     if (idx >= 0) nblend(leds[idx], CHSV(ballColors[j], 255, effectBrightness), 128);  // Вариант от ZorDog
   }
 }
@@ -1040,7 +1040,7 @@ void starfallRoutine() {
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   int8_t STAR_DENSE = map8(255-getEffectScaleParamValue(MC_STARFALL),10,120);
-  
+
   // заполняем головами комет левую и верхнюю линию
   for (uint8_t i = 4; i < pHEIGHT; i++) {
     if (getPixColorXY(0, i) == 0
@@ -1051,13 +1051,13 @@ void starfallRoutine() {
       if (idx >= 0) leds[idx] = CHSV(random8(0, 200), SATURATION, effectBrightness);
     }
   }
-  
+
   for (uint8_t i = 0; i < pWIDTH-4; i++) {
     if (getPixColorXY(i, pHEIGHT - 1) == 0
         && (random8(0, STAR_DENSE) == 0)
         && getPixColorXY(i + 1, pHEIGHT - 1) == 0
         && getPixColorXY(i - 1, pHEIGHT - 1) == 0) {
-          idx = getPixelNumber(i, pHEIGHT - 1);           
+          idx = getPixelNumber(i, pHEIGHT - 1);
           if (idx >= 0) leds[idx] = CHSV(random8(0, 200), SATURATION, effectBrightness);
     }
   }
@@ -1088,12 +1088,12 @@ void sparklesRoutine() {
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
   uint8_t sparklesCount = map8(getEffectScaleParamValue(MC_SPARKLES),1,25);
-  
+
   for (uint8_t i = 0; i < sparklesCount; i++) {
     uint8_t x = random8(0, pWIDTH);
     uint8_t y = random8(0, pHEIGHT);
     if (getPixColorXY(x, y) == 0) {
-      idx = getPixelNumber(x, y); 
+      idx = getPixelNumber(x, y);
       if (idx >= 0) leds[idx] = CHSV(random8(), 255, effectBrightness);
     }
   }
@@ -1108,9 +1108,9 @@ void sparklesRoutine() {
 int8_t  *lightersPos = NULL;    // Позиции светляков
 int8_t  *lightersSpeed = NULL;  // Скорость движения светляков
 uint8_t *lightersColor = NULL;  // Цвета светляков
-    
+
 void lightersRoutine() {
-  
+
   if (loadingFlag) {
     loadingFlag = false;
     // modeCode = MC_LIGHTERS;
@@ -1123,7 +1123,7 @@ void lightersRoutine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       lighters2RoutineRelease();
       setRandomMode();
-      return;      
+      return;
     }
 
     for (int i = 0; i < LIGHTERS_AM; i++) {
@@ -1207,9 +1207,9 @@ void flickerRoutine() {
       // вызов функции fill_2dnoise16() вызывает крах или зависание контроллера, поэтому вместо эффекта Мерцание
       // запускаем другой случайный эффект
       setRandomMode();
-      return;      
+      return;
     }
-    
+
     // modeCode = MC_FLICKER;
     loadingFlag = false;
     x_speed = (pWIDTH > pHEIGHT ? 1111 : 331);
@@ -1219,7 +1219,7 @@ void flickerRoutine() {
     xf = (uint32_t)((uint32_t)random16() << 16) + (uint32_t)random16();
     yf = (uint32_t)((uint32_t)random16() << 16) + (uint32_t)random16();
     v_time = (uint32_t)((uint32_t)random16() << 16) + (uint32_t)random16();
-    hue_time = (uint32_t)((uint32_t)random16() << 16) + (uint32_t)random16();    
+    hue_time = (uint32_t)((uint32_t)random16() << 16) + (uint32_t)random16();
   }
 
   // uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
@@ -1229,9 +1229,9 @@ void flickerRoutine() {
   // fill the led array 2/16-bit noise values
   fill_2dnoise16(leds, pWIDTH, pHEIGHT, (sMATRIX_TYPE == 0),
                 octaves, xf, xscale, yf, yscale, v_time,
-                hue_octaves, hxy, hue_scale, hxy, hue_scale, hue_time, 
+                hue_octaves, hxy, hue_scale, hxy, hue_scale, hue_time,
                 false);
- 
+
   xf += x_speed;
   yf += y_speed;
 
@@ -1252,7 +1252,7 @@ void starsRoutine() {
     hue = 46;
     //   0               1         2        3        4
     // ">Случайный выбор,Без лучей,Лучи '+',Лучи 'X',Лучи '+' и 'X'"
-    drawRays = getEffectScaleParamValue2(thisMode);  
+    drawRays = getEffectScaleParamValue2(thisMode);
     if (drawRays == 0) drawRays = random8(1, 4);
     FastLED.clear();  // очистить
   }
@@ -1262,9 +1262,9 @@ void starsRoutine() {
   uint8_t spd = getEffectSpeedValue(thisMode);
   if (spd > 0 && loopCounter++ < map8(spd, 0, 30)) return;
   loopCounter = 0;
-    
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
-  uint8_t fadeBrightness =  effectBrightness / 4 * 3;  
+  uint8_t fadeBrightness =  effectBrightness / 4 * 3;
   uint8_t the_color = getEffectScaleParamValue(thisMode);
   uint8_t color = the_color;
   int8_t  delta = random8(0, 12) - 6;
@@ -1283,7 +1283,7 @@ void starsRoutine() {
     uint8_t x = random8(1, pWIDTH - 1);
     uint8_t y = random8(1, pHEIGHT - 1);
     bool enable = drawRays == 1 || (
-                  getPixColorXY(x,   y  ) == 0 && 
+                  getPixColorXY(x,   y  ) == 0 &&
                   getPixColorXY(x+1, y  ) == 0 &&
                   getPixColorXY(x-1, y  ) == 0 &&
                   getPixColorXY(x,   y+1) == 0 &&
@@ -1292,12 +1292,12 @@ void starsRoutine() {
                   getPixColorXY(x+1, y-1) == 0 &&
                   getPixColorXY(x-1, y+1) == 0 &&
                   getPixColorXY(x-1, y-1) == 0);
-                  
+
     if (enable) {
       uint8_t sat = (random8(0, 100) % 10 == 0) ? 32 : 255;   // Одна из 10 звезд - белая
-      CHSV star_color = CHSV(color, sat, effectBrightness);  
+      CHSV star_color = CHSV(color, sat, effectBrightness);
       // Центр
-      idx = getPixelNumber(x, y); 
+      idx = getPixelNumber(x, y);
       if (idx >= 0) leds[idx] = star_color;
       if (drawRays > 1) {
         // Стороны лучей
@@ -1305,24 +1305,24 @@ void starsRoutine() {
         bool useXRay = random8(0, 50) % 2 == 0;
         if (drawRays == 3 ||(drawRays == 4 && useXRay)) {
           // Тип - X
-          idx = getPixelNumber(x+1, y+1); 
+          idx = getPixelNumber(x+1, y+1);
           if (idx >= 0) leds[idx] = star_color;
-          idx = getPixelNumber(x-1, y+1); 
+          idx = getPixelNumber(x-1, y+1);
           if (idx >= 0) leds[idx] = star_color;
-          idx = getPixelNumber(x+1, y-1); 
+          idx = getPixelNumber(x+1, y-1);
           if (idx >= 0) leds[idx] = star_color;
-          idx = getPixelNumber(x-1, y-1); 
-          if (idx >= 0) leds[idx] = star_color;              
+          idx = getPixelNumber(x-1, y-1);
+          if (idx >= 0) leds[idx] = star_color;
         } else if (drawRays == 2 || (drawRays == 4 && !useXRay)) {
           // Тип - крест +
-          idx = getPixelNumber(x+1, y); 
+          idx = getPixelNumber(x+1, y);
           if (idx >= 0) leds[idx] = star_color;
-          idx = getPixelNumber(x-1, y); 
+          idx = getPixelNumber(x-1, y);
           if (idx >= 0) leds[idx] = star_color;
-          idx = getPixelNumber(x, y+1); 
+          idx = getPixelNumber(x, y+1);
           if (idx >= 0) leds[idx] = star_color;
-          idx = getPixelNumber(x, y-1); 
-          if (idx >= 0) leds[idx] = star_color;      
+          idx = getPixelNumber(x, y-1);
+          if (idx >= 0) leds[idx] = star_color;
         }
       }
       break;
@@ -1349,7 +1349,7 @@ void stars2Routine() {
   uint8_t contrast = getEffectContrastValue(thisMode);
   uint8_t delta2 = 0;
 
-  uint8_t delta = 255 - deviceBrightness;  
+  uint8_t delta = 255 - deviceBrightness;
   if (drawRays < 2) {
     if (delta > 200) delta2 = delta / 3; else
     if (delta > 150) delta2 = delta / 4; else
@@ -1363,11 +1363,11 @@ void stars2Routine() {
     if (delta > 50 ) delta2 = delta / 7; else
                      delta2 = delta / 8;
   }
- 
+
   uint8_t backBrightness = BACK_BRIGHTNESS + delta2;
   uint8_t starBrightness = constrain(STAR_BRIGHTNESS + delta2, STAR_BRIGHTNESS, 255);
   uint8_t maxEffectBrightness =  contrast < (2 * starBrightness) ? (2 * starBrightness) : contrast;
-  uint8_t maxFadeBrightness = maxEffectBrightness / 4 * 3;  
+  uint8_t maxFadeBrightness = maxEffectBrightness / 4 * 3;
 
   if (loadingFlag) {
     // modeCode = MC_STARS2;
@@ -1386,10 +1386,10 @@ void stars2Routine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       stars2RoutineRelease();
       setRandomMode();
-      return;      
+      return;
     }
 
-    // Заполнить массив начальной яркости звезд 
+    // Заполнить массив начальной яркости звезд
     for (int i = 0; i < numStars; i++) {
       starState[i] = 0;
       starBright[i] = starBrightness;
@@ -1423,7 +1423,7 @@ void stars2Routine() {
   }
 
   // Заливка поля цветом фона для режима с фоном или черным для режима без фона
-  CHSV back_color = CHSV(color, 255, drawRays < 2 ? backBrightness : 0) ;     
+  CHSV back_color = CHSV(color, 255, drawRays < 2 ? backBrightness : 0) ;
   fillAll(back_color);
 
   for (int x = 0; x < numStarsWidth; x++) {
@@ -1444,39 +1444,39 @@ void stars2Routine() {
      }
      starBright[idx] = br;
 
-     // Отрисовать звезду      
+     // Отрисовать звезду
      uint8_t xp = x * 4 + 1;
      uint8_t yp = y * 4 + x % 2 + 1;
      uint8_t effectBrightness = constrain(starBright[x + y * numStarsWidth], starBrightness, maxEffectBrightness);
 
       // Центр
-      idx = getPixelNumber(xp, yp); 
-      CHSV star_color = CHSV(color, 255, effectBrightness);  
+      idx = getPixelNumber(xp, yp);
+      CHSV star_color = CHSV(color, 255, effectBrightness);
 
       if (idx >= 0) leds[idx] = star_color;
-            
+
       if (drawRays == 1 || drawRays == 3) {
         // Стороны лучей
         uint8_t fadeBrightness = effectBrightness / 4 * 3;
         if (fadeBrightness > maxFadeBrightness) fadeBrightness = maxFadeBrightness;
         if (fadeBrightness < backBrightness) fadeBrightness = backBrightness;
         star_color = CHSV(color, 255, fadeBrightness);
-        idx = getPixelNumber(xp+1, yp); 
+        idx = getPixelNumber(xp+1, yp);
         if (idx >= 0) leds[idx] = star_color;
-        idx = getPixelNumber(xp-1, yp); 
+        idx = getPixelNumber(xp-1, yp);
         if (idx >= 0) leds[idx] = star_color;
-        idx = getPixelNumber(xp, yp+1); 
+        idx = getPixelNumber(xp, yp+1);
         if (idx >= 0) leds[idx] = star_color;
-        idx = getPixelNumber(xp, yp-1); 
-        if (idx >= 0) leds[idx] = star_color;      
-      }            
-    }    
-  }  
+        idx = getPixelNumber(xp, yp-1);
+        if (idx >= 0) leds[idx] = star_color;
+      }
+    }
+  }
 }
 
 void stars2RoutineRelease() {
   if (starState  != NULL) { free(starState); starState = NULL; }
-  if (starBright != NULL) { free(starBright); starBright = NULL; }  
+  if (starBright != NULL) { free(starBright); starBright = NULL; }
 }
 
 // ********************* БУДИЛЬНИК-РАССВЕТ *********************
@@ -1484,7 +1484,7 @@ void stars2RoutineRelease() {
 int8_t   row, col;                 // Для эффекта спирали  - точка "головы" змейки, бегающей по спирали (первая змейка для круговой спирали)
 int8_t   row2, col2;               // Для эффекта спирали  - точка "головы" змейки, бегающей по спирали (вторая змейка для плоской спирали)
 int8_t   dir, dir2;                // Для эффекта спирали на плоскости - направление движения змейки: 0 - вниз; 1 - влево; 2 - вверх; 3 - вправо;
-int8_t   range[4], range2[4];      // Для эффекта спирали на плоскости - границы разворачивания спирали; 
+int8_t   range[4], range2[4];      // Для эффекта спирали на плоскости - границы разворачивания спирали;
 uint16_t tail[8], tail2[8];        // Для эффекта спирали на плоскости - позиции хвоста змейки. HiByte = x, LoByte=y
 CHSV     tailColor;                // Цвет последней точки "хвоста" змейки. Этот же цвет используется для предварительной заливки всей матрицы
 CHSV     tailColor2;               // Предварительная заливка нужна для корректного отображения часов поверх специальных эффектов будильника
@@ -1492,7 +1492,7 @@ bool     firstRowFlag;             // Флаг начала самого пер�
 uint8_t  dawnBrightness;           // Текущая яркость будильника "рассвет"
 uint8_t  tailBrightnessStep;       // Шаг приращения яркости будильника "рассвет"
 uint8_t  dawnColorIdx;             // Индекс в массиве цвета "заливки" матрицы будильника "рассвет" (голова змейки)
-uint8_t  dawnColorPrevIdx;         // Предыдущий индекс - нужен для корректного цвета отрисовки "хвоста" змейки, 
+uint8_t  dawnColorPrevIdx;         // Предыдущий индекс - нужен для корректного цвета отрисовки "хвоста" змейки,
                                    // когда голова начинает новый кадр внизу матрицы, а хвост - вверху от предыдущего кадра
 uint8_t  step_cnt;                 // Номер шага эффекта, чтобы определить какой длины "хвост" у змейки
 
@@ -1515,9 +1515,9 @@ void dawnProcedure() {
   if (loadingFlag) {
     dawnBrightness = MIN_DAWN_BRIGHT;
     // modeCode = MC_DAWN_ALARM;
-    
+
     FastLED.clear();  // очистить
-    FastLEDsetBrightness(dawnBrightness);        
+    FastLEDsetBrightness(dawnBrightness);
 
     if (realDawnDuration <= 0 || realDawnDuration > dawnDuration) realDawnDuration = dawnDuration;
     uint32_t interval = realDawnDuration * 60000UL / (MAX_DAWN_BRIGHT - MIN_DAWN_BRIGHT);
@@ -1547,35 +1547,35 @@ void dawnProcedure() {
 
   // Сформировать изображение эффекта
   processEffect(effect);
-  
+
   // Сбрасывать флаг нужно ПОСЛЕ того как инициализированы: И процедура рассвета И применяемый эффект,
   // используемый в качестве рассвета
   loadingFlag = false;
 }
-  
+
 // "Рассвет" по спирали, для ламп на круговой матрице (свернутой в трубу)
 void dawnLampSpiral() {
 
   if (loadingFlag) {
     row = 0, col = 0;
-    
-    dawnBrightness = MIN_DAWN_BRIGHT; 
+
+    dawnBrightness = MIN_DAWN_BRIGHT;
     tailBrightnessStep = 16;
     firstRowFlag = true;
     dawnColorIdx = 0;
     dawnColorPrevIdx = 0;
-    
-    tailColor = CHSV(0, 255, 255 - 8 * tailBrightnessStep); 
+
+    tailColor = CHSV(0, 255, 255 - 8 * tailBrightnessStep);
   }
 
   bool flag = true;
   int8_t x=col, y=row;
-  
+
   if (!firstRowFlag) {
     fillAll(tailColor);
   }
 
-  uint8_t tail_len = min(8, pWIDTH - 1);  
+  uint8_t tail_len = min(8, pWIDTH - 1);
   for (uint8_t i=0; i<tail_len; i++) {
     x--;
     if (x < 0) { x = pWIDTH - 1; y--; }
@@ -1588,27 +1588,27 @@ void dawnLampSpiral() {
     uint8_t idx = y > row ? dawnColorPrevIdx : dawnColorIdx;
     uint8_t dawnHue = pgm_read_byte(&(dawnColorHue[idx]));
     uint8_t dawnSat = pgm_read_byte(&(dawnColorSat[idx]));
-        
-    tailColor = CHSV(dawnHue, dawnSat, 255 - i * tailBrightnessStep); 
-    drawPixelXY(x,y, tailColor);  
+
+    tailColor = CHSV(dawnHue, dawnSat, 255 - i * tailBrightnessStep);
+    drawPixelXY(x,y, tailColor);
   }
-  
+
   if (flag) {
     firstRowFlag = false;
     dawnColorPrevIdx = dawnColorIdx;
   }
   if (dawnBrightness == 255 && tailBrightnessStep > 8) tailBrightnessStep -= 2;
-  
+
   col++;
   if (col >= pWIDTH) {
     col = 0; row++;
   }
-  
-  if (row >= pHEIGHT) row = 0;  
+
+  if (row >= pHEIGHT) row = 0;
 
   if (col == 0 && row == 0) {
-    // Кол-во элементов массива - 16; Шагов яркости - 255; Изменение индекса каждые 16 шагов яркости. 
-    dawnColorIdx = dawnBrightness >> 4;  
+    // Кол-во элементов массива - 16; Шагов яркости - 255; Изменение индекса каждые 16 шагов яркости.
+    dawnColorIdx = dawnBrightness >> 4;
   }
 }
 
@@ -1619,28 +1619,28 @@ void dawnLampSquare() {
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                   // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);     // вычисляем количество сегментов, умещающихся на матрице
     seg_size = dir_mx == 0 ? pHEIGHT : pWIDTH;                           // Размер квадратного сегмента (высота и ширина равны)
-    seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами        
+    seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами
 
     SetStartPos();
-    
-    dawnBrightness = MIN_DAWN_BRIGHT; 
+
+    dawnBrightness = MIN_DAWN_BRIGHT;
     tailBrightnessStep = 16;
     dawnColorIdx = 0;
     step_cnt = 0;
 
     memset(tail, 0, sizeof(uint16_t) * 8);
     memset(tail2, 0, sizeof(uint16_t) * 8);
-    
-    tailColor = CHSV(0, 255, 255 - 8 * tailBrightnessStep); 
+
+    tailColor = CHSV(0, 255, 255 - 8 * tailBrightnessStep);
   }
-  
+
   int8_t x=col, y=row;
   int8_t x2=col2, y2=row2;
 
   fillAll(tailColor);
-  
+
   step_cnt++;
-  
+
   for (uint8_t i=7; i>0; i--) {
     tail[i]  = tail[i-1];
     tail2[i] = tail2[i-1];
@@ -1654,24 +1654,24 @@ void dawnLampSquare() {
   uint8_t dawnSat2 = pgm_read_byte(&(dawnColorSat2[dawnColorIdx]));
 
   for (uint8_t i=0; i < 8; i++) {
-    
-    tailColor  = CHSV(dawnHue, dawnSat, 255 - i * tailBrightnessStep); 
-    tailColor2 = CHSV(dawnHue2, dawnSat2, 255 - i * tailBrightnessStep); 
+
+    tailColor  = CHSV(dawnHue, dawnSat, 255 - i * tailBrightnessStep);
+    tailColor2 = CHSV(dawnHue2, dawnSat2, 255 - i * tailBrightnessStep);
 
     if (i<=step_cnt) {
-      x  =  tail[i] >>8;  
+      x  =  tail[i] >>8;
       y  = tail[i]  & 0xff;
-      x2 =  tail2[i]>>8;  
+      x2 =  tail2[i]>>8;
       y2 = tail2[i] & 0xff;
       for (uint8_t n=0; n < seg_num; n++) {
         uint8_t cx = dir_mx == 0 ? (seg_offset * (n + 1) + seg_size * n) : 0;
         uint8_t cy = dir_mx == 0 ? 0 : (seg_offset * (n + 1) + seg_size * n);
         drawPixelXY(x + cx,  y + cy,  tailColor);
-        drawPixelXY(x2 + cx, y2 + cy, tailColor2);  
+        drawPixelXY(x2 + cx, y2 + cy, tailColor2);
       }
     }
   }
-  
+
   if (dawnBrightness == 255 && tailBrightnessStep > 8) tailBrightnessStep -= 2;
 
   switch(dir) {
@@ -1700,11 +1700,11 @@ void dawnLampSquare() {
       col++;
       if (col >= range[dir]) {
         range[dir] = col + 2;
-        dir = 0;        
+        dir = 0;
       }
       break;
   }
-  
+
   switch(dir2) {
     case 0: // вниз;
       row2--;
@@ -1731,16 +1731,16 @@ void dawnLampSquare() {
       col2++;
       if (col2 >= range2[dir2]) {
         range2[dir2] = col2 + 2;
-        dir2 = 0;        
+        dir2 = 0;
       }
       break;
   }
-  
+
   bool out  = (col  < 0 || col  >= seg_size) && (row  < 0 || row  >= seg_size);
   bool out2 = (col2 < 0 || col2 >= seg_size) && (row2 < 0 || row2 >= seg_size);
   if (out && out2) {
-    // Кол-во элементов массива - 16; Шагов яркости - 255; Изменение индекса каждые 16 шагов яркости. 
-    dawnColorIdx = dawnBrightness >> 4;  
+    // Кол-во элементов массива - 16; Шагов яркости - 255; Изменение индекса каждые 16 шагов яркости.
+    dawnColorIdx = dawnBrightness >> 4;
     SetStartPos();
     step_cnt = 0;
   }
@@ -1758,9 +1758,9 @@ void SetStartPos() {
     row = seg_size / 2 - 1;
     row2 = seg_size - row - 1;
   }
-  
+
   dir = 2; dir2 = 0;
-  
+
   // 0 - вниз; 1 - влево; 2 - вверх; 3 - вправо;
   range[0] = row-2; range[1] = col-2; range[2] = row+2; range[3] = col+2;
   range2[0] = row2-2; range2[1] = col2-2; range2[2] = row2+2; range2[3] = col2+2;
@@ -1775,7 +1775,7 @@ void fillColorProcedure() {
   }
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
-  uint8_t bright = isAlarming && !isAlarmStopped 
+  uint8_t bright = isAlarming && !isAlarmStopped
     ? dawnBrightness
     : (specialMode ? specialBrightness : effectBrightness);
 
@@ -1792,30 +1792,30 @@ void fillColorProcedure() {
 
 //////////////////////////////////////////////////////////////////////////
 //
-// In this animation, there are four "layers" of waves of light.  
+// In this animation, there are four "layers" of waves of light.
 //
 // Each layer moves independently, and each is scaled separately.
 //
-// All four wave layers are added together on top of each other, and then 
-// another filter is applied that adds "whitecaps" of brightness where the 
+// All four wave layers are added together on top of each other, and then
+// another filter is applied that adds "whitecaps" of brightness where the
 // waves line up with each other more.  Finally, another pass is taken
 // over the led array to 'deepen' (dim) the blues and greens.
 //
-// The speed and scale and motion each layer varies slowly within independent 
+// The speed and scale and motion each layer varies slowly within independent
 // hand-chosen ranges, which is why the code has a lot of low-speed 'beatsin8' functions
 // with a lot of oddly specific numeric ranges.
 //
 // These three custom blue-green color palettes were inspired by the colors found in
 // the waters off the southern coast of California, https://goo.gl/maps/QQgd97jjHesHZVxQ7
 //
-CRGBPalette16 pacifica_palette_1 = 
-    { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117, 
+CRGBPalette16 pacifica_palette_1 =
+    { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117,
       0x000019, 0x00001C, 0x000026, 0x000031, 0x00003B, 0x000046, 0x14554B, 0x28AA50 };
-CRGBPalette16 pacifica_palette_2 = 
-    { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117, 
+CRGBPalette16 pacifica_palette_2 =
+    { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117,
       0x000019, 0x00001C, 0x000026, 0x000031, 0x00003B, 0x000046, 0x0C5F52, 0x19BE5F };
-CRGBPalette16 pacifica_palette_3 = 
-    { 0x000208, 0x00030E, 0x000514, 0x00061A, 0x000820, 0x000927, 0x000B2D, 0x000C33, 
+CRGBPalette16 pacifica_palette_3 =
+    { 0x000208, 0x00030E, 0x000514, 0x00061A, 0x000820, 0x000927, 0x000B2D, 0x000C33,
       0x000E39, 0x001040, 0x001450, 0x001860, 0x001C70, 0x002080, 0x1040BF, 0x2060FF };
 
 void pacificaRoutine()
@@ -1831,18 +1831,18 @@ void pacificaRoutine()
   // Each is incremented at a different speed, and the speeds vary over time.
   static uint16_t sCIStart1, sCIStart2, sCIStart3, sCIStart4;
   static uint32_t sLastms = 0;
-  
+
   uint32_t ms = GET_MILLIS();
   uint32_t deltams = ms - sLastms;
-  
+
   sLastms = ms;
-  
+
   uint16_t speedfactor1 = beatsin16(3, 179, 269);
   uint16_t speedfactor2 = beatsin16(4, 179, 269);
   uint32_t deltams1 = (deltams * speedfactor1) / 256;
   uint32_t deltams2 = (deltams * speedfactor2) / 256;
   uint32_t deltams21 = (deltams1 + deltams2) / 2;
-  
+
   sCIStart1 += (deltams1 * beatsin88(1011,10,13));
   sCIStart2 -= (deltams21 * beatsin88(777,8,11));
   sCIStart3 -= (deltams1 * beatsin88(501,5,7));
@@ -1891,7 +1891,7 @@ void pacifica_add_whitecaps()
 {
   uint8_t basethreshold = beatsin8( 9, 55, 65);
   uint8_t wave = beat8( 7 );
-  
+
   for( uint16_t i = 0; i < NUM_LEDS; i++) {
     uint8_t threshold = scale8( sin8( wave), 20) + basethreshold;
     wave += 7;
@@ -1911,14 +1911,14 @@ void pacifica_add_whitecaps()
 
 // Deepen the blues and greens
 void pacifica_deepen_colors() {
-  
+
   for( uint16_t i = 0; i < NUM_LEDS; i++) {
     uint8_t px = i % pWIDTH;
     uint8_t py = i / pWIDTH;
     idx = getPixelNumber(px, py);
     if (idx >= 0) {
-      leds[idx].blue = scale8( leds[idx].blue,  145); 
-      leds[idx].green= scale8( leds[idx].green, 200); 
+      leds[idx].blue = scale8( leds[idx].blue,  145);
+      leds[idx].green= scale8( leds[idx].green, 200);
       leds[idx] |= CRGB( 2, 5, 7);
     }
   }
@@ -1935,7 +1935,7 @@ void shadowsRoutine() {
   static uint16_t sPseudotime = 0;
   static uint16_t sLastMillis = 0;
   static uint16_t sHue16 = 0;
- 
+
   uint8_t  sat8 = beatsin88( 87, 220, 250);
   uint8_t  brightdepth = beatsin88( 341, 96, 224);
   uint16_t brightnessthetainc16 = beatsin88( 203, (25 * 256), (40 * 256));
@@ -1943,10 +1943,10 @@ void shadowsRoutine() {
 
   uint16_t hue16 = sHue16;//gHue * 256;
   uint16_t hueinc16 = beatsin88(113, 1, 3000);
-  
+
   uint16_t ms = millis();
   uint16_t deltams = ms - sLastMillis ;
-  
+
   uint8_t  effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   sLastMillis  = ms;
@@ -1964,12 +1964,12 @@ void shadowsRoutine() {
     uint16_t bri16 = (uint32_t)((uint32_t)b16 * (uint32_t)b16) / 65536;
     uint8_t bri8 = (uint32_t)(((uint32_t)bri16) * brightdepth) / 65536;
     bri8 += (255 - brightdepth);
-    
-    CRGB newcolor = CHSV( hue8, sat8, map8(bri8, map(effectBrightness, 32, 255, 32,125), map(effectBrightness, 32,255, 125,250))); 
-    
+
+    CRGB newcolor = CHSV( hue8, sat8, map8(bri8, map(effectBrightness, 32, 255, 32,125), map(effectBrightness, 32,255, 125,250)));
+
     uint16_t pixelnumber = i;
     pixelnumber = (NUM_LEDS-1) - pixelnumber;
-    
+
     uint8_t px = pixelnumber % pWIDTH;
     uint8_t py = pixelnumber / pWIDTH;
     idx = getPixelNumber(px, py);
@@ -1980,8 +1980,8 @@ void shadowsRoutine() {
 // ***************************** ПАЛИТРА *****************************
 
 #define BLOCK_SIZE 4       // Размер квадратика палитры
-#define FADE_IN_STEPS 16   // За сколько шагов плашка появляется на экране    
-#define FADE_OUT_STEPS 32  // За сколько шагов плашка убирается с экрана    
+#define FADE_IN_STEPS 16   // За сколько шагов плашка появляется на экране
+#define FADE_OUT_STEPS 32  // За сколько шагов плашка убирается с экрана
 #define BLOCK_ON_START 5   // Сколько блоков сразу появлять в начале эффекта
 
 uint8_t num_x, num_y, off_x, off_y;
@@ -1996,7 +1996,7 @@ void paletteRoutine() {
   if (loadingFlag) {
     // modeCode = MC_PALETTE;
     loadingFlag = false;
-    
+
     num_x = pWIDTH / BLOCK_SIZE;
     num_y = pHEIGHT / BLOCK_SIZE;
     off_x = (pWIDTH - BLOCK_SIZE * num_x) / 2;
@@ -2014,7 +2014,7 @@ void paletteRoutine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       paletteRoutineRelease();
       setRandomMode();
-      return;      
+      return;
     }
 
     // Для всех блоков определить состояние - "ожидание появления"
@@ -2036,22 +2036,22 @@ void paletteRoutine() {
     }
     FastLED.clear();
   }
-  
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   for (uint8_t c = 0; c < num_x; c++) {
     uint8_t block_x = off_x + c * BLOCK_SIZE;
-    for (uint8_t r = 0; r < num_y; r++) {    
-      
+    for (uint8_t r = 0; r < num_y; r++) {
+
       uint16_t idx = c + r * num_x;
-      
+
       uint8_t block_y = off_y + r * BLOCK_SIZE;
-      uint8_t h = palette_h[idx];      
+      uint8_t h = palette_h[idx];
       uint8_t s = palette_s[idx];
 
       // Проверить состояние блока
       if (block_sta[idx] > 1) {
-        
+
         // Одна из пауз (2 или 3) - пауза перед появлением или перед исчезновением
         // Уменьшить время паузы. Если стало 0 - переключить с паузы на появление / исчезновение
          block_dur[idx] -= 1;
@@ -2061,12 +2061,12 @@ void paletteRoutine() {
              block_dur[idx] = FADE_IN_STEPS;    // Количество шагов появления блока
              palette_h[idx] = random8();        // Цвет нового блока
              palette_s[idx] = random8(112,254); // Насыщенность цвета нового блока
-           } else { 
+           } else {
              block_dur[idx] = FADE_OUT_STEPS;   // Кол-во шагов убирания блока
-           }  
+           }
          }
       }
-      
+
       if (block_sta[idx] < 2) {
 
         // В процессе появления или исчезновения (0 или 1)
@@ -2079,10 +2079,10 @@ void paletteRoutine() {
            ? map(fade_step, 0,FADE_IN_STEPS,  0,effectBrightness)
            : map(fade_step, 0,FADE_OUT_STEPS, effectBrightness,0);
 
-        // Нарисовать блок   
-        for (uint8_t i = 0; i < BLOCK_SIZE; i++) {        
+        // Нарисовать блок
+        for (uint8_t i = 0; i < BLOCK_SIZE; i++) {
           for (uint8_t j = 0; j < BLOCK_SIZE; j++) {
-            
+
             //uint8_t k = fade_dir == 0 ? (2 * i*j) : (2 * (BLOCK_SIZE * BLOCK_SIZE - i*j));
             //uint8_t bri2 = (bri > k ? bri - k : 0);
             CHSV color = CHSV(h, s, bri); // bri2
@@ -2105,8 +2105,8 @@ void paletteRoutine() {
            // Появление / исчезновение закончено
            block_sta[idx] = block_sta[idx] == 0 ? 3 : 2;  // вкл паузу перед исчезновением после появления или паузу перед появлением после исчезновения
            block_dur[idx] = random8(25,125);              // Длительность паузы (циклов обращения палитры)
-        }        
-      }      
+        }
+      }
     }
   }
 }
@@ -2146,7 +2146,7 @@ int16_t  *maxLevel = NULL;
 uint8_t  *posLevel_old = NULL;
 
 uint8_t  st = 0;
-    
+
 // -------------------------------------------------------------------------------------
 
 void analyzerRoutine() {
@@ -2167,9 +2167,9 @@ void analyzerRoutine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       analyzerRoutineRelease();
       setRandomMode();
-      return;      
+      return;
     }
-    
+
     for (uint8_t i = 0; i < pWIDTH; i++) {
       maxLevel[i] = 0;
       posLevel_old[i] = 0;
@@ -2179,7 +2179,7 @@ void analyzerRoutine() {
     phase = 0;
     FastLED.clear();
   }
-  
+
   if (phase == 0) {
     // Движение волны слева направо
     for (uint8_t i = 0; i < pWIDTH; i++) {
@@ -2187,7 +2187,7 @@ void analyzerRoutine() {
         ? 0
         : map8(sin8(map(i, st,st + SIN_WIDTH, 0,255)), 1, pHEIGHT + pHEIGHT / 2);
     }
-  } else 
+  } else
 
   if (phase == 2) {
     // Движение волны справа налево
@@ -2202,27 +2202,27 @@ void analyzerRoutine() {
     // Пауза, даем "отстояться" пикам
     for (uint8_t i = 0; i < pWIDTH; i++) {
       posOffset[i] = 0;
-    }    
+    }
   } else
-  
+
   if (phase >= 4) {
     // Случайные движения - "музыка"
     for (uint8_t i = 0; i < pWIDTH; i++) {
-      posOffset[i] = random8(1,MAX_LEVEL);    
+      posOffset[i] = random8(1,MAX_LEVEL);
     }
   }
 
   st++;
-  if (st >= pWIDTH && phase < 4) {    
+  if (st >= pWIDTH && phase < 4) {
     phase++;
     st = phase % 2 == 1 ? pWIDTH / 2 : 0;
   }
-  
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
-  
+
   maxValue = 0;
   FastLED.clear();  // очистить матрицу
-  
+
   for (uint8_t pos = 0; pos < pWIDTH; pos++) {    // для каждого столбца матрицы
     uint8_t posLevel = posOffset[pos];
 
@@ -2288,15 +2288,15 @@ void prizmataRoutine() {
     dir_mx = pWIDTH >= pHEIGHT ? 0 : 1;                                 // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     // modeCode = MC_PRIZMATA;
   }
-  
+
   EVERY_N_MILLIS(33) {
      hue++;
   }
-  
+
   FastLED.clear();
 
   // Отрисовка режима происходит на максимальной скорости. Значение effectSpeed влияет на параметр BPM функции beatsin8
-  uint8_t spd = map8(255-getEffectSpeedValue(MC_PRIZMATA), 12, 64);   
+  uint8_t spd = map8(255-getEffectSpeedValue(MC_PRIZMATA), 12, 64);
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
   if (dir_mx == 0) {
@@ -2314,7 +2314,7 @@ void prizmataRoutine() {
 
 // *************************** ВЫШИВАНКА **************************
 
-// ------ Эффект "Вышиванка" 
+// ------ Эффект "Вышиванка"
 // (с) проект Aurora "Munch"
 // adopted/updated by kostyamat
 
@@ -2364,7 +2364,7 @@ void munchRoutine() {
         flip = 0;
     }
   }
-  
+
   generation++;
   mic[1] = minDimLocal;
 }
@@ -2381,13 +2381,13 @@ uint8_t *noise3d = NULL;
 uint8_t *cloud = NULL;
 
 void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool splashes, bool clouds, bool storm) {
-  
+
   static uint16_t noiseX = random16();
   static uint16_t noiseY = random16();
   static uint16_t noiseZ = random16();
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
-  
+
   fadeToBlackBy( leds, NUM_LEDS, 255-tailLength);
 
   // Loop for each column individually
@@ -2433,10 +2433,10 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
 
     // Step 5. Add lightning if called for
     if (storm && random16() < 72) {
-      
+
       uint8_t *lightning = (uint8_t *) malloc(pWIDTH * pHEIGHT);
-      
-      if (lightning != NULL) { 
+
+      if (lightning != NULL) {
         lightning[scale8(random8(), pWIDTH-1) + (pHEIGHT-1) * pWIDTH] = 255;  // Random starting location
         for(uint8_t ly = pHEIGHT-1; ly > 1; ly--) {
           for (uint8_t lx = 1; lx < pWIDTH-1; lx++) {
@@ -2468,16 +2468,16 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
         }
         free(lightning);
       } else {
-        DEBUGLN("lightning malloc failed"); 
+        DEBUGLN("lightning malloc failed");
       }
     }
 
     // Step 6. Add clouds if called for
     if (clouds) {
       uint16_t noiseScale = 250;  // A value of 1 will be so zoomed in, you'll mostly see solid colors. A value of 4011 will be very zoomed out and shimmery
-      
-      if (cloud != NULL) {      
-        int16_t xoffset = noiseScale * x + hue;  
+
+      if (cloud != NULL) {
+        int16_t xoffset = noiseScale * x + hue;
         for(uint8_t z = 0; z < cloudHeight; z++) {
           int16_t yoffset = noiseScale * z - hue;
           uint8_t dataSmoothing = 192;
@@ -2486,9 +2486,9 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
           cloud[x * cloudHeight + z] = scale8( cloud[x * cloudHeight + z], dataSmoothing) + scale8( noiseData, 256 - dataSmoothing);
           nblend(leds[XY(x,pHEIGHT-z-1)], ColorFromPalette(rainClouds_p, cloud[x * cloudHeight + z], effectBrightness), (cloudHeight-z)*(250/cloudHeight));
         }
-      } else { 
-        DEBUGLN("cloud malloc failed"); 
-      } 
+      } else {
+        DEBUGLN("cloud malloc failed");
+      }
       noiseZ++;
     }
   }
@@ -2499,7 +2499,7 @@ void rainRoutine() {
     loadingFlag = false;
     //modeCode = MC_RAIN;
     cloudHeight = pHEIGHT * 0.2 + 1; // это уже 20% с лишним, но на высоких матрицах будет чуть меньше
-    
+
     if (noise3d == NULL) { noise3d = (uint8_t*)malloc(pWIDTH * pHEIGHT); }
     if (line    == NULL) { line    = (uint8_t*)malloc(pWIDTH); }
     if (cloud   == NULL) { cloud   = (uint8_t*)malloc(pWIDTH * cloudHeight); }
@@ -2508,14 +2508,14 @@ void rainRoutine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       rainRoutineRelease();
       setRandomMode();
-      return;      
-    }    
+      return;
+    }
   }
 
   uint8_t intensity = beatsin8(map8(getEffectScaleParamValue(MC_RAIN),2,6), 4, 60);
-  
+
   // ( Depth of dots, frequency of new dots, length of tails, splashes, clouds, ligthening )
-  if (intensity <= 35) 
+  if (intensity <= 35)
     // Lightweight
     rain(60, intensity, 10, true, true, false);
   else
@@ -2540,24 +2540,24 @@ void fire2Routine() {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       fire2RoutineRelease();
       setRandomMode();
-      return;      
+      return;
     }
   }
 
   static uint8_t FIRE_BASE = pHEIGHT/6 > 6 ? 6 : pHEIGHT/6+1;
-  
+
   // COOLING: How much does the air cool as it rises?
-  // Less cooling = taller flames.  More cooling = shorter flames.  
-  uint8_t cooling = map8(getEffectSpeedValue(MC_FIRE2), 70, 100);     
-  
+  // Less cooling = taller flames.  More cooling = shorter flames.
+  uint8_t cooling = map8(getEffectSpeedValue(MC_FIRE2), 70, 100);
+
   // SPARKING: What chance (out of 255) is there that a new spark will be lit?
   // Higher chance = more roaring fire.  Lower chance = more flickery fire.
   uint8_t sparking = map8(getEffectScaleParamValue(MC_FIRE2), 90, 150);
-  
+
   // SMOOTHING; How much blending should be done between frames
   // Lower = more blending and smoother flames. Higher = less blending and flickery flames
   const uint8_t fireSmoothing = 80;
-  
+
   // Add entropy to random number generator; we use a lot of it.
   random16_add_entropy(random(256));
 
@@ -2565,7 +2565,7 @@ void fire2Routine() {
 
   // Loop for each column individually
   for (uint8_t x = 0; x < pWIDTH; x++) {
-    
+
     // Step 1.  Cool down every cell a little
     for (uint8_t i = 0; i < pHEIGHT; i++) {
       noise3d[x + i * pWIDTH] = qsub8(noise3d[x + i * pWIDTH], random(0, ((cooling * 10) / pHEIGHT) + 2));
@@ -2598,7 +2598,7 @@ void fire2RoutineRelease() {
 int8_t   arrow_x[4], arrow_y[4], stop_x[4], stop_y[4];
 uint8_t  arrow_direction;            // 0x01 - слева направо; 0x02 - снизу вверх; 0х04 - справа налево; 0х08 - сверху вниз
 uint8_t  arrow_mode, arrow_mode_orig;// 0 - по очереди все варианты
-                                     // 1 - по очереди от края до края экрана; 
+                                     // 1 - по очереди от края до края экрана;
                                      // 2 - одновременно по горизонтали навстречу к центру, затем одновременно по вертикали навстречу к центру
                                      // 3 - одновременно все к центру
                                      // 4 - по два (горизонталь / вертикаль) все от своего края к противоположному, стрелки смещены от центра на 1/3
@@ -2615,7 +2615,7 @@ void arrowsRoutine() {
     FastLED.clear();
     arrow_complete = false;
     arrow_mode_orig = (specialTextEffectParam >= 0) ? specialTextEffectParam : getEffectScaleParamValue2(MC_ARROWS);
-    
+
     arrow_mode = (arrow_mode_orig == 0 || arrow_mode_orig > 5) ? random8(1,5) : arrow_mode_orig;
     arrow_play_mode_count_orig[0] = 0;
     arrow_play_mode_count_orig[1] = 4;  // 4 фазы - все стрелки показаны по кругу один раз - переходить к следующему ->
@@ -2628,23 +2628,23 @@ void arrowsRoutine() {
     }
     arrowSetupForMode(arrow_mode, true);
   }
-  
-  uint8_t effectBrightness = map8(getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode)), 32,255);  
+
+  uint8_t effectBrightness = map8(getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode)), 32,255);
 
   fader(65);
   CHSV color;
-  
+
   // движение стрелки - cлева направо
   if ((arrow_direction & 0x01) > 0) {
     color = CHSV(arrow_hue[0], 255, effectBrightness);
     for (int8_t x = 0; x <= 4; x++) {
-      for (int8_t y = 0; y <= x; y++) {    
-        if (arrow_x[0] - x >= 0 && arrow_x[0] - x <= stop_x[0]) { 
+      for (int8_t y = 0; y <= x; y++) {
+        if (arrow_x[0] - x >= 0 && arrow_x[0] - x <= stop_x[0]) {
           CHSV clr = (x < 4 || (x == 4 && y < 2)) ? color : CHSV(0,0,0);
           drawPixelXY(arrow_x[0] - x, arrow_y[0] - y, clr);
           drawPixelXY(arrow_x[0] - x, arrow_y[0] + y, clr);
         }
-      }    
+      }
     }
     arrow_x[0]++;
   }
@@ -2653,13 +2653,13 @@ void arrowsRoutine() {
   if ((arrow_direction & 0x02) > 0) {
     color = CHSV(arrow_hue[1], 255, effectBrightness);
     for (int8_t y = 0; y <= 4; y++) {
-      for (int8_t x = 0; x <= y; x++) {    
-        if (arrow_y[1] - y >= 0 && arrow_y[1] - y <= stop_y[1]) { 
+      for (int8_t x = 0; x <= y; x++) {
+        if (arrow_y[1] - y >= 0 && arrow_y[1] - y <= stop_y[1]) {
           CHSV clr = (y < 4 || (y == 4 && x < 2)) ? color : CHSV(0,0,0);
           drawPixelXY(arrow_x[1] - x, arrow_y[1] - y, clr);
           drawPixelXY(arrow_x[1] + x, arrow_y[1] - y, clr);
         }
-      }    
+      }
     }
     arrow_y[1]++;
   }
@@ -2668,13 +2668,13 @@ void arrowsRoutine() {
   if ((arrow_direction & 0x04) > 0) {
     color = CHSV(arrow_hue[2], 255, effectBrightness);
     for (int8_t x = 0; x <= 4; x++) {
-      for (int8_t y = 0; y <= x; y++) {    
-        if (arrow_x[2] + x >= stop_x[2] && arrow_x[2] + x < pWIDTH) { 
+      for (int8_t y = 0; y <= x; y++) {
+        if (arrow_x[2] + x >= stop_x[2] && arrow_x[2] + x < pWIDTH) {
           CHSV clr = (x < 4 || (x == 4 && y < 2)) ? color : CHSV(0,0,0);
           drawPixelXY(arrow_x[2] + x, arrow_y[2] - y, clr);
           drawPixelXY(arrow_x[2] + x, arrow_y[2] + y, clr);
         }
-      }    
+      }
     }
     arrow_x[2]--;
   }
@@ -2683,19 +2683,19 @@ void arrowsRoutine() {
   if ((arrow_direction & 0x08) > 0) {
     color = CHSV(arrow_hue[3], 255, effectBrightness);
     for (int8_t y = 0; y <= 4; y++) {
-      for (int8_t x = 0; x <= y; x++) {    
-        if (arrow_y[3] + y >= stop_y[3] && arrow_y[3] + y < pHEIGHT) { 
+      for (int8_t x = 0; x <= y; x++) {
+        if (arrow_y[3] + y >= stop_y[3] && arrow_y[3] + y < pHEIGHT) {
           CHSV clr = (y < 4 || (y == 4 && x < 2)) ? color : CHSV(0,0,0);
           drawPixelXY(arrow_x[3] - x, arrow_y[3] + y, clr);
           drawPixelXY(arrow_x[3] + x, arrow_y[3] + y, clr);
         }
-      }    
+      }
     }
     arrow_y[3]--;
   }
 
   // Проверка завершения движения стрелки, переход к следующей фазе или режиму
-  
+
   switch (arrow_mode) {
 
     case 1:
@@ -2746,7 +2746,7 @@ void arrowsRoutine() {
             arrow_change_mode = true;
           }
         }
-        
+
         arrowSetupForMode(arrow_mode, arrow_change_mode);
       }
       break;
@@ -2757,9 +2757,9 @@ void arrowsRoutine() {
       // Проверять стрелки по самой длинной стороне
       if (pWIDTH >= pHEIGHT)
         arrow_complete = arrow_x[0] > stop_x[0];
-      else 
+      else
         arrow_complete = arrow_y[1] > stop_y[1];
-        
+
       arrow_change_mode = false;
       if (arrow_complete) {
         if (arrow_mode_orig == 0) {
@@ -2770,7 +2770,7 @@ void arrowsRoutine() {
             arrow_change_mode = true;
           }
         }
-        
+
         arrowSetupForMode(arrow_mode, arrow_change_mode);
       }
       break;
@@ -2796,7 +2796,7 @@ void arrowsRoutine() {
             arrow_change_mode = true;
           }
         }
-        
+
         arrowSetupForMode(arrow_mode, arrow_change_mode);
       }
       break;
@@ -2806,7 +2806,7 @@ void arrowsRoutine() {
       // Проверять стрелки по самой длинной стороне
       if (pWIDTH >= pHEIGHT)
         arrow_complete = arrow_x[0] > stop_x[0];
-      else 
+      else
         arrow_complete = arrow_y[1] > stop_y[1];
 
       arrow_change_mode = false;
@@ -2819,7 +2819,7 @@ void arrowsRoutine() {
             arrow_change_mode = true;
           }
         }
-        
+
         arrowSetupForMode(arrow_mode, arrow_change_mode);
       }
       break;
@@ -2858,23 +2858,23 @@ void arrowSetup_mode1() {
     arrow_x[0] = 0;
     arrow_y[0] = pHEIGHT / 2;
     stop_x [0] = pWIDTH + 7;      // скрывается за экраном на 7 пикселей
-    stop_y [0] = 0;              // неприменимо 
-  }    
+    stop_y [0] = 0;              // неприменимо
+  }
   // снизу вверх
   if ((arrow_direction & 0x02) > 0) {
     arrow_hue[1] = random8();
     arrow_y[1] = 0;
     arrow_x[1] = pWIDTH / 2;
     stop_y [1] = pHEIGHT + 7;     // скрывается за экраном на 7 пикселей
-    stop_x [1] = 0;              // неприменимо 
-  }    
+    stop_x [1] = 0;              // неприменимо
+  }
   // справа налево
   if ((arrow_direction & 0x04) > 0) {
     arrow_hue[2] = random8();
     arrow_x[2] = pWIDTH - 1;
     arrow_y[2] = pHEIGHT / 2;
     stop_x [2] = -7;             // скрывается за экраном на 7 пикселей
-    stop_y [2] = 0;              // неприменимо 
+    stop_y [2] = 0;              // неприменимо
   }
   // сверху вниз
   if ((arrow_direction & 0x08) > 0) {
@@ -2882,7 +2882,7 @@ void arrowSetup_mode1() {
     arrow_y[3] = pHEIGHT - 1;
     arrow_x[3] = pWIDTH / 2;
     stop_y [3] = -7;             // скрывается за экраном на 7 пикселей
-    stop_x [3] = 0;              // неприменимо 
+    stop_x [3] = 0;              // неприменимо
   }
 }
 
@@ -2893,23 +2893,23 @@ void arrowSetup_mode2() {
     arrow_x[0] = 0;
     arrow_y[0] = pHEIGHT / 2;
     stop_x [0] = pWIDTH / 2 - 1;  // до центра экрана
-    stop_y [0] = 0;              // неприменимо 
-  }    
+    stop_y [0] = 0;              // неприменимо
+  }
   // снизу вверх до половины экрана
   if ((arrow_direction & 0x02) > 0) {
     arrow_hue[1] = random8();
     arrow_y[1] = 0;
     arrow_x[1] = pWIDTH / 2;
     stop_y [1] = pHEIGHT / 2 - 1; // до центра экрана
-    stop_x [1] = 0;              // неприменимо 
-  }    
+    stop_x [1] = 0;              // неприменимо
+  }
   // справа налево до половины экрана
   if ((arrow_direction & 0x04) > 0) {
     arrow_hue[2] = random8();
     arrow_x[2] = pWIDTH - 1;
     arrow_y[2] = pHEIGHT / 2;
     stop_x [2] = pWIDTH / 2;      // до центра экрана
-    stop_y [2] = 0;              // неприменимо 
+    stop_y [2] = 0;              // неприменимо
   }
   // сверху вниз до половины экрана
   if ((arrow_direction & 0x08) > 0) {
@@ -2917,7 +2917,7 @@ void arrowSetup_mode2() {
     arrow_y[3] = pHEIGHT - 1;
     arrow_x[3] = pWIDTH / 2;
     stop_y [3] = pHEIGHT / 2;     // до центра экрана
-    stop_x [3] = 0;              // неприменимо 
+    stop_x [3] = 0;              // неприменимо
   }
 }
 
@@ -2928,23 +2928,23 @@ void arrowSetup_mode4() {
     arrow_x[0] = 0;
     arrow_y[0] = (pHEIGHT / 3) * 2;
     stop_x [0] = pWIDTH + 7;      // скрывается за экраном на 7 пикселей
-    stop_y [0] = 0;              // неприменимо 
-  }    
+    stop_y [0] = 0;              // неприменимо
+  }
   // снизу вверх
   if ((arrow_direction & 0x02) > 0) {
     arrow_hue[1] = random8();
     arrow_y[1] = 0;
     arrow_x[1] = (pWIDTH / 3) * 2;
     stop_y [1] = pHEIGHT + 7;     // скрывается за экраном на 7 пикселей
-    stop_x [1] = 0;              // неприменимо 
-  }    
+    stop_x [1] = 0;              // неприменимо
+  }
   // справа налево
   if ((arrow_direction & 0x04) > 0) {
     arrow_hue[2] = random8();
     arrow_x[2] = pWIDTH - 1;
     arrow_y[2] = pHEIGHT / 3;
     stop_x [2] = -7;             // скрывается за экраном на 7 пикселей
-    stop_y [2] = 0;              // неприменимо 
+    stop_y [2] = 0;              // неприменимо
   }
   // сверху вниз
   if ((arrow_direction & 0x08) > 0) {
@@ -2952,7 +2952,7 @@ void arrowSetup_mode4() {
     arrow_y[3] = pHEIGHT - 1;
     arrow_x[3] = pWIDTH / 3;
     stop_y [3] = -7;             // скрывается за экраном на 7 пикселей
-    stop_x [3] = 0;              // неприменимо 
+    stop_x [3] = 0;              // неприменимо
   }
 }
 
@@ -2960,8 +2960,8 @@ void arrowSetup_mode4() {
 
 /*
  *  Эти переменные объявлены для эффекта PALETTE
- *  
-uint8_t num_x, num_y, off_x, off_y; 
+ *
+uint8_t num_x, num_y, off_x, off_y;
 */
 
 uint8_t*  cube_h   = NULL;  // Цвет плашек поля эффекта
@@ -2971,9 +2971,9 @@ int16_t*  order_mt = NULL;  // Для варианта "Спираль" - мас
 int16_t   cube_idx;         // Индекс выводимой плашки в фазе начального вывода плашек на матрицу
 int16_t   cube_black_idx;   // Индекс черной плашки в варианте "Пятнашки"
 int16_t   cube_new_idx;     // Индекс плашки в варианте "Пятнашки", куда будет перемещаться черная
-int8_t    cube_last_mv;     // Прошлое направление движение цветной плашки на место черной в "Пятнашках" ; 
-uint8_t   cube_variant;     // Вариант анимации; 0 - случайный выбор; 1 - сдвиг по одной плашке; 2 - сдвиг всей полосы; 3 - вращение полос; 4 - пятнашки 
-uint16_t  cube_size;        // Количество плашек на поле 
+int8_t    cube_last_mv;     // Прошлое направление движение цветной плашки на место черной в "Пятнашках" ;
+uint8_t   cube_variant;     // Вариант анимации; 0 - случайный выбор; 1 - сдвиг по одной плашке; 2 - сдвиг всей полосы; 3 - вращение полос; 4 - пятнашки
+uint16_t  cube_size;        // Количество плашек на поле
 uint8_t   cube_vh;          // 0 - вертикальное движение; 1 - горизонтальное
 uint8_t   cube_rl;          // верт: 0 - вниз, 1 - вверх; гориз: 0 - влево; 1 - вправо
 uint8_t   cube_move_cnt;    // На сколько линий в координатах матрицы (не плашек!) выполнять смещение
@@ -2993,7 +2993,7 @@ void rubikRoutine() {
     RUBIK_BLOCK_SIZE = map8(getEffectScaleParamValue(MC_RUBIK),3,8);
     if (RUBIK_BLOCK_SIZE < 3) RUBIK_BLOCK_SIZE = 3;
     if (RUBIK_BLOCK_SIZE > min(pWIDTH, pHEIGHT) / 2) RUBIK_BLOCK_SIZE = min(pWIDTH, pHEIGHT) / 2;
-    
+
     num_x = pWIDTH / RUBIK_BLOCK_SIZE;
     num_y = pHEIGHT / RUBIK_BLOCK_SIZE;
     off_x = (pWIDTH - RUBIK_BLOCK_SIZE * num_x) / 2;
@@ -3006,23 +3006,23 @@ void rubikRoutine() {
     if (step < 10) step = 10;
 
     if (old_RBS != RUBIK_BLOCK_SIZE || cube_h == NULL) {
-      if (cube_h != NULL) { 
-        delete [] order_mt; 
-        delete [] order_h;  
+      if (cube_h != NULL) {
+        delete [] order_mt;
+        delete [] order_h;
         delete [] cube_h;
-      }  
+      }
       cube_h   = (uint8_t*)malloc(cube_size * sizeof(uint8_t));         if (cube_h  != NULL) { for (uint16_t i = 0; i < cube_size; i++) { cube_h[i]  = hue; hue += step; }}
       order_h  = (uint16_t*)malloc(cube_size * sizeof(uint16_t));       if (order_h != NULL) { for (uint16_t i = 0; i < cube_size; i++) { order_h[i] = i; }}
-      order_mt = (int16_t*)malloc(max(num_x, num_y) * sizeof(int16_t)); 
+      order_mt = (int16_t*)malloc(max(num_x, num_y) * sizeof(int16_t));
 
       if (cube_h == NULL || order_h == NULL || order_mt == NULL) {
         // Если недостаточно памяти под эффект - перейти к другому эффекту;
         rubikRoutineRelease();
         setRandomMode();
-        return;      
-      }      
+        return;
+      }
     }
-    
+
     // Перемешать плашки и их порядок появления на матрице
     for (int i = 0; i < cube_size; i++) {
       uint16_t idx1 = random16(0, cube_size - 1);
@@ -3030,7 +3030,7 @@ void rubikRoutine() {
       hue = cube_h[idx1];
       cube_h[idx1] = cube_h[idx2];
       cube_h[idx2] = hue;
-      
+
       idx1 = random16(0, cube_size - 1);
       idx2 = random16(0, cube_size - 1);
       hue = order_h[idx1];
@@ -3041,39 +3041,39 @@ void rubikRoutine() {
     // Если в настройках выбран вариант "Случайный" - выбрать любой другой из доступных
     cube_variant = getEffectScaleParamValue2(MC_RUBIK);
     if (cube_variant == 0 || cube_variant > 4) cube_variant = random8(1,4);
-    
+
     cube_idx = 0;
     cube_black_idx = random16(0, cube_size);
     phase = 0;    // Фаза 0 - размещение плашек на матрице
-    
+
     FastLED.clear();
   }
-  
+
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
-  
+
   if (phase == 0) {
-    // Взять из массива порядка размещения плашек очередную позицию, из массива цветов - цвет  и вывести на матрицу очередную плашку    
+    // Взять из массива порядка размещения плашек очередную позицию, из массива цветов - цвет  и вывести на матрицу очередную плашку
     uint16_t idx = order_h[cube_idx];
     CHSV color = cube_variant == 4 && idx == cube_black_idx
       ? CHSV(0, 0, 0)
       : CHSV(cube_h[idx], 255, effectBrightness);
-    
+
     py = idx / num_x;
     px = idx % num_x;
     ppx = off_x + px * RUBIK_BLOCK_SIZE;
     ppy = off_y + py * RUBIK_BLOCK_SIZE;
 
     for (uint8_t y = 0; y < RUBIK_BLOCK_SIZE; y++) {
-      for (uint8_t x = 0; x < RUBIK_BLOCK_SIZE; x++) {        
-        drawPixelXY(ppx + x, ppy + y, color);        
-      }  
+      for (uint8_t x = 0; x < RUBIK_BLOCK_SIZE; x++) {
+        drawPixelXY(ppx + x, ppy + y, color);
+      }
     }
-    
+
     cube_idx++;
     if (cube_idx >= cube_size) {
-      // Все плашки выведены? - перейти к следующей фазе. 
+      // Все плашки выведены? - перейти к следующей фазе.
       cube_idx = 0;
-      phase++;       
+      phase++;
     }
     return;
   }
@@ -3081,28 +3081,28 @@ void rubikRoutine() {
   // Фаза "Настройка движения". Определяем что и в какую сторону нужно сдвигать
   if (phase == 1) {
       cube_idx = 0;
-      
+
       if (cube_variant == 4) {
-        // Определяем текущие координаты черной плашки - px,py 
+        // Определяем текущие координаты черной плашки - px,py
         // Определяем какой из квадратиков вокруг черного будет перемещаться на его место:
         py = cube_black_idx / num_x;          // X,Y координаты черной плашки в сетке размера RUBIK_BLOCK_SIZE
         px = cube_black_idx % num_x;
         ppx = off_x + px * RUBIK_BLOCK_SIZE;  // левый верхний угол черной плашки в координатах матрицы
-        ppy = off_y + py * RUBIK_BLOCK_SIZE;        
-                
+        ppy = off_y + py * RUBIK_BLOCK_SIZE;
+
         bool ok = false;
         uint8_t mv = 0;
         // Движение "черной плашки": цветная плашка перемещается на место черной - определить с какой строны плашка будет еремещаться на место черной
-        while (!ok) {          
-          mv = random8(0, 4);  // 0 - сверху, 1 - справа, 2 - снизу, 3 - слева          
+        while (!ok) {
+          mv = random8(0, 4);  // 0 - сверху, 1 - справа, 2 - снизу, 3 - слева
           // Проверить, что новое направление не противоположно предыдущему, чтобы черная плашка не ерзала туда-сюда
           ok = mv < 4 && ((mv == 0 && cube_last_mv != 2) || (mv == 2 && cube_last_mv != 0) || (mv == 1 && cube_last_mv != 3) || (mv == 3 && cube_last_mv != 1));
           // Проверить, что выбранная плашка не выходит за границы поля. Например - черная в нулевой строке, а выбор пал на плашку выше - там ее нет - поле кончилось
           ok &= (mv == 0 && py > 0) || (mv == 2 && py < num_y - 1) || (mv == 1 && px < num_x -1) || (mv  == 3 && px > 0);
         }
-        
+
         switch (mv) {
-          case 0: 
+          case 0:
             // Плашка сверху от черной
             cube_new_idx = (py - 1) * num_x + px;
             break;
@@ -3118,40 +3118,40 @@ void rubikRoutine() {
             // плашка слева от черной
             cube_new_idx = py * num_x + px - 1;
             break;
-        }          
+        }
 
         cube_last_mv = mv;
         cubeColorFrom = CHSV(cube_h[cube_new_idx], 255, effectBrightness);  // Цветная плашка
-        cubeColorTo = CHSV(0, 0, 0);                                        // Черная плашка 
-      } else 
-      
+        cubeColorTo = CHSV(0, 0, 0);                                        // Черная плашка
+      } else
+
       if (cube_variant == 3) {
         // Определяем какая полоса будет двигаться (индекс кубика), вертикально/горизонтально и в каком направдении вверх/вниз / вправо/влево
         cube_vh = random16(0, cube_size - 1) % 2;           // как - вертикально или горизонтально: 0 - вертикальное движение; 1 - горизонтальное - чередовать
         cube_rl = random16(0, cube_size - 1) % 2;           // куда - верт: 0 - вниз, 1 - вверх; гориз: 0 - влево; 1 - вправо
         uint8_t cube_mt = random16(0, cube_size - 1) % 2;   // начало: верт: 0 с левой до правой, 1 - с правой до левой; гориз: 0 - с верхней до нижней; 1 - с нижней до верхней
-        
-        // Сдвиг на целую плашку занимает RUBIK_BLOCK_SIZE шагов; 
-        // Начало движения каждой следующей полосы задерживается на RUBIK_BLOCK_SIZE / 2 шагов 
+
+        // Сдвиг на целую плашку занимает RUBIK_BLOCK_SIZE шагов;
+        // Начало движения каждой следующей полосы задерживается на RUBIK_BLOCK_SIZE / 2 шагов
         // Сдвиг полной полосы по горизонтали занимает num_x * RUBIK_BLOCK_SIZE шагов
         // Сдвиг полной полосы по вертикали занимает num_y * RUBIK_BLOCK_SIZE шагов
         // Массив с задержками для плашки размером 4x4 пикселя, в поле 4x4 плашки с учетом задержек определяется массивом [-6, -4, -2, 0]
-        // При каждом проходе увеличиваем на 1 элемент массива. Пока элемент массива меньше нуля - сдвига нет; Если 0 или больше - выполняем сдвиг        
+        // При каждом проходе увеличиваем на 1 элемент массива. Пока элемент массива меньше нуля - сдвига нет; Если 0 или больше - выполняем сдвиг
         // Когда значение элемента массива достигает num_x * RUBIK_BLOCK_SIZE для гориз или num_y * RUBIK_BLOCK_SIZE по верикали - перестаем прокручивать полосу (движение завершено)
         // Когда ВСЕ элементы массива достигают верхнего предела - весь цикл завершен, меняем phase на 1 - возврат к началу формирования цикла эффекта
 
         uint8_t stp = RUBIK_BLOCK_SIZE + RUBIK_BLOCK_SIZE / 2;
         uint8_t mcnt = cube_vh == 0 ? num_x : num_y;
         int8_t low = -1 * stp * (mcnt - 1);
-        for (uint8_t i = 0; i < mcnt; i++) order_mt[i] = low + (cube_mt == 0 ? i : mcnt - i - 1) * stp;          
+        for (uint8_t i = 0; i < mcnt; i++) order_mt[i] = low + (cube_mt == 0 ? i : mcnt - i - 1) * stp;
       } else
-      
+
       {
         // cube_variant == 2, cube_variant == 1
         // Определяем какая полоса будет двигаться (индекс кубика), вертикально/горизонтально и в каком направлении вверх/вниз | вправо/влево
         cube_vh = cube_vh == 0 ? 1 : 0;  // 0 - вертикальное движение; 1 - горизонтальное - чередовать
         cube_rl = random16(0, cube_size - 1) % 2;  // верт: 0 - вниз, 1 - вверх; гориз: 0 - влево; 1 - вправо
-        
+
         // Для вертикального смещения - номер колонки, которая будет двигаться, для горизонтального - номер строки
         if (cube_vh == 0) {
           px = random8(0, num_x);          // Случайная колонка, которая  будет смещаться вниз или вверх
@@ -3164,25 +3164,25 @@ void rubikRoutine() {
         // смещение на один блок для режима 1 или на всю ширину / высоту для режима 2 и 3
         cube_move_cnt = cube_variant == 1 ? RUBIK_BLOCK_SIZE : (cube_vh == 0 ? num_y : num_x) * RUBIK_BLOCK_SIZE;
       }
-      phase++;       
+      phase++;
   }
-  
+
   // Отображение следующей фазы зависит от выбранного варианта
   // Перемещение плашек (phase == 2)
   switch (cube_variant) {
     // 1 - Сдвиг на одину плашку всего ряда/колонки
     // 2 - Сдвиг всей полосы (ряд / колонка) на несколько плашек
-    case 1:         
-    case 2: { 
+    case 1:
+    case 2: {
       cube_idx++;
       bool isEdge = cube_idx >= RUBIK_BLOCK_SIZE;
       if (isEdge) cube_idx = 0;
-      rubikMoveLane(px, py, isEdge, effectBrightness);      
+      rubikMoveLane(px, py, isEdge, effectBrightness);
       // Если все шаги по перемещению полосы завершены - вернуться к файзе формирования направления движения следующей полосы
       cube_move_cnt--;
       if (cube_move_cnt == 0) {
         phase = 1;
-      }        
+      }
     }
     break;
 
@@ -3197,43 +3197,43 @@ void rubikRoutine() {
         if (cnt > 0 && cnt <= maxx) {
           processed = true;
           // сдвиг ровно на одну плашку?
-          bool isEdge = cnt > 0 && cnt % RUBIK_BLOCK_SIZE == 0;    
-          rubikMoveLane(i, i, isEdge, effectBrightness);      
+          bool isEdge = cnt > 0 && cnt % RUBIK_BLOCK_SIZE == 0;
+          rubikMoveLane(i, i, isEdge, effectBrightness);
         }
       }
       if (!processed) {
         phase = 1;
-      }              
+      }
     }
     break;
 
     case 4: {
       // Пятнашки
       // Имитируем движение цветной плашки (cube_new_idx) на место черной (cube_black_idx)
-      
+
       if (cube_new_idx - cube_black_idx > 1) {
-        // Вертикально. Цветная вверх на место черной; cube_new_idx - индекс цветной плашки, которая движется на место черной 
+        // Вертикально. Цветная вверх на место черной; cube_new_idx - индекс цветной плашки, которая движется на место черной
         for (uint8_t x = 0; x < RUBIK_BLOCK_SIZE; x++) {
           drawPixelXY(ppx + x, ppy + RUBIK_BLOCK_SIZE - cube_idx - 1, cubeColorFrom);
           drawPixelXY(ppx + x, ppy + 2 * RUBIK_BLOCK_SIZE - cube_idx - 1, cubeColorTo);
         }
       } else
       if (cube_new_idx - cube_black_idx < -1) {
-        // Вертикально. Цветная вниз на место черной; newIdx - индекс цветной плашки, которая движется на место черной 
+        // Вертикально. Цветная вниз на место черной; newIdx - индекс цветной плашки, которая движется на место черной
         for (uint8_t x = 0; x < RUBIK_BLOCK_SIZE; x++) {
           drawPixelXY(ppx + x, ppy + cube_idx, cubeColorFrom);
           drawPixelXY(ppx + x, ppy - RUBIK_BLOCK_SIZE + cube_idx, cubeColorTo);
         }
       } else
       if (cube_new_idx - cube_black_idx == -1) {
-        // Горизонтально. Цветная вправо на место черной; newIdx - индекс цветной плашки, которая движется на место черной 
+        // Горизонтально. Цветная вправо на место черной; newIdx - индекс цветной плашки, которая движется на место черной
         for (uint8_t y = 0; y < RUBIK_BLOCK_SIZE; y++) {
           drawPixelXY(ppx + cube_idx, ppy + y, cubeColorFrom);
           drawPixelXY(ppx - RUBIK_BLOCK_SIZE + cube_idx, ppy + y, cubeColorTo);
         }
       } else
       if (cube_new_idx - cube_black_idx == 1) {
-        // Горизонтально. Цветная влево на место черной; newIdx - индекс цветной плашки, которая движется на место черной 
+        // Горизонтально. Цветная влево на место черной; newIdx - индекс цветной плашки, которая движется на место черной
         for (uint8_t y = 0; y < RUBIK_BLOCK_SIZE; y++) {
           drawPixelXY(ppx + RUBIK_BLOCK_SIZE - cube_idx - 1, ppy + y, cubeColorFrom);
           drawPixelXY(ppx + 2 * RUBIK_BLOCK_SIZE - cube_idx - 1, ppy + y, cubeColorTo);
@@ -3247,7 +3247,7 @@ void rubikRoutine() {
         phase = 1;
       }
     }
-    break;    
+    break;
   }
 }
 
@@ -3256,7 +3256,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
   uint8_t  hue;
   uint16_t idx, idx1, idx2;
   uint32_t color;
-  
+
   if (cube_vh == 0 && cube_rl == 0) {
     // Вертикально. Сдвиг колонки вниз - перерисовать строки с 1 до высоты матрицы сдвинуть вниз? нулевую заполнить цветом нижней в колонке плашки
     ppx = off_x + px * RUBIK_BLOCK_SIZE;
@@ -3290,7 +3290,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       drawPixelXY(ppx + x, num_y * RUBIK_BLOCK_SIZE + off_y - 1, cubeColorFrom);
     }
   } else
-  
+
   if (cube_vh == 1 && cube_rl == 0) {
     // Горизонтально. Сдвиг строки влево
     ppy = off_y + py * RUBIK_BLOCK_SIZE;
@@ -3307,7 +3307,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       drawPixelXY(num_x * RUBIK_BLOCK_SIZE + off_x - 1 , ppy + y, cubeColorFrom);
     }
   } else
-  
+
   if (cube_vh == 1 && cube_rl == 1) {
     // Горизонтально. Сдвиг строки вправо
     ppy = off_y + py * RUBIK_BLOCK_SIZE;
@@ -3324,7 +3324,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       drawPixelXY(off_x, ppy + y, cubeColorFrom);
     }
   }
-                                                             
+
   // Перемещение на одну плашку закончено?
   if (isEdge) {
     // Сместить индексы цветов в таблице текущих цветов плашек
@@ -3340,7 +3340,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       idx = px; // Индекс первой строки - поместить туда цвет, который был вытеснен из последней строки при сдвиге плашек вниз
       cube_h[idx] = hue;
     } else
-    
+
     if (cube_vh == 0 && cube_rl == 1) {
       // Вертикально. Сдвиг колонки вверх
       idx = px; // цвет первой строки
@@ -3353,7 +3353,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       idx = (num_y - 1) * num_x + px; // Индекс последней строки - поместить туда цвет, который был вытеснен из первой строки при сдвиге плашек вверх
       cube_h[idx] = hue;
     } else
-    
+
     if (cube_vh == 1 && cube_rl == 0) {
       // Горизонтально. Сдвиг строки влево
       idx = py * num_x; // цвет первой колонки в строке
@@ -3366,7 +3366,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       idx = py * num_x + num_x - 1; // Индекс последней колонки в строке - поместить туда цвет, который был вытеснен из первой колонки при сдвиге плашек влево
       cube_h[idx] = hue;
     } else
-    
+
     if (cube_vh == 1 && cube_rl == 1) {
       // Горизонтально. Сдвиг строки вправо
       idx = py * num_x + num_x - 1; // цвет последней колонки в строке
@@ -3378,8 +3378,8 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       }
       idx = py * num_x; // Индекс первой колонки в строкн - поместить туда цвет, который был вытеснен из последней колонки при сдвиге плашек вправр
       cube_h[idx] = hue;
-    }    
-  } 
+    }
+  }
 }
 
 void rubikRoutineRelease() {

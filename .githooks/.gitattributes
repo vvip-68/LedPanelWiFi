@@ -1,0 +1,3 @@
+# Keep hooks as LF regardless of core.autocrlf: git runs them through sh and a
+# CRLF shebang breaks the hook on Windows. No text conversion inside this folder.
+* -text
