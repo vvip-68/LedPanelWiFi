@@ -604,16 +604,19 @@ void commandStopText() {
 
 void commandSetCurrentTime(uint8_t hh, uint8_t mm, uint8_t ss, uint8_t dd, uint8_t nn, uint16_t yy) {
   if (!e131CanSendSync()) return;
-  makeCommandPacket(CMD_SPCBRIGHTNESS, e131_packet);
-  e131_packet->property_values[4] = hh;
-  e131_packet->property_values[5] = mm;
-  e131_packet->property_values[6] = ss;
-  e131_packet->property_values[7] = dd;
-  e131_packet->property_values[8] = nn;
-  e131_packet->property_values[9] = yy % 100;
+  makeCommandPacket(CMD_TIME, e131_packet);
+  // Раскладка полей - как в приёмнике (processCommandPacket, case CMD_TIME):
+  //   property_values[4] - год без века (20xx), [5] - месяц, [6] - день,
+  //   [7] - часы, [8] - минуты, [9] - секунды
+  e131_packet->property_values[4] = yy % 100;
+  e131_packet->property_values[5] = nn;
+  e131_packet->property_values[6] = dd;
+  e131_packet->property_values[7] = hh;
+  e131_packet->property_values[8] = mm;
+  e131_packet->property_values[9] = ss;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
-  // DEBUGLN("SEND CMD_SPCBRIGHTNESS");
+  // DEBUGLN("SEND CMD_TIME");
 }
 
 void commandSetMode(int8_t value) {
