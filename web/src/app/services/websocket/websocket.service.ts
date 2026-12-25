@@ -49,7 +49,12 @@ export interface IWsMessage<T> {
 })
 export class WebsocketService extends Base implements IWebsocketService, OnDestroy {
 
-  public host: string = environment.production ? window.location.hostname : '192.168.0.100';
+  // host - адрес, по которому Web-интерфейс обращается к контроллеру (WebSocket, файлы, загрузка).
+  // production (собранный интерфейс на устройстве и web/tools/dev-server.mjs) - откуда открыта
+  // страница, вместе с портом: window.location.host, а не hostname (иначе при отладке на порту,
+  // отличном от 80, WebSocket уходил бы на ws://localhost/ws).
+  // development (ng serve, http://localhost:4200) - адрес устройства из environment.devHost.
+  public host: string = environment.production ? window.location.host : environment.devHost;
 
   private readonly config: WebSocketSubjectConfig<IWsMessage<any>>;
 
@@ -283,7 +288,14 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
         break;
     }
 
-    const headers = new HttpHeaders().set('content-type', contentType).set('Cache-Control', 'no-cache, no-store, must-revalidate, post-check=0, pre-check=0').set('Pragma', 'no-cache');
+    let headers = new HttpHeaders().set('content-type', contentType);
+    // Заголовки Cache-Control/Pragma не входят в список CORS-безопасных: при отладке через ng serve
+    // (страница http://localhost:4200, устройство - другой адрес) браузер из-за них делает
+    // предварительный запрос OPTIONS к файлу на устройстве, а прошивка OPTIONS обрабатывает только
+    // для "/". Поэтому в development-режиме отправляется только content-type (text/plain - безопасный).
+    if (environment.production) {
+      headers = headers.set('Cache-Control', 'no-cache, no-store, must-revalidate, post-check=0, pre-check=0').set('Pragma', 'no-cache');
+    }
     const url = `http://${this.host}/${fileName}`;
 
     switch (ext) {

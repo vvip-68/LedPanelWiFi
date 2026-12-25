@@ -3,7 +3,11 @@
 // The list of file replacements can be found in `angular.json`.
 
 export const environment = {
-  production: false
+  production: false,
+  // Адрес устройства, с которым работает Web-интерфейс при отладке через `npm start` (ng serve,
+  // http://localhost:4200): страница отдаётся компьютером, а WebSocket /ws, загрузка файлов и
+  // получение файлов с устройства идут напрямую на контроллер. При смене IP устройства править здесь.
+  devHost: '192.168.0.98'
 };
 
 /*
