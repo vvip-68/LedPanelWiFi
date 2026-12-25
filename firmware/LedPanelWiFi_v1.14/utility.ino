@@ -327,7 +327,8 @@ int16_t getPixelNumber(int8_t x, int8_t y) {
 
   if (x < 0 || x >= pWIDTH || y < 0 || y >= pHEIGHT) return -1;
 
-  uint8_t xx,yy,ww,sx,sy,mx,my,mw,snum,num;
+  uint8_t xx,yy,ww,sx,sy,mx,my,mw;
+  int16_t snum,num;
 
   if (sMATRIX_TYPE == 0 || sMATRIX_TYPE == 1) {
 
@@ -392,7 +393,7 @@ int16_t getPixelNumber(int8_t x, int8_t y) {
         index = pgm_read_word(&(imap[arrIndex]));
       }
     #endif
-    return index;
+    return (index >= 0 && index < NUM_LEDS) ? index : -1;
   }
 
   return -1;
