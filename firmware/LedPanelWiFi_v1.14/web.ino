@@ -364,3 +364,108 @@ void wsSrvSendAll(AsyncWebSocket *ws, const JsonVariantConst& data){
 
   ws->textAll(buffer);
 }
+
+// ----------------------------------------------------
+// AI: отдача статических файлов Web-интерфейса с ограничением числа одновременных ответов (ESP8266)
+// ----------------------------------------------------
+// В lwIP для ESP8266 всего 5 TCP PCB (MEMP_NUM_TCP_PCB) и 10 сегментов (MEMP_NUM_TCP_SEG) на весь чип,
+// а браузер (Chrome, Firefox) держит до 6 соединений на сервер и запрашивает файлы Web-интерфейса
+// параллельно. ESPAsyncWebServer 3.12.1 при нехватке сегментов (tcp_write -> ERR_MEM) не может дослать
+// остаток ответа, но считает ответ завершённым (RESPONSE_END) и в _onAck() закрывает соединение -
+// файл приходит обрезанным; вдобавок 5-6 одновременных ответов (буфер ответа ~2.9 КБ на каждый)
+// не влезают в свободную кучу ESP8266 (OOM и перезагрузка).
+// Поэтому на ESP8266 одновременно отдаётся не более WEB_STATIC_PARALLEL_MAX файлов, а остальные
+// запросы придерживаются (request->pause() - штатный механизм продолжения запроса) и отправляются
+// по очереди, когда освобождается слот (запрос завершился и клиент отключился - onDisconnect).
+#if defined(ESP8266)
+
+#define WEB_STATIC_PARALLEL_MAX 1     // AI: одновременно отдаваемых файлов статики (подобрано и проверено на устройстве)
+#define WEB_STATIC_PENDING_MAX  6     // AI: максимум придержанных запросов (по числу TCP PCB lwIP ESP8266 = 5 + запас)
+
+class WebThrottledStaticHandler;
+
+static WebThrottledStaticHandler *g_webStaticHandler = nullptr;
+
+class WebThrottledStaticHandler : public AsyncWebHandler {
+  private:
+    AsyncStaticWebHandler inner;                    // штатный обработчик статики (serveStatic)
+    uint8_t active = 0;                             // сколько файлов отдаётся в данный момент
+    // AI: очередь придержанных запросов - фиксированный массив (std::vector::push_back при нехватке кучи
+    // бросает std::bad_alloc -> "Unhandled C++ exception: OOM" и перезагрузка)
+    AsyncWebServerRequestPtr pending[WEB_STATIC_PENDING_MAX];
+    uint8_t pendingCount = 0;
+
+    void acquire(AsyncWebServerRequest *request) {
+      active++;
+      request->onDisconnect([]() {
+        if (g_webStaticHandler) g_webStaticHandler->onResponseDone();
+      });
+      inner.handleRequest(request);
+    }
+
+  public:
+    WebThrottledStaticHandler(const char *uri, fs::FS &fs, const char *path, const char *cache_control)
+      : inner(uri, fs, path, cache_control) {}
+
+    AsyncStaticWebHandler &settings() { return inner; }
+
+    // Слот освободился - отправить придержанный запрос
+    void onResponseDone() {
+      if (active > 0) active--;
+      while (active < WEB_STATIC_PARALLEL_MAX && pendingCount > 0) {
+        AsyncWebServerRequestPtr requestPtr(pending[0]);
+        for (uint8_t i = 1; i < pendingCount; i++) pending[i - 1] = pending[i];
+        pending[--pendingCount] = AsyncWebServerRequestPtr();
+        auto request = requestPtr.lock();
+        if (!request) continue;                     // клиент уже отключился, запрос удалён
+        acquire(request.get());
+      }
+    }
+
+    bool canHandle(AsyncWebServerRequest *request) const final {
+      return inner.canHandle(request);
+    }
+
+    void handleRequest(AsyncWebServerRequest *request) final {
+      if (active < WEB_STATIC_PARALLEL_MAX) {
+        acquire(request);
+      } else if (pendingCount < WEB_STATIC_PENDING_MAX) {
+        pending[pendingCount++] = request->pause(); // ответ будет отправлен из onResponseDone()
+      } else {
+        request->send(503, F("text/plain"), F("Busy"));  // AI: очередь переполнена - вежливый отказ
+      }
+    }
+};
+
+void setupWebStaticHandler() {
+  g_webStaticHandler = new WebThrottledStaticHandler("/", LittleFS, BASE_WEB, "public, max-age=3600, must-revalidate");  // 1 hr for caching, then revalidate based on etag/IMS headers
+  if (g_webStaticHandler) {
+    g_webStaticHandler->settings().setDefaultFile("index.html");
+    // AI: заголовки запроса занимают ~1-1.5 КБ (у браузера их около десятка), а придержанные запросы
+    // ждут своей очереди по 10-20 с. Обработчику статики нужны только If-None-Match / If-Modified-Since
+    // (проверка ETag), остальные заголовки запроса освобождаем сразу после разбора запроса.
+    // WS-апгрейд (/ws) использует заголовки Sec-WebSocket-*, поэтому он middleware не проходит.
+    ws.skipServerMiddlewares();
+    AsyncHeaderFreeMiddleware *headerFree = new AsyncHeaderFreeMiddleware();
+    if (headerFree) {
+      headerFree->keep("If-None-Match");
+      headerFree->keep("If-Modified-Since");
+      server.addMiddleware(headerFree);
+    }
+    server.addHandler(g_webStaticHandler);
+  } else {
+    server.serveStatic("/", LittleFS, BASE_WEB)
+      .setDefaultFile("index.html")
+      .setCacheControl("public, max-age=3600, must-revalidate");
+  }
+}
+
+#else
+
+void setupWebStaticHandler() {
+  server.serveStatic("/", LittleFS, BASE_WEB)
+    .setDefaultFile("index.html")
+    .setCacheControl("public, max-age=3600, must-revalidate");  // 1 hr for caching, then revalidate based on etag/IMS headers
+}
+
+#endif

@@ -897,9 +897,9 @@ void setup() {
   connectToNetwork();
 
   // Обработчики событий web-сервера
-  server.serveStatic("/", LittleFS, BASE_WEB)
-    .setDefaultFile("index.html")
-    .setCacheControl("public, max-age=3600, must-revalidate");  // 1 hr for caching, then revalidate based on etag/IMS headers
+  // AI: отдача статики настраивается в web.ino (setupWebStaticHandler): на ESP8266 - с ограничением
+  // числа одновременно отдаваемых файлов, см. WebThrottledStaticHandler
+  setupWebStaticHandler();
 
   server.onNotFound(handleNotFound);
 

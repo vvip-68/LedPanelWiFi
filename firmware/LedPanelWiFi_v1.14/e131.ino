@@ -62,7 +62,17 @@ void InitializeE131() {
     loadSyncViewport();
 
     // Инициализировать слушатель E1.31 пакетов
-    e131 = new ESPAsyncE131(UNIVERSE_COUNT);
+    // AI: кольцо приёма - по одному буферу 638 Б на вселенную (12 вселенных = ~7.7 КБ). На ESP8266 свободной
+    // кучи мало (с приёмом потока ~11-13 КБ) и её не хватает на параллельные запросы Web-интерфейса (OOM и
+    // перезагрузка), поэтому на ESP8266 буферов кольца меньше, чем вселенных: слушаем по-прежнему до
+    // MAX_UNIVERCE_COUNT вселенных (IGMP), а при задержках loop часть пакетов потока теряется - кадр
+    // обновляется на следующем цикле приёма.
+    #if defined(ESP8266)
+      uint8_t ringBuffers(E131_RING_BUFFERS_ESP8266);
+    #else
+      uint8_t ringBuffers(UNIVERSE_COUNT);
+    #endif
+    e131 = new ESPAsyncE131(ringBuffers);
     if (!(e131 && e131->begin(E131_MULTICAST, START_UNIVERSE, UNIVERSE_COUNT))) {  // Listen via Multicast
       DEBUGLN(F("Ошибка запуска слушателя потока E1.31"));
       DisposeE131();
