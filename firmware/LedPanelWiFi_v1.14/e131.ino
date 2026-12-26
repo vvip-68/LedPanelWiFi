@@ -32,11 +32,13 @@ void InitializeE131() {
     if (!e131) {
       DEBUGLN(F("Ошибка запуска вещателя E1.31 потока"));
       DisposeE131();
+      return;
     }
     e131_packet = e131->createPacket(host_name.c_str(), e131_cid);
     if (!e131_packet) {
       DEBUGLN(F("Ошибка запуска вещателя E1.31 потока"));
       DisposeE131();
+      return;
     }
   } else
   if (workMode == SLAVE) {
@@ -64,11 +66,13 @@ void InitializeE131() {
     if (!(e131 && e131->begin(E131_MULTICAST, START_UNIVERSE, UNIVERSE_COUNT))) {  // Listen via Multicast
       DEBUGLN(F("Ошибка запуска слушателя потока E1.31"));
       DisposeE131();
+      return;
     }
     e131_packet = e131->createPacket(host_name.c_str(), e131_cid);
     if (!e131_packet) {
       DEBUGLN(F("Ошибка запуска слушателя потока E1.31"));
       DisposeE131();
+      return;
     }
 
     flag_1 = false;
@@ -233,7 +237,7 @@ void printWorkMode() {
 // Отправка изображения с матрицы на устройства-получатели
 // ---------------------------------------------------
 void sendE131Screen() {
-  if (!e131) return;
+  if (!e131 || !e131_packet) return;
   if (!(syncMode == PHYSIC || syncMode == LOGIC)) return;
 
   // Ограничение количества отправок экрана в секунду слушателям
@@ -411,23 +415,25 @@ void processCommandPacket(e131_packet_t *packet) {
       syncEffectParam2   = packet->property_values[8];              // Параметр эффекта 2
       masterWidth        = packet->property_values[12];
       masterHeight       = packet->property_values[13];
-      globalColor        = ((packet->property_values[9] & 0xFF) << 16) | ((packet->property_values[10] && 0xFF) << 8) | (packet->property_values[11] && 0xFF);
+      globalColor        = ((packet->property_values[9] & 0xFF) << 16) | ((packet->property_values[10] & 0xFF) << 8) | (packet->property_values[11] & 0xFF);
       setEffect(packet->property_values[4]);
       break;
 
     // Включить специальный эффект
     case CMD_SPCEFFECT:
-      setSpecialMode(packet->property_values[4]);
+      // AI: 0..5 - спец-режимы, 6 - команда "выключение ночных часов"; значения вне диапазона отсекаются в applySpecialCommand()
+      applySpecialCommand(packet->property_values[4]);
       break;
 
     // Включить отображение текста, переданного в параметре 4 и далее
     case CMD_RUNTEXT: {
-      // property_values[4] - char* null terminated string
-      char* buf = (char*)(&packet->property_values[4]);
+      char buf[510];
+      memcpy(buf, &packet->property_values[4], 509);
+      buf[509] = '\0';
       String text(buf);
       setImmediateText(text);
       break;
-     }
+    }
 
     // Остановить бегущую строку, если она отображается
     case CMD_STOPTEXT:
@@ -472,7 +478,7 @@ void processCommandPacket(e131_packet_t *packet) {
 
     case CMD_COLOR:
       // globalColor
-      globalColor = ((packet->property_values[4] & 0xFF) << 16) | ((packet->property_values[5] && 0xFF) << 8) | (packet->property_values[6] && 0xFF);
+      globalColor = ((packet->property_values[4] & 0xFF) << 16) | ((packet->property_values[5] & 0xFF) << 8) | (packet->property_values[6] & 0xFF);
       break;
 
     case CMD_DIMENSION:
@@ -511,6 +517,16 @@ void processCommandPacket(e131_packet_t *packet) {
 // Отправка команд в пакете E1.31 клиентам
 // ---------------------------------------------------
 
+// Проверка готовности канала отправки команд E1.31: вещатель и пакет созданы
+bool e131CanSend() {
+  return (workMode == MASTER) && (e131 != NULL) && (e131_packet != NULL);
+}
+
+// То же для команд, которые отправляются только в режиме синхронизации COMMAND
+bool e131CanSendSync() {
+  return e131CanSend() && (syncMode == COMMAND);
+}
+
 void makeCommandPacket(uint8_t cmd, e131_packet_t *packet) {
   packet->property_values[1] = 0xAA;
   packet->property_values[2] = 0x55;
@@ -518,7 +534,7 @@ void makeCommandPacket(uint8_t cmd, e131_packet_t *packet) {
 }
 
 void commandTurnOnOff(bool value) {
-  if (workMode != MASTER) return;
+  if (!e131CanSend()) return;
   makeCommandPacket(CMD_TURNONOFF, e131_packet);
   e131_packet->property_values[4] = value ? 1 :0;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -527,7 +543,7 @@ void commandTurnOnOff(bool value) {
 }
 
 void commandAuxActive(bool value) {
-  if (workMode != MASTER) return;
+  if (!e131CanSend()) return;
   makeCommandPacket(CMD_AUXACTIVE, e131_packet);
   e131_packet->property_values[4] = value ? 1 :0;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -536,7 +552,7 @@ void commandAuxActive(bool value) {
 }
 
 void commandAlarming(bool value) {
-  if (workMode != MASTER) return;
+  if (!e131CanSend()) return;
   makeCommandPacket(CMD_ALARMING, e131_packet);
   e131_packet->property_values[4] = value ? 1 :0;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -545,7 +561,7 @@ void commandAlarming(bool value) {
 }
 
 void commandSetBrightness(uint8_t value) {
-  if (workMode != MASTER) return;
+  if (!e131CanSend()) return;
   makeCommandPacket(CMD_BRIGHTNESS, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -554,7 +570,7 @@ void commandSetBrightness(uint8_t value) {
 }
 
 void commandSetSpecialBrightness(uint8_t value) {
-  if (workMode != MASTER) return;
+  if (!e131CanSend()) return;
   makeCommandPacket(CMD_SPCBRIGHTNESS, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -563,7 +579,7 @@ void commandSetSpecialBrightness(uint8_t value) {
 }
 
 void commandSetCurrentBrightness(uint8_t value) {
-  if (workMode != MASTER) return;
+  if (!e131CanSend()) return;
   makeCommandPacket(CMD_CURBRIGHTNESS, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -572,16 +588,18 @@ void commandSetCurrentBrightness(uint8_t value) {
 }
 
 void commandSetImmediateText(const String& str) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_RUNTEXT, e131_packet);
-  str.getBytes(&e131_packet->property_values[4], str.length() + 1);
+  // в пакете под текст доступно 509 байт, считая завершающий ноль
+  size_t len = min((size_t)str.length() + 1, (size_t)509);
+  str.getBytes(&e131_packet->property_values[4], len);
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
   // DEBUGLN("SEND CMD_RUNTEXT");
 }
 
 void commandStopText() {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_STOPTEXT, e131_packet);
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
@@ -589,21 +607,24 @@ void commandStopText() {
 }
 
 void commandSetCurrentTime(uint8_t hh, uint8_t mm, uint8_t ss, uint8_t dd, uint8_t nn, uint16_t yy) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
-  makeCommandPacket(CMD_SPCBRIGHTNESS, e131_packet);
-  e131_packet->property_values[4] = hh;
-  e131_packet->property_values[5] = mm;
-  e131_packet->property_values[6] = ss;
-  e131_packet->property_values[7] = dd;
-  e131_packet->property_values[8] = nn;
-  e131_packet->property_values[9] = yy % 100;
+  if (!e131CanSendSync()) return;
+  makeCommandPacket(CMD_TIME, e131_packet);
+  // Раскладка полей - как в приёмнике (processCommandPacket, case CMD_TIME):
+  //   property_values[4] - год без века (20xx), [5] - месяц, [6] - день,
+  //   [7] - часы, [8] - минуты, [9] - секунды
+  e131_packet->property_values[4] = yy % 100;
+  e131_packet->property_values[5] = nn;
+  e131_packet->property_values[6] = dd;
+  e131_packet->property_values[7] = hh;
+  e131_packet->property_values[8] = mm;
+  e131_packet->property_values[9] = ss;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
-  // DEBUGLN("SEND CMD_SPCBRIGHTNESS");
+  // DEBUGLN("SEND CMD_TIME");
 }
 
 void commandSetMode(int8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_EFFECT, e131_packet);
   e131_packet->property_values[4]  = value;
   e131_packet->property_values[5]  = effectSpeed[value];
@@ -625,7 +646,7 @@ void commandSetMode(int8_t value) {
 }
 
 void commandSetSpecialMode(int8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_SPCEFFECT, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -634,7 +655,7 @@ void commandSetSpecialMode(int8_t value) {
 }
 
 void commandSetEffectSpeed(uint8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_SPEED, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -643,7 +664,7 @@ void commandSetEffectSpeed(uint8_t value) {
 }
 
 void commandSetEffectContrast(uint8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_CONTRAST, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -652,7 +673,7 @@ void commandSetEffectContrast(uint8_t value) {
 }
 
 void commandSetEffectParam(uint8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_PARAM1, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -661,7 +682,7 @@ void commandSetEffectParam(uint8_t value) {
 }
 
 void commandSetEffectParam2(uint8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_PARAM2, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -670,7 +691,7 @@ void commandSetEffectParam2(uint8_t value) {
 }
 
 void commandSetGlobalColor(uint32_t col) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_COLOR, e131_packet);
   CRGB color = CRGB(col);
   e131_packet->property_values[4] = color.r;
@@ -682,7 +703,7 @@ void commandSetGlobalColor(uint32_t col) {
 }
 
 void commandSetDimension(uint8_t w, uint8_t h) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_DIMENSION, e131_packet);
   e131_packet->property_values[4] = w;
   e131_packet->property_values[5] = h;
@@ -692,7 +713,7 @@ void commandSetDimension(uint8_t w, uint8_t h) {
 }
 
 void commandSetTextSpeed(uint8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_TEXTSPEED, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
@@ -701,7 +722,7 @@ void commandSetTextSpeed(uint8_t value) {
 }
 
 void commandSetClockSpeed(uint8_t value) {
-  if (!(workMode == MASTER && syncMode == COMMAND)) return;
+  if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_CLOCKSPEED, e131_packet);
   e131_packet->property_values[4] = value;
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
