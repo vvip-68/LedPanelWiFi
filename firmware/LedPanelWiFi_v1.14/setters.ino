@@ -293,7 +293,8 @@ void set_GameButtonSpeed(uint8_t spd) {
 
 // SM
 void set_CurrentSpecialMode(int8_t spc_mode) {
-  bool valid = spc_mode < MAX_SPEC_EFFECT;
+  // AI: служебный код SPEC_MODE_NIGHT_OFF (команда, а не режим) в EEPROM (SM) не сохраняется
+  bool valid = (spc_mode == -1) || (spc_mode >= 0 && spc_mode < MAX_SPEC_EFFECT && spc_mode != SPEC_MODE_NIGHT_OFF);
   if (!valid) return;
   int8_t old_value = getCurrentSpecMode();
   if (old_value != spc_mode ) {

@@ -2053,11 +2053,17 @@ void checkAlarmTime() {
     calculateDawnTime();
 
     resetModes();
-    setManualModeTo(false);
+    // AI: если после будильника восстанавливается спец-режим, состояние "до" него в EEPROM (ячейки 29 и 2) не затираем:
+    // AI: ручной режим ставится только в RAM
+    if (saveSpecialMode) setManualModeOnlyRam(false);
+    else setManualModeTo(false);
 
     if (saveSpecialMode) {
 
+      // AI: возврат в спец-режим после будильника - состояние "до" него уже в EEPROM
+      restoringSpecialMode = true;
       setSpecialMode(saveSpecialModeId);
+      restoringSpecialMode = false;
 
       // Если во время срабатывания будильника шла трансляция с мастера, после остановки будильника, если устройство выключено -
       // специальный режим выключит его и сбросит яркость в 0, так что возобновленная трансляция будет не видна.
@@ -2144,11 +2150,17 @@ void stopAlarm() {
     StopSound(1000);
 
     resetModes();
-    setManualModeTo(false);
+    // AI: если после будильника восстанавливается спец-режим, состояние "до" него в EEPROM (ячейки 29 и 2) не затираем:
+    // AI: ручной режим ставится только в RAM
+    if (saveSpecialMode) setManualModeOnlyRam(false);
+    else setManualModeTo(false);
     calculateDawnTime();
 
     if (saveSpecialMode) {
+      // AI: возврат в спец-режим после будильника - состояние "до" него уже в EEPROM
+      restoringSpecialMode = true;
       setSpecialMode(saveSpecialModeId);
+      restoringSpecialMode = false;
       // Если во время срабатывания будильника шла трансляция с мастера, после остановки будильника, если устройство выключено -
       // специальный режим выключит его и сбросит яркость в 0, так что возобновленная трансляция будет не видна.
       // Восстановить уровень яркости, чтобы трансляция нормально отображалась

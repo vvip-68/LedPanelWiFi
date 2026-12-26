@@ -133,7 +133,10 @@ void process() {
       // При начале слушания вещания с мастера ресурсы были освобождены, включен режим черного экрана, чтобы память не расходовалась
       // Сейчас вещание выключено - включаем режим тот, что был до перехода к приему трансляции
       if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId < SPECIAL_EFFECTS_START) {
+        // AI: возврат в спец-режим после остановки приёма (SLAVE) - состояние "до" него уже в EEPROM (ячейки 29 и 2)
+        restoringSpecialMode = true;
         setSpecialMode(saveSpecialModeId);
+        restoringSpecialMode = false;
       } else {
         setManualModeTo(getAutoplay());
         setEffect(saveMode);
@@ -272,7 +275,7 @@ void process() {
   // Если сработал будильник - отрабатывать его эффект, даже если идет стриминг с мастера
   if (workMode == SLAVE && (e131_streaming || e131_wait_command) && (!(isAlarming || isPlayAlarmSound))) {
     // Если идет прием потока данных с MASTER-устройства - проверить наличие пакета от мастера
-    if (e131 && !e131->isEmpty()) {
+    if (e131 && e131_packet && !e131->isEmpty()) {
       // Получен пакет данных.
       e131_last_packet = millis();
       e131->pull(e131_packet);
@@ -2027,10 +2030,11 @@ void parsing() {
     // - $14 3;  Часы ночные;
     // - $14 4;  Часы простые;
     // - $14 5;  Ночник - белая лампа на малой яркости;
-    // - $14 6;  Выключение ночных часов - включить тот эффект что был до включения, восстановить состояние "Автосмена режима";
+    // - $14 6;  Выключение спец-режима (ночные часы и любой другой, кроме "выключено") - включить тот эффект что был до включения спец-режима, восстановить состояние "Автосмена режима";
     // ----------------------------------------------------
 
     case 14:
+      // AI: допустимые коды 0..MAX_SPEC_EFFECT-1 (0..5 - спец-режимы, 6 (SPEC_MODE_NIGHT_OFF) - выключение ночных часов)
       if (intData[1] < 0 || intData[1] >= MAX_SPEC_EFFECT) {
         notifyUnknownCommand(incomeBuffer);
       } else {
@@ -2038,7 +2042,8 @@ void parsing() {
            // Если в строке цвет - "$14 2 00FFAA;" - цвет лампы, сохраняемый в globalColor
            set_globalColor((uint32_t)HEXtoInt(incomeBuffer.substring(6,12)));
         }
-        setSpecialMode(intData[1]);
+        // AI: разбор кода команды: 0..5 - спец-режимы, 6 - команда "выключение ночных часов"
+        applySpecialCommand(intData[1]);
       }
       break;
 
@@ -2069,16 +2074,57 @@ void parsing() {
     // ----------------------------------------------------
 
     case 16:
+    {
+      // AI: активный спец-режим (кроме панели "выключено"): в EEPROM (ячейки 29 и 2) хранится состояние обычного
+      // AI: режима "до" него - при выходе из спец-режима оно восстанавливается, а не затирается
+      bool inSpecial = specialMode && !isTurnedOff;
+
+      // AI: команды 0 (ручной режим) и 1 (автосмена) при активном спец-режиме выключают его: эффект "до" берётся
+      // AI: из EEPROM (ячейка 29), состояние "Автосмена режима" - по команде; в ночных часах $16 0 - штатный ручной
+      // AI: режим ночных часов, спец-режим при этом не выключается
+      bool exitSpecial = inSpecial && (intData[1] == 1 || (intData[1] == 0 && !isNightClock));
+      int8_t prevEff = exitSpecial ? getCurrentManualMode() : (int8_t)-1;
+
       if      (intData[1] == 0) setManualModeTo(true);
       else if (intData[1] == 1) { resetModesExt(); setManualModeTo(false); }
       else if (intData[1] == 2) prevMode();
       else if (intData[1] == 3) nextMode();
       else if (intData[1] == 5) set_useRandomSequence(intData[2] == 1);
 
-      putCurrentManualMode(manualMode ? (int8_t)thisMode : -1);
+      if (exitSpecial) {
+        // AI: вернуть эффект "до" спец-режима (или случайный режим, если в ячейке 29 нет номера эффекта)
+        if (prevEff >= 0 && prevEff < MAX_EFFECT) {
+          if (prevEff == MC_FILL_COLOR && globalColor == 0) set_globalColor(0xFFFFFF);
+          setEffect(prevEff);
+        } else {
+          setRandomMode();
+        }
+        FastLEDsetBrightness(getMaxBrightness());
+      }
 
-      if (manualMode) {
-        set_CurrentSpecialMode(-1);
+      // AI: в спец-режиме EEPROM (ячейки 29 и 2) не трогаем - там состояние "до" спец-режима
+      // AI: (выключенная панель: $16 0 - ручной режим, $16 1 - включает панель и автосмену, как и раньше)
+      if (!isNightClock && !specialMode && !isTurnedOff) {
+        putCurrentManualMode(manualMode ? (int8_t)thisMode : -1);
+
+        if (manualMode) {
+          set_CurrentSpecialMode(-1);
+        }
+      }
+
+      // AI: next/prev при активном спец-режиме снимают его (setEffect -> resetModes), но состояние "Автосмены"
+      // AI: в RAM осталось от спец-режима (setSpecialMode ставит ручной режим) - вернуть его из EEPROM (ячейка 2),
+      // AI: саму ячейку не трогаем (в ней - состояние "до" спец-режима)
+      if (inSpecial && !specialMode && !exitSpecial) {
+        setManualModeOnlyRam(getAutoplay());
+        addKeyToChanged("DM");
+      }
+
+      // AI: после выхода из спец-режима командой 0/1 зафиксировать в EEPROM (autoplay, ячейка 2) состояние "Автосмены",
+      // AI: запрошенное этой командой (в спец-режиме в ячейке хранилось состояние "до" него)
+      if (exitSpecial && !specialMode && getAutoplay() != manualMode) {
+        putAutoplay(manualMode);
+        addKeyToChanged("DM");
       }
 
       if (intData[1] == 1) {
@@ -2089,7 +2135,8 @@ void parsing() {
           setRandomMode();
         }
       }
-      break;
+    }
+    break;
 
     // ----------------------------------------------------
     // 17 - Время автосмены эффектов и бездействия: $17 сек
@@ -5153,6 +5200,23 @@ String getParam2NameForMode(uint8_t mode) {
  return str;
 }
 
+// AI: Диспетчер команд быстрого доступа - вызывается там, где пришла команда (Web-команда $14 N; и E1.31 CMD_SPCEFFECT):
+// AI: коды 0..5 - установка спец-режима (setSpecialMode), код 6 (SPEC_MODE_NIGHT_OFF) - команда "выключение ночных часов"
+// AI: (setNightClockOff); значения вне диапазона 0..MAX_SPEC_EFFECT-1 игнорируются
+void applySpecialCommand(int8_t spc_code) {
+  // AI: из E1.31 приходит байт 0..255 (в int8_t отрицательные значения) - диапазон проверяется здесь
+  if (spc_code < 0 || spc_code >= MAX_SPEC_EFFECT) return;
+  if (spc_code == SPEC_MODE_NIGHT_OFF) {
+    #if (USE_E131 == 1)
+      // AI: команда "выключение ночных часов" передается ведомым так же, как и раньше (было в setSpecialMode)
+      commandSetSpecialMode(spc_code);
+    #endif
+    setNightClockOff();
+    return;
+  }
+  setSpecialMode(spc_code);
+}
+
 void setSpecialMode(int8_t spc_mode) {
 
   loadingFlag = true;
@@ -5164,95 +5228,126 @@ void setSpecialMode(int8_t spc_mode) {
   String str;
   int8_t tmp_eff = -1;
 
+  // AI: повторная команда "Ночные часы" при уже включенных ночных часах не должна затирать сохранённое "до них" состояние
+  bool nightClockRepeat = (spc_mode == SPEC_MODE_NIGHT_CLOCK && isNightClock);
+
+  // AI: состояние обычного режима "до" спец-режима уже сохранено (EEPROM ячейки 29 - эффект, 2 - ручной режим/"Автосмена") и
+  // AI: не затирается: активен любой спец-режим (specialMode: выключено, белый/цветной экран, часы, ночные часы, ночник) -
+  // AI: тогда приход команды лишь меняет спец-режим, а "до" остаётся тем же; спец-режим восстанавливается без
+  // AI: перезаписи "до" (restoringSpecialMode: перезагрузка, показ IP/версии, будильник); панель выключена в ночных часах
+  // AI: (isTurnedOff && saveSpecialModeId == SPEC_MODE_NIGHT_CLOCK)
+  bool keepOldState = specialMode || restoringSpecialMode || nightClockRepeat ||
+    (spc_mode == SPEC_MODE_NIGHT_CLOCK && isTurnedOff && saveSpecialModeId == SPEC_MODE_NIGHT_CLOCK);
+
+  if (restoringSpecialMode) {
+    // AI: состояние "до" спец-режима берётся из EEPROM (эффект - ячейка 29, ручной режим/"Автосмена" - ячейка 2)
+    saveMode = (uint8_t)getCurrentManualMode();
+    saveManualMode = getAutoplay();
+  }
+
+  // AI: состояние "Автосмена режима" до спец-режима (восстанавливается при его выключении), если "до" ещё не сохранено
+  if (!keepOldState) saveManualMode = manualMode;
+
   specialClock = getClockOverlayEnabled() && ((CLOCK_ORIENT == 0 && allowHorizontal) || (CLOCK_ORIENT == 1 && allowVertical));
 
   switch(spc_mode) {
-    case 0:  // Черный экран (выкл);
+    case SPEC_MODE_BLACK_SCREEN:    // Черный экран (выкл);
       tmp_eff = MC_FILL_COLOR;
       set_globalColor(0x000000);
       set_specialBrightness(0);
       specialClock = false;
-      set_isTurnedOff(true); // setter
+      set_isTurnedOff(true);
       break;
 
-    case 1:  // Белый экран (освещение);
+    case SPEC_MODE_WHITE_SCREEN:    // Белый экран (освещение);
       tmp_eff = MC_FILL_COLOR;
       set_globalColor(0xffffff);
       set_specialBrightness(255);
       break;
 
-    case 2:  // Лампа указанного цвета;
+    case SPEC_MODE_COLORED_SCREEN:  // Лампа указанного цвета;
       tmp_eff = MC_FILL_COLOR;
       set_globalColor(getGlobalColor());
       break;
 
-    case 3:  // Ночные часы;
+    case SPEC_MODE_NIGHT_CLOCK:     // Ночные часы;
       tmp_eff = MC_CLOCK;
-      // Сохранить какой эффект до до включения ночных часов, его яркость, состояние автосмены режима
-      saveSpecialMode = specialMode;
-      saveSpecialModeId = specialModeId;
-      saveMode = thisMode;
-      saveManualMode = manualMode;
+      // AI: при keepOldState эффект "до" спец-режима уже сохранён (RAM saveMode, EEPROM ячейки 29 и 2)
+      if (!nightClockRepeat && !keepOldState) {
+        // Сохранить какой эффект до включения ночных часов, его яркость, состояние автосмены режима
+        saveSpecialMode = specialMode;
+        saveSpecialModeId = specialModeId;
+        saveMode = thisMode;
+      }
       // Подготовка к включению ночных часов
       specialClock = false;
-      set_isNightClock(true); // setter
+      set_isNightClock(true);
       set_specialBrightness(nightClockBrightness);
       FastLED.clear();
       break;
 
-    case 4:  // Часы (отдельным эффектом, а не оверлеем);
+    case SPEC_MODE_SIMPLE_CLOCK:     // Часы (отдельным эффектом, а не оверлеем);
       tmp_eff = MC_CLOCK;
       set_globalColor(getGlobalClockColor());
       specialClock = true;
       set_specialBrightness(deviceBrightness);
       break;
 
-    case 5:  // Белый экран (ночник);
+    case SPEC_MODE_NIGHT_LAMP:       // Белый экран (ночник);
       tmp_eff = MC_FILL_COLOR;
       set_globalColor(0xffffff);
       set_specialBrightness(25);
       break;
 
-    case 6:  // Выключение ночных часов - восстановить эффект который был до включения и состояние "Автосмена режима" и яркость
-      if (isNightClock) {
-        set_isTurnedOff(false);
-        set_isNightClock(false);
-        if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId != 3 && saveSpecialModeId < SPECIAL_EFFECTS_START) {
-          setSpecialMode(saveSpecialModeId);
-        } else {
-          saveMode = getCurrentManualMode();
-          if (saveMode >= MAX_EFFECT) {
-            setRandomMode();
-          } else {
-            if (saveMode == MC_FILL_COLOR && globalColor == 0) set_globalColor(0xFFFFFF);
-            setEffect(saveMode);
-          }
-          setManualModeTo(saveManualMode);
-          FastLEDsetBrightness(getMaxBrightness());
-        }
-        // Восстановили режим который был до ночных часов, дальше ничего делать не нужно
-        return;
-      }
-      break;
     default:
       specialModeId = -1;
       break;
   }
 
-  set_isTurnedOff(spc_mode == 0);
-  set_isNightClock(spc_mode == 3);
+  set_isTurnedOff(spc_mode == SPEC_MODE_BLACK_SCREEN);
+  set_isNightClock(spc_mode == SPEC_MODE_NIGHT_CLOCK);
 
   if (tmp_eff >= 0) {
     // Дальнейшее отображение изображения эффекта будет выполняться стандартной процедурой customRoutine()
-    putCurrentManualMode(thisMode);
+    // AI: при keepOldState (активный спец-режим, восстановление после перезагрузки, повтор команды) эффект "до" уже
+    // AI: сохранён в EEPROM (ячейка 29) - не затираем его
+    if (!keepOldState) putCurrentManualMode(thisMode);
     set_thisMode(tmp_eff);
     setTimersForMode(thisMode);
     setIdleTimer();
     FastLEDsetBrightness(specialBrightness);
   }
 
-  setManualModeTo(true);
+  // AI: в спец-режиме ручной режим ставится только в RAM: в EEPROM (autoplay, ячейка 2) должно остаться состояние
+  // AI: "Автосмены" до спец-режима - оно восстанавливается при выключении спец-режима (restoreAfterSpecialMode)
+  setManualModeOnlyRam(true);
   set_CurrentSpecialMode(spc_mode);
+}
+
+// AI: Восстановление состояния обычного режима после выключения спец-режима: эффект - из EEPROM (ячейка 29,
+// AI: getCurrentManualMode), состояние "Автосмена режима" - из EEPROM (ячейка 2, getAutoplay) при autoPlayMode < 0,
+// AI: иначе по параметру (0 - ручной режим, 1 - автосмена)
+void restoreAfterSpecialMode(int8_t autoPlayMode) {
+  saveMode = (uint8_t)getCurrentManualMode();
+  saveManualMode = getAutoplay();
+  if (saveMode >= MAX_EFFECT) {
+    setRandomMode();
+  } else {
+    if (saveMode == MC_FILL_COLOR && globalColor == 0) set_globalColor(0xFFFFFF);
+    setEffect(saveMode);
+  }
+  setManualModeTo(autoPlayMode < 0 ? saveManualMode : (autoPlayMode != 0));
+  FastLEDsetBrightness(getMaxBrightness());
+}
+
+// AI: Команда "выключение спец-режима" (код SPEC_MODE_NIGHT_OFF): выключить активный спец-режим (ночные часы или любой
+// AI: другой, кроме "выключено") и восстановить состояние обычного режима "до" него - эффект и "Автосмена режима"
+// AI: (из EEPROM). При выключенной панели (SPEC_MODE_BLACK_SCREEN) без ночных часов команда не применима
+void setNightClockOff() {
+  if (!isNightClock && (!specialMode || isTurnedOff)) return;
+  set_isTurnedOff(false);
+  set_isNightClock(false);
+  restoreAfterSpecialMode(-1);
 }
 
 void resetModes() {
@@ -5422,6 +5517,17 @@ void setManualModeTo(bool isManual) {
   autoplayTimer = millis();
 }
 
+// AI: установить флаг ручного режима только в RAM, не записывая в EEPROM (autoplay)
+// AI: используется при включении ночных часов: состояние "Автосмены" в EEPROM сохраняется до их выключения
+void setManualModeOnlyRam(bool isManual) {
+  if (manualMode != isManual) {
+    manualMode = isManual;
+    addKeyToChanged("DM");
+  }
+  setIdleTimer();
+  autoplayTimer = millis();
+}
+
 void sendImageLine(uint8_t typ, uint8_t idx) {
   // src   - откуда пришел запрос
   // typ=0 - отправить строку с номером idx
@@ -5467,10 +5573,14 @@ void turnOnOff() {
 void turnOff() {
   if (!isTurnedOff) {
     // Выключить панель, запомнив текущий режим
+    // AI: в любом активном спец-режиме (в т.ч. ночные часы) в EEPROM (ячейки 29 и 2) хранится состояние "до" него -
+    // AI: его и запоминаем, а не текущие thisMode = MC_CLOCK/MC_FILL_COLOR и manualMode = true (иначе
+    // AI: putCurrentManualMode/putAutoplay затрут "до")
+    bool inSpecial = specialMode;
     saveSpecialMode = specialMode;
     saveSpecialModeId = specialModeId;
-    saveMode = thisMode;
-    bool mm = manualMode;
+    saveMode = inSpecial ? (uint8_t)getCurrentManualMode() : thisMode;
+    bool mm = inSpecial ? getAutoplay() : manualMode;
     #if (USE_E131 == 1)
     // Запомнить текущий используемый уровень яркости.
     uint8_t bright = specialModeId < 0 ? deviceBrightness : specialBrightness;
@@ -5507,15 +5617,8 @@ void turnOn() {
     if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId < SPECIAL_EFFECTS_START) {
       setSpecialMode(saveSpecialModeId);
     } else {
-      saveMode = getCurrentManualMode();
-      if (saveMode >= MAX_EFFECT) {
-        setRandomMode();
-      } else {
-        if (saveMode == MC_FILL_COLOR && globalColor == 0) set_globalColor(0xFFFFFF);
-        setManualModeTo(getAutoplay());
-        setEffect(saveMode);
-      }
-      FastLEDsetBrightness(getMaxBrightness());
+      // AI: эффект и состояние "Автосмены режима" - из EEPROM (ячейки 29 и 2), там состояние "до" спец-режима
+      restoreAfterSpecialMode(-1);
     }
   }
   prevShowTimer = 0;

@@ -148,9 +148,12 @@ void doEffectWithOverlay(uint8_t aMode) {
     wifi_print_ip = false;
     wifi_print_ip_text = false;
     wifi_print_version = false;
-    if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId < SPECIAL_EFFECTS_START)
+    if (saveSpecialMode && saveSpecialModeId != 0 && saveSpecialModeId < SPECIAL_EFFECTS_START) {
+      // AI: возврат в спец-режим после показа IP/версии - состояние "до" него уже в EEPROM (ячейки 29 и 2)
+      restoringSpecialMode = true;
       setSpecialMode(saveSpecialModeId);
-    else {
+      restoringSpecialMode = false;
+    } else {
       if (saveMode >= MAX_EFFECT) {
         setRandomMode();
       } else {

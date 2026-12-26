@@ -7,7 +7,7 @@
 // https://raw.githubusercontent.com/esp8266/esp8266.github.io/master/stable/package_esp8266com_index.json
 // https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
 
-#define FIRMWARE_VER F("WiFiPanel v.1.14.2026.1225")
+#define FIRMWARE_VER F("WiFiPanel v.1.14.2026.1226")
 
 // К СВЕДЕНИЮ -------------------------------------------------------------------------------------------------
 //
@@ -1100,10 +1100,14 @@ void setup() {
   int8_t spc_mode = getCurrentSpecMode();
   int8_t ord_mode = getCurrentManualMode();
 
-  if (spc_mode >= 0 && spc_mode < MAX_SPEC_EFFECT) {
+  // AI: код SPEC_MODE_NIGHT_OFF - команда, а не режим, поэтому в ветке восстановления режима не участвует
+  if (spc_mode >= 0 && spc_mode < MAX_SPEC_EFFECT && spc_mode != SPEC_MODE_NIGHT_OFF) {
+    // AI: восстановление спец-режима после перезагрузки: эффект и состояние автосмены "до" него берутся из EEPROM
+    restoringSpecialMode = true;
     setSpecialMode(spc_mode);
-    set_isTurnedOff(spc_mode == 0);
-    set_isNightClock(spc_mode == 3);
+    restoringSpecialMode = false;
+    set_isTurnedOff(spc_mode == SPEC_MODE_BLACK_SCREEN);
+    set_isNightClock(spc_mode == SPEC_MODE_NIGHT_CLOCK);
   } else {
     set_thisMode(ord_mode);
     if (thisMode < 0 || thisMode == MC_TEXT || thisMode >= SPECIAL_EFFECTS_START) {
