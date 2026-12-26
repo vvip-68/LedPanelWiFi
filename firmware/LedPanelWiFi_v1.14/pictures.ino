@@ -164,7 +164,7 @@ bool getNextSlide() {
     String picFile(GetToken(pictureList, pictureIndex + 1, ',')); picFile += ".p";
     DEBUG(F("Загрузка слайда '")); DEBUG(picFile); DEBUGLN("'");
     String file('/'); file += pictureWidth; file += 'p'; file += pictureHeight; file += '/'; file += picFile;
-    String error = openImage(pictureStorage, file, picture, true, pWIDTH, pHEIGHT);
+    String error = openImage(pictureStorage, file, picture, true, pictureWidth, pictureHeight);
     // Была ошибка при загрузке файла?
     res = error.length() == 0;
   }

@@ -764,6 +764,13 @@ String openImage(String storage, String fName, void* lds, bool exactName, int8_t
   uint8_t w = buf[1];
   uint8_t h = buf[2];
 
+  // при загрузке в буфер картинка не должна быть больше него
+  if (alds != nullptr && (w > width || h > height)) {
+    message = FPSTR(MSG_FILE_LOAD_ERROR); message += " '"; message += fileName; message += '\'';
+    file.close();
+    return message;
+  }
+
   // При загрузке новой картинки прямо на матрицу - предварительно очистить матрицу
   if (alds == nullptr) FastLED.clear();
 
