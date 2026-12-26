@@ -421,7 +421,8 @@ void processCommandPacket(e131_packet_t *packet) {
 
     // Включить специальный эффект
     case CMD_SPCEFFECT:
-      setSpecialMode(packet->property_values[4]);
+      // AI: 0..5 - спец-режимы, 6 - команда "выключение ночных часов"; значения вне диапазона отсекаются в applySpecialCommand()
+      applySpecialCommand(packet->property_values[4]);
       break;
 
     // Включить отображение текста, переданного в параметре 4 и далее

@@ -40,7 +40,10 @@
 #endif
 
 // ------------------------ Сервер времени ---------------------
+#ifndef DEFAULT_NTP_SERVER
 #define DEFAULT_NTP_SERVER PSTR("ntp0.ntp-servers.net") // NTP сервер по умолчанию "time.nist.gov"
+#endif
+
 #define DEFAULT_AP_NAME    PSTR("PanelAP")              // Имя точки доступа по умолчанию
 #define DEFAULT_AP_PASS    PSTR("12341234")             // Пароль точки доступа по умолчанию
 
@@ -138,9 +141,17 @@
 
 uint8_t MAX_EFFECT = 0;                    // Количество эффектов, реально определенных в прошивке с учетом ключей компиляции
 
+#define SPEC_MODE_BLACK_SCREEN   0         // Режим:   Черный экран (выкл);
+#define SPEC_MODE_WHITE_SCREEN   1         // Режим:   Белый экран (освещение);
+#define SPEC_MODE_COLORED_SCREEN 2         // Режим:   Цветной экран;
+#define SPEC_MODE_NIGHT_CLOCK    3         // Режим:   Часы ночные;
+#define SPEC_MODE_SIMPLE_CLOCK   4         // Режим:   Часы простые;
+#define SPEC_MODE_NIGHT_LAMP     5         // Режим:   Ночник (белая лампа на минимальной яркости);
+#define SPEC_MODE_NIGHT_OFF      6         // Команда: Выключения ночных часов
+// AI: коды команд быстрого доступа 0..MAX_SPEC_EFFECT-1: 0..5 - спец-режимы, 6 (SPEC_MODE_NIGHT_OFF) - команда выключения ночных часов
 #define MAX_SPEC_EFFECT          7         // количество эффектов быстрого доступа определенных в прошивке -> 0..6
-#define SPECIAL_EFFECTS_START  120         // Некоторые специальные "служебные" эффекты имеют код >= SPECIAL_EFFECTS_START
 
+#define SPECIAL_EFFECTS_START  120         // Некоторые специальные "служебные" эффекты имеют код >= SPECIAL_EFFECTS_START
                                            // Внимание !!! - для идентификатора режима используется тип int8_t (-128..127, нужно значение -1), поэтому код режима не может быть больше 127 !!!
 #define MC_DRAW                123         // Режим рисования картинки на телефоне
 #define MC_LOADIMAGE           124         // Режим загрузки изображения с телефона
@@ -907,6 +918,7 @@ bool       saveSpecialMode;
 int8_t     saveSpecialModeId;
 uint8_t    saveMode;
 bool       saveManualMode;
+bool       restoringSpecialMode = false;         // AI: возврат в спец-режим (перезагрузка, показ IP/версии, будильник, E1.31) - не затирать состояние "до" него в EEPROM (ячейки 29 и 2)
 uint8_t    tmpSaveMode = 0;
 uint8_t    resourcesMode = 0;
 bool       mandatoryStopText = false;
