@@ -415,7 +415,7 @@ void processCommandPacket(e131_packet_t *packet) {
       syncEffectParam2   = packet->property_values[8];              // Параметр эффекта 2
       masterWidth        = packet->property_values[12];
       masterHeight       = packet->property_values[13];
-      globalColor        = ((packet->property_values[9] & 0xFF) << 16) | ((packet->property_values[10] && 0xFF) << 8) | (packet->property_values[11] && 0xFF);
+      globalColor        = ((packet->property_values[9] & 0xFF) << 16) | ((packet->property_values[10] & 0xFF) << 8) | (packet->property_values[11] & 0xFF);
       setEffect(packet->property_values[4]);
       break;
 
@@ -427,12 +427,13 @@ void processCommandPacket(e131_packet_t *packet) {
 
     // Включить отображение текста, переданного в параметре 4 и далее
     case CMD_RUNTEXT: {
-      // property_values[4] - char* null terminated string
-      char* buf = (char*)(&packet->property_values[4]);
+      char buf[510];
+      memcpy(buf, &packet->property_values[4], 509);
+      buf[509] = '\0';
       String text(buf);
       setImmediateText(text);
       break;
-     }
+    }
 
     // Остановить бегущую строку, если она отображается
     case CMD_STOPTEXT:
@@ -477,7 +478,7 @@ void processCommandPacket(e131_packet_t *packet) {
 
     case CMD_COLOR:
       // globalColor
-      globalColor = ((packet->property_values[4] & 0xFF) << 16) | ((packet->property_values[5] && 0xFF) << 8) | (packet->property_values[6] && 0xFF);
+      globalColor = ((packet->property_values[4] & 0xFF) << 16) | ((packet->property_values[5] & 0xFF) << 8) | (packet->property_values[6] & 0xFF);
       break;
 
     case CMD_DIMENSION:
@@ -589,7 +590,9 @@ void commandSetCurrentBrightness(uint8_t value) {
 void commandSetImmediateText(const String& str) {
   if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_RUNTEXT, e131_packet);
-  str.getBytes(&e131_packet->property_values[4], str.length() + 1);
+  // в пакете под текст доступно 509 байт, считая завершающий ноль
+  size_t len = min((size_t)str.length() + 1, (size_t)509);
+  str.getBytes(&e131_packet->property_values[4], len);
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
   // DEBUGLN("SEND CMD_RUNTEXT");
