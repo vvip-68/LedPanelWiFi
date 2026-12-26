@@ -234,13 +234,25 @@ void process() {
         // weather_t - время последней отправки запроса. Запрашивать погоду если weather_t обнулено или если последний (неудачный) запрос произошел не менее чем минуту назад
         // иначе слишком частые запросы нарушают коммуникацию с приложением - устройство все время блокирующе запрашивает данные с сервера погоды
         if (timeToGetWeather || (refresh_weather && (weather_t == 0 || (millis() - weather_t > 60000)) && weather_cnt < TRY_GET_WEATHER_CNT)) {
-          weather_t = millis();
-          getWeatherInProgress = true;
-          getWeather();
-          if (weather_cnt >= TRY_GET_WEATHER_CNT) {
-            if (!init_weather) {
-              // Если погода еще не была инициализирована - следующий запрос брать по меньшему из 5 минут или SYNC_WEATHER_PERIOD
-              weatherTimer.setInterval(1000 * 60 * min((uint16_t)5, SYNC_WEATHER_PERIOD));
+          // AI: во время приема потока данных E1.31 (SLAVE, PHYSIC/LOGIC) запрос погоды не выполнять:
+          // на ESP8266 свободной памяти ~15 КБ (буферы E1.31 + очереди Web), блокирующий HTTP-запрос,
+          // совпавший с приемом потока, исчерпывает кучу (исключение OOM -> перезагрузка) и тормозит
+          // обработку кадров; после остановки потока запрос выполнится (refresh_weather остается true)
+          bool skipWeather = false;
+          #if (USE_E131 == 1)
+            skipWeather = (workMode == SLAVE) && streaming && (syncMode == PHYSIC || syncMode == LOGIC);
+          #endif
+          if (skipWeather) {
+            refresh_weather = true;
+          } else {
+            weather_t = millis();
+            getWeatherInProgress = true;
+            getWeather();
+            if (weather_cnt >= TRY_GET_WEATHER_CNT) {
+              if (!init_weather) {
+                // Если погода еще не была инициализирована - следующий запрос брать по меньшему из 5 минут или SYNC_WEATHER_PERIOD
+                weatherTimer.setInterval(1000 * 60 * min((uint16_t)5, SYNC_WEATHER_PERIOD));
+              }
             }
           }
         }
@@ -345,8 +357,10 @@ void process() {
           // При получении первого фрейма группы - вывести на матрицу накопленный кадр
           FastLEDshow();
         }
-        // Поместить полученный кадр в буфер светодиодов
-        drawE131frame(e131_packet, syncMode);
+        // AI: командные пакеты (CMD_*) отправляются в ту же вселенную START_UNIVERSE, что и первый пакет кадра,
+        // но их property_values[4..] - не пиксели изображения (там остается хвост предыдущего пакета данных),
+        // поэтому в буфер светодиодов данные командного пакета не помещаются - иначе кадр искажается "мусором"
+        if (!isCommand) drawE131frame(e131_packet, syncMode);
         yield();
       }
     }

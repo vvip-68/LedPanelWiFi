@@ -164,12 +164,15 @@ bool drawE131frame(e131_packet_t *packet, eSyncModes syncMode) {
     // Принимаемая позиция viewport МАСТЕРА - с masterX, masterY, ширина докального viewport - localW, localH
     uint8_t w = masterWidth == 0 ? pWIDTH : masterWidth;
     uint8_t h = masterHeight == 0 ? pHEIGHT : masterHeight;
-    uint16_t numLeds = w * h;
+    uint16_t numLeds = (uint16_t)w * h;
+    // AI: если номер вселенной выходит за размер кадра MASTER (устаревшие/некорректные размеры) - пакет пропустить,
+    // иначе numLeds - offset уходит в минус и len становится ~65535 (чтение за пределы пакета)
+    if (offset >= numLeds) return false;
     uint16_t len = (170 + offset > numLeds) ? (numLeds - offset) : 170;
     for (uint16_t i = 0; i < len; i++) {
       uint16_t idx = offset + i;
-      int8_t  x = idx % w;                // Позиция точки X с экрана МАСТЕРА
-      int8_t  y = h - idx / w - 1;        // Позиция точки Y с экрана МАСТЕРА
+      int16_t x = idx % w;                // Позиция точки X с экрана МАСТЕРА
+      int16_t y = (int16_t)h - (int16_t)(idx / w) - 1;   // Позиция точки Y с экрана МАСТЕРА
       // Если X,Y попадают в оболасть трансляции - вывести точку на матрицу, если не попадает - пропустить
       if (x >= masterX && x < (masterX + localW) && y >= masterY && y < (masterY + localH)) {
         uint16_t n = i * 3;
@@ -305,6 +308,16 @@ bool isCommandPacket(e131_packet_t *packet) {
 }
 
 // ---------------------------------------------------
+// AI: проверка допустимости размеров матрицы MASTER, принятых в пакете команды E1.31.
+// Размеры не могут быть нулевыми и не могут превышать объём кадра, передаваемого потоком
+// (MAX_UNIVERCE_COUNT вселенных по 170 диодов)
+// ---------------------------------------------------
+bool isValidMasterSize(uint8_t w, uint8_t h) {
+  if (w == 0 || h == 0) return false;
+  return ((uint16_t)w * h) <= (MAX_UNIVERCE_COUNT * 170);
+}
+
+// ---------------------------------------------------
 // Обработать команду, полученную в пакете E1.31
 // ---------------------------------------------------
 void processCommandPacket(e131_packet_t *packet) {
@@ -413,9 +426,13 @@ void processCommandPacket(e131_packet_t *packet) {
       syncEffectContrast = packet->property_values[6];              // Контраст эффекта
       syncEffectParam1   = packet->property_values[7];              // Параметр эффекта 1
       syncEffectParam2   = packet->property_values[8];              // Параметр эффекта 2
-      masterWidth        = packet->property_values[12];
-      masterHeight       = packet->property_values[13];
-      globalColor        = ((packet->property_values[9] & 0xFF) << 16) | ((packet->property_values[10] && 0xFF) << 8) | (packet->property_values[11] && 0xFF);
+      // AI: размеры матрицы MASTER принимаются только в допустимых пределах (иначе игнорируются)
+      if (isValidMasterSize(packet->property_values[12], packet->property_values[13])) {
+        masterWidth  = packet->property_values[12];
+        masterHeight = packet->property_values[13];
+      }
+      // AI: было "&&" вместо "|" - G и B превращались в 0/1
+      globalColor        = ((uint32_t)packet->property_values[9] << 16) | ((uint32_t)packet->property_values[10] << 8) | (uint32_t)packet->property_values[11];
       setEffect(packet->property_values[4]);
       break;
 
@@ -428,8 +445,14 @@ void processCommandPacket(e131_packet_t *packet) {
     // Включить отображение текста, переданного в параметре 4 и далее
     case CMD_RUNTEXT: {
       // property_values[4] - char* null terminated string
+      // AI: текст может прийти без завершающего нуля - длину ограничить размером массива property_values
+      // (раньше String text(buf) читал за пределы пакета)
       char* buf = (char*)(&packet->property_values[4]);
-      String text(buf);
+      uint16_t len = 0;
+      const uint16_t maxLen = sizeof(packet->property_values) - 4;
+      while (len < maxLen && buf[len] != '\0') len++;
+      String text;
+      text.concat(buf, len);
       setImmediateText(text);
       break;
      }
@@ -477,7 +500,8 @@ void processCommandPacket(e131_packet_t *packet) {
 
     case CMD_COLOR:
       // globalColor
-      globalColor = ((packet->property_values[4] & 0xFF) << 16) | ((packet->property_values[5] && 0xFF) << 8) | (packet->property_values[6] && 0xFF);
+      // AI: было "&&" вместо "|" - G и B превращались в 0/1
+      globalColor = ((uint32_t)packet->property_values[4] << 16) | ((uint32_t)packet->property_values[5] << 8) | (uint32_t)packet->property_values[6];
       break;
 
     case CMD_DIMENSION:
@@ -485,7 +509,8 @@ void processCommandPacket(e131_packet_t *packet) {
       // Ширина и высота MASTER - матрицы
       uint8_t ww = packet->property_values[4];
       uint8_t hh = packet->property_values[5];
-      if (masterWidth != ww || masterHeight != hh) {
+      // AI: размеры вне допустимых пределов (нулевые, больше объёма кадра) игнорируются
+      if (isValidMasterSize(ww, hh) && (masterWidth != ww || masterHeight != hh)) {
         masterWidth  = ww;
         masterHeight = hh;
         FastLED.clear();
@@ -589,7 +614,11 @@ void commandSetCurrentBrightness(uint8_t value) {
 void commandSetImmediateText(const String& str) {
   if (!e131CanSendSync()) return;
   makeCommandPacket(CMD_RUNTEXT, e131_packet);
-  str.getBytes(&e131_packet->property_values[4], str.length() + 1);
+  // AI: не записывать текст за пределы property_values[4..512] (включая завершающий ноль)
+  uint16_t maxLen = sizeof(e131_packet->property_values) - 4;
+  uint16_t len = str.length() + 1;
+  if (len > maxLen) len = maxLen;
+  str.getBytes(&e131_packet->property_values[4], len);
   e131->sendPacket(e131_packet, START_UNIVERSE, 170);
   delay(5);
   // DEBUGLN("SEND CMD_RUNTEXT");

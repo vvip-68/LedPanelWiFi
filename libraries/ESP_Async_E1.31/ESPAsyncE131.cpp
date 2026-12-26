@@ -20,6 +20,25 @@
 #include "ESPAsyncE131.h"
 #include <string.h>
 
+#if defined(ESP32)
+// AI: lock_tcpip_core и sys_mutex_lock/sys_thread_tcpip (для LOCK_TCPIP_CORE из lwipopts.h)
+#include <lwip/tcpip.h>
+#include <lwip/sys.h>
+#endif
+
+// AI: на ESP32 (Arduino core 4.0.0 / ESP-IDF 6.1.1, lwIP с CONFIG_LWIP_TCPIP_CORE_LOCKING и
+// CONFIG_LWIP_CHECK_THREAD_SAFETY) вызовы igmp_joingroup()/igmp_leavegroup() обязаны идти под
+// блокировкой TCPIP core, иначе assert "Required to lock TCPIP core functionality!"
+// (igmp.c) и перезагрузка. На ESP8266 блокировки TCPIP core нет - макросы пустые.
+// LOCK_TCPIP_CORE()/UNLOCK_TCPIP_CORE() определены в lwipopts.h (подключается через lwip/igmp.h).
+#if defined(ESP32) && defined(CONFIG_LWIP_TCPIP_CORE_LOCKING)
+#define E131_LOCK_TCPIP_CORE()   LOCK_TCPIP_CORE()
+#define E131_UNLOCK_TCPIP_CORE() UNLOCK_TCPIP_CORE()
+#else
+#define E131_LOCK_TCPIP_CORE()
+#define E131_UNLOCK_TCPIP_CORE()
+#endif
+
 const uint8_t ESPAsyncE131::ACN_ID[12] = { 0x41, 0x53, 0x43, 0x2d, 0x45, 0x31, 0x2e, 0x31, 0x37, 0x00, 0x00, 0x00 };
 
 // Constructor
@@ -42,12 +61,14 @@ ESPAsyncE131::~ESPAsyncE131() {
     ip4_addr_t multicast_addr;
 
     ifaddr.addr = static_cast<uint32_t>(WiFi.localIP());
+    E131_LOCK_TCPIP_CORE();     // AI: igmp_leavegroup() требует блокировки TCPIP core (ESP32)
     for (uint8_t i = 0; i < count_universe; i++) {
         multicast_addr.addr = static_cast<uint32_t>(IPAddress(239, 255,
                 (((start_universe + i) >> 8) & 0xff), (((start_universe + i) >> 0)
                 & 0xff)));
         igmp_leavegroup(&ifaddr, &multicast_addr);
     }
+    E131_UNLOCK_TCPIP_CORE();
     listen_type = E131_NOT_INITIALIZED;
   }
   if (pbuff) {
@@ -115,12 +136,14 @@ bool ESPAsyncE131::initMulticast(uint16_t universe, uint8_t n) {
         ip4_addr_t multicast_addr;
 
         ifaddr.addr = static_cast<uint32_t>(WiFi.localIP());
+        E131_LOCK_TCPIP_CORE();     // AI: igmp_joingroup() требует блокировки TCPIP core (ESP32)
         for (uint8_t i = 1; i < n; i++) {
             multicast_addr.addr = static_cast<uint32_t>(IPAddress(239, 255,
                     (((universe + i) >> 8) & 0xff), (((universe + i) >> 0)
                     & 0xff)));
             igmp_joingroup(&ifaddr, &multicast_addr);
         }
+        E131_UNLOCK_TCPIP_CORE();
 
         udp.onPacket(std::bind(&ESPAsyncE131::parsePacket, this, std::placeholders::_1));
 

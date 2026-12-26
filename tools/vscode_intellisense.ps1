@@ -26,7 +26,8 @@
 
   В тот же заголовок скрипт переносит из .ino то, что arduino-cli при склейке видит
   во всех файлах, а cpptools - нет:
-    * #define из .ino, чье имя используется в .ino, склеиваемом позже;
+    * #define из .ino, чье имя используется в .ino, склеиваемом позже, а также
+      макросы, на которые опираются перенесенные в заголовок объявления;
     * extern-объявления глобальных переменных, определенных в .ino;
     * прототипы с аргументами по умолчанию (default-аргумент есть только в .ino);
     * прототипы функций, которых нет в блоке arduino-cli (например, с параметром -
@@ -350,7 +351,9 @@ foreach ($inc in $includeSet) {
 # заголовок дополнительно попадают:
 #   * extern-объявления глобальных переменных, определенных в .ino;
 #   * #define из .ino, чье имя встречается в другом файле скетча (и файл-владелец
-#     идет в порядке склейки раньше, иначе макрос в сборке не виден);
+#     идет в порядке склейки раньше, иначе макрос в сборке не виден), а также
+#     макросы, которые встречаются в перенесенных в заголовок объявлениях
+#     (extern, прототипы) - они могут быть определены в том же .ino;
 #   * прототипы с аргументами по умолчанию (default есть только в .ino);
 #   * прототипы функций, которых нет в блоке arduino-cli (например, с
 #     параметром - указателем на функцию: loadDescriptor(const animation_t (*))).
@@ -652,12 +655,27 @@ if (-not $NoPrototypes) {
         foreach ($t in (Get-InoTypeNames -Code $cleanCode[$f.Name])) { [void]$inoTypes.Add($t) }
       }
 
+      # все #define из .ino (первое определение по алфавиту файлов): часть из них
+      # понадобится ниже для объявлений, перенесенных в заголовок
+      $inoMacroDefs = @{}
+      foreach ($f in $inoFiles) {
+        foreach ($m in [regex]::Matches($cleanCode[$f.Name], '(?m)^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(\([^)]*\))?[ \t]*(.*)$')) {
+          $nm = $m.Groups[1].Value
+          if (-not $inoMacroDefs.ContainsKey($nm)) { $inoMacroDefs[$nm] = $m.Value.Trim() }
+        }
+      }
+
       # #define из .ino, чье имя встречается в .ino, склеиваемом позже (иначе макрос
       # в сборке не виден и его перенос в заголовок только навредит)
       $extraDefines = New-Object 'System.Collections.Generic.List[string]'
       $macroKnown = New-Object 'System.Collections.Generic.HashSet[string]'
+      # имена макросов, которые уже есть в заголовке (prelude + extraDefines)
+      $macroEmitted = New-Object 'System.Collections.Generic.HashSet[string]'
       foreach ($d in $preludeDefines) {
-        if ($d -match '^#define\s+([A-Za-z_]\w*)') { [void]$macroKnown.Add($Matches[1]) }
+        if ($d -match '^#define\s+([A-Za-z_]\w*)') {
+          [void]$macroKnown.Add($Matches[1])
+          [void]$macroEmitted.Add($Matches[1])
+        }
       }
       foreach ($f in $inoFiles) {
         $ownerPos = if ($inoOrder.ContainsKey($f.Name)) { $inoOrder[$f.Name] } else { [int]::MaxValue }
@@ -669,7 +687,11 @@ if (-not $NoPrototypes) {
             if ($g.Name -eq $f.Name) { continue }
             $gPos = if ($inoOrder.ContainsKey($g.Name)) { $inoOrder[$g.Name] } else { -1 }
             if ($gPos -le $ownerPos) { continue }
-            if ($rawText[$g.Name] -match ('\b' + [regex]::Escape($nm) + '\b')) { $extraDefines.Add($m.Value.Trim()); break }
+            if ($rawText[$g.Name] -match ('\b' + [regex]::Escape($nm) + '\b')) {
+              $extraDefines.Add($m.Value.Trim())
+              [void]$macroEmitted.Add($nm)
+              break
+            }
           }
         }
       }
@@ -718,6 +740,26 @@ if (-not $NoPrototypes) {
         $externDecls.Add($externByVar[$nm])
       }
 
+      # #define, определенный в том же .ino, что и перенесенное в заголовок
+      # объявление (например, extern uint8_t ballColors[WORMS_AMOUNT_MAX] из
+      # effects.ino). В сборке макрос виден - он в склейке выше объявления, - а в
+      # заголовке нет, поэтому его определение тоже переносим. Повторяем, пока
+      # находятся макросы, используемые в определениях уже перенесенных макросов.
+      $scanText = (@($prototypes) + @($defaultArgsProtos) + @($missingProtos) + @($externDecls)) -join "`n"
+      $macroAdded = $true
+      while ($macroAdded) {
+        $macroAdded = $false
+        foreach ($nm in @($inoMacroDefs.Keys)) {
+          if ($macroEmitted.Contains($nm)) { continue }
+          if ($scanText -notmatch ('\b' + [regex]::Escape($nm) + '\b')) { continue }
+          $def = $inoMacroDefs[$nm]
+          [void]$macroEmitted.Add($nm)
+          $extraDefines.Add($def)
+          $scanText = $scanText + "`n" + $def
+          $macroAdded = $true
+        }
+      }
+
       $sb = New-Object System.Text.StringBuilder
       [void]$sb.AppendLine('#pragma once')
       [void]$sb.AppendLine('// ============================================================================')
@@ -727,7 +769,7 @@ if (-not $NoPrototypes) {
       [void]$sb.AppendLine('//  Подключается к каждому TU через forcedInclude и повторяет то, что')
       [void]$sb.AppendLine("//  arduino-cli делает с $($inoCpp.Name):")
       [void]$sb.AppendLine('//    * #define и #include из начала главного .ino')
-      [void]$sb.AppendLine('//    * #define из .ino, используемые в других .ino')
+      [void]$sb.AppendLine('//    * #define из .ino, используемые в других .ino и в объявлениях ниже')
       [void]$sb.AppendLine('//    * extern-объявления глобальных переменных из .ino')
       [void]$sb.AppendLine('//    * прототипы всех функций скетча (в т.ч. с default-аргументами)')
       [void]$sb.AppendLine('// ============================================================================')
@@ -735,7 +777,7 @@ if (-not $NoPrototypes) {
       foreach ($d in $preludeDefines) { [void]$sb.AppendLine($d) }
       if ($preludeDefines.Count -gt 0) { [void]$sb.AppendLine('') }
       if ($extraDefines.Count -gt 0) {
-        [void]$sb.AppendLine('// #define из .ino, используемые в других .ino')
+        [void]$sb.AppendLine('// #define из .ino, используемые в других .ino и в объявлениях ниже')
         foreach ($d in $extraDefines) { [void]$sb.AppendLine($d) }
         [void]$sb.AppendLine('')
       }
