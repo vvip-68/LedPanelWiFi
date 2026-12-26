@@ -857,11 +857,9 @@ CRGB *overlayCalendar = nullptr;                 // буфер оверлея к
 CRGB *overlayTemperature = nullptr;              // буфер оверлея температуры
 CRGB *overlayText = nullptr;                     // буфер оверлея текста
 
-#if FASTLED_VERSION >= 3009000
   // FastLED 3.9+ требует для некоторых функций объект маппинга координат X,Y в индекс диода
-  uint16_t XYfunc(uint16_t x, uint16_t y, uint16_t width, uint16_t height);     // forward-declaration, сама функция объявлена в effects.ino
-  XYMap xyMap = XYMap::constructWithUserFunction(pWIDTH, pHEIGHT, XYfunc, 0);   // Создание объекта маппинга
-#endif
+  uint16_t XY(uint16_t x, uint16_t y, uint16_t width, uint16_t height);      // forward-declaration, сама функция объявлена в effects.ino
+  XYMap xyMap = XYMap::constructWithUserFunction(pWIDTH, pHEIGHT, XY, 0);    // Создание объекта маппинга
 
 #define    TRUE_RANDOM
 

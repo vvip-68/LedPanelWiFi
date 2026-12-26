@@ -6,7 +6,7 @@ void allocateLeds() {
   }
 
   // AI: массив leds[] выделяется с одним дополнительным элементом - служебным слотом leds[NUM_LEDS]:
-  // в него попадают записи по координатам без диода (getPixelNumber() == -1 -> XY()/XYfunc() возвращают NUM_LEDS),
+  // в него попадают записи по координатам без диода (getPixelNumber() == -1 -> XY() возвращает NUM_LEDS),
   // например при размытии blur2d(); на матрицу этот элемент не выводится (FastLED получает NUM_LEDS диодов)
   int32_t freeMemory1 = ESP.getFreeHeap();
   int32_t requireMemory = (NUM_LEDS + 1) * sizeof(CRGB);

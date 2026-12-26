@@ -1,21 +1,19 @@
 
-// Эта функция в FastLED объявлена как forward;
-// линкуется с библиотекой FastLed, которая использует её для определения индекса светодиода в массиве leds[]
-// при вызове функций типа blur2d() и т.п.
+// Функция маппинга координат X, Y в индекс светодиода массива leds[]; используется как callback при вызове
+// некоторых эффектов FastLED 3.10.x - например blur2d() через объект xyMap
+// (a_def_soft.h: XYMap::constructWithUserFunction(pWIDTH, pHEIGHT, XY, 0)), а также напрямую в эффектах.
+// AI: сигнатура - fl::XYFunction (4 аргумента, fl/math/xymap.h); width/height не используются,
+// размеры матрицы (pWIDTH/pHEIGHT) getPixelNumber() берёт сам.
+// AI: 2-аргументный XY(uint8_t, uint8_t) (weak-символ FastLED, fl/gfx/blur.cpp.hpp) больше не определяется:
+// он нужен был только устаревшей blur2d(leds, w, h, amount) без XYMap, а она в скетче не вызывается
+// (FastLED < 3.9 не поддерживается, ветки #if FASTLED_VERSION >= 3009000 удалены).
 // AI: getPixelNumber() возвращает -1, если пикселя нет (вне матрицы или нет в карте индексов);
 // без проверки (uint16_t)(-1) = 65535 -> запись за границу массива leds[].
 // Для такой координаты возвращается служебный слот leds[NUM_LEDS] (массив выделяется на NUM_LEDS + 1 элемент
 // в allocateLeds(), на матрицу слот не выводится): запись не выходит за границу массива и не попадает на реальный диод.
-uint16_t XY(uint8_t x, uint8_t y) {
-  int16_t idx = getPixelNumber(x, y);
+uint16_t XY(uint16_t x, uint16_t y, [[maybe_unused]] uint16_t width, [[maybe_unused]] uint16_t height) {
+  int16_t idx = getPixelNumber((uint8_t)x, (uint8_t)y);
   return (idx >= 0 && idx < NUM_LEDS) ? (uint16_t)idx : (uint16_t)NUM_LEDS;
-}
-
-// Эта функция используется как callback при вызове некоторых эффектов FastLED 3.10.x - например blur2d()
-// AI: сигнатура callback-функции для XYMap (4 аргумента, fl::XYFunction в fl/math/xymap.h); сама логика
-// (включая служебный слот leds[NUM_LEDS] для координаты без пикселя) - в XY(), здесь только адаптер под сигнатуру
-uint16_t XYfunc(uint16_t x, uint16_t y, [[maybe_unused]] uint16_t width, [[maybe_unused]] uint16_t height) {
-  return XY((uint8_t)x, (uint8_t)y);
 }
 
 // ---------------------------------------------
@@ -114,14 +112,10 @@ void lightBallsRoutine() {
   // an automatic trend toward black -- by design.
   uint8_t blurAmount = map(effectBrightness, 32,255, 65,91);
   uint8_t actualBrightness = map(effectBrightness, 32,255, 125,250);
-  // AI: служебный слот leds[NUM_LEDS] (см. XY()/XYfunc()) перед размытием обнуляется, чтобы цвет,
+  // AI: служебный слот leds[NUM_LEDS] (см. XY()) перед размытием обнуляется, чтобы цвет,
   // попавший в него на прошлом кадре, не переносился размытием в соседние реальные диоды
   leds[NUM_LEDS] = CRGB::Black;
-  #if FASTLED_VERSION >= 3009000
-    blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
-  #else
-    blur2d(leds, pWIDTH, pHEIGHT, blurAmount);
-  #endif
+  blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
 
   // The color of each point shifts over time, each at a different speed.
   uint32_t ms = millis();
@@ -218,14 +212,10 @@ void swirlRoutine() {
 
   uint8_t blurAmount = map(effectBrightness, 32,255, 65,91);
   uint8_t actualBrightness = map(effectBrightness, 32,255, 125,250);
-  // AI: служебный слот leds[NUM_LEDS] (см. XY()/XYfunc()) перед размытием обнуляется, чтобы цвет,
+  // AI: служебный слот leds[NUM_LEDS] (см. XY()) перед размытием обнуляется, чтобы цвет,
   // попавший в него на прошлом кадре, не переносился размытием в соседние реальные диоды
   leds[NUM_LEDS] = CRGB::Black;
-  #if FASTLED_VERSION >= 3009000
-    blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
-  #else
-    blur2d(leds, pWIDTH, pHEIGHT, blurAmount);
-  #endif
+  blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
 
   uint32_t ms = millis();
   float spd = (map8(255-getEffectSpeedValue(MC_SWIRL), 50, 100) / 100.0) / (USE_SEGMENTS != 0 ? 1 : (float)seg_num);
@@ -2358,10 +2348,10 @@ void munchRoutine() {
   for (uint8_t x = 0; x < minDimLocal; x++) {
     for (uint8_t y = 0; y < minDimLocal; y++) {
       CRGB color = (x ^ y ^ flip) < count ? ColorFromPalette(RainbowColors_p, ((x ^ y) << rnd) + generation, effectBrightness) : CRGB::Black;
-      if (x < pWIDTH and y < pHEIGHT) leds[XY(x, y)] = color;
-      if (x + minDimLocal < pWIDTH and y < pHEIGHT) leds[XY(x + minDimLocal, y)] = color;
-      if (y + minDimLocal < pHEIGHT and x < pWIDTH) leds[XY(x, y + minDimLocal)] = color;
-      if (x + minDimLocal < pWIDTH and y + minDimLocal < pHEIGHT) leds[XY(x + minDimLocal, y + minDimLocal)] = color;
+      if (x < pWIDTH and y < pHEIGHT) leds[XY(x, y, pWIDTH, pHEIGHT)] = color;
+      if (x + minDimLocal < pWIDTH and y < pHEIGHT) leds[XY(x + minDimLocal, y, pWIDTH, pHEIGHT)] = color;
+      if (y + minDimLocal < pHEIGHT and x < pWIDTH) leds[XY(x, y + minDimLocal, pWIDTH, pHEIGHT)] = color;
+      if (x + minDimLocal < pWIDTH and y + minDimLocal < pHEIGHT) leds[XY(x + minDimLocal, y + minDimLocal, pWIDTH, pHEIGHT)] = color;
     }
   }
 
@@ -2421,7 +2411,7 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
     // Step 3. Map from tempMatrix cells to LED colors
     for (uint8_t y = 0; y < pHEIGHT; y++) {
       if (noise3d[x + y * pWIDTH] >= backgroundDepth) {  // Don't write out empty cells
-        leds[XY(x,y)] = ColorFromPalette(rain_p, noise3d[x + y * pWIDTH], effectBrightness);
+        leds[XY(x,y, pWIDTH, pHEIGHT)] = ColorFromPalette(rain_p, noise3d[x + y * pWIDTH], effectBrightness);
       }
     }
 
@@ -2432,14 +2422,14 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
       uint8_t v = noise3d[x]; // [x][0]
 
       if (j >= backgroundDepth) {
-        leds[XY(wrapX(x-2),0)] = ColorFromPalette(rain_p, j/3, effectBrightness);
-        leds[XY(wrapX(x+2),0)] = ColorFromPalette(rain_p, j/3, effectBrightness);
+        leds[XY(wrapX(x-2),0, pWIDTH, pHEIGHT)] = ColorFromPalette(rain_p, j/3, effectBrightness);
+        leds[XY(wrapX(x+2),0, pWIDTH, pHEIGHT)] = ColorFromPalette(rain_p, j/3, effectBrightness);
         line[x] = 0;   // Reset splash
       }
 
       if (v >= backgroundDepth) {
-        leds[XY(wrapX(x-1),1)] = ColorFromPalette(rain_p, v/2, effectBrightness);
-        leds[XY(wrapX(x+1),1)] = ColorFromPalette(rain_p, v/2, effectBrightness);
+        leds[XY(wrapX(x-1),1, pWIDTH, pHEIGHT)] = ColorFromPalette(rain_p, v/2, effectBrightness);
+        leds[XY(wrapX(x+1),1, pWIDTH, pHEIGHT)] = ColorFromPalette(rain_p, v/2, effectBrightness);
         line[x] = v; // Prep splash for next frame
       }
     }
@@ -2458,21 +2448,21 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
               uint8_t dir = random8(4);
               switch (dir) {
                 case 0:
-                  leds[XY(lx+1,ly-1)] = lightningColor;
+                  leds[XY(lx+1,ly-1, pWIDTH, pHEIGHT)] = lightningColor;
                   lightning[(lx+1) + (ly-1) * pWIDTH] = 255; // move down and right
                 break;
                 case 1:
-                  leds[XY(lx,ly-1)] = CRGB(128,128,128);     // я без понятия, почему у верхней молнии один оттенок, а у остальных - другой
+                  leds[XY(lx,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);     // я без понятия, почему у верхней молнии один оттенок, а у остальных - другой
                   lightning[lx + (ly-1) * pWIDTH] = 255;     // move down
                 break;
                 case 2:
-                  leds[XY(lx-1,ly-1)] = CRGB(128,128,128);
+                  leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
                   lightning[(lx-1) + (ly-1) * pWIDTH] = 255; // move down and left
                 break;
                 case 3:
-                  leds[XY(lx-1,ly-1)] = CRGB(128,128,128);
+                  leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
                   lightning[(lx-1) + (ly-1) * pWIDTH] = 255; // fork down and left
-                  leds[XY(lx-1,ly-1)] = CRGB(128,128,128);
+                  leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
                   lightning[(lx+1) + (ly-1) * pWIDTH] = 255; // fork down and right
                 break;
               }
@@ -2497,7 +2487,7 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
           uint8_t noiseData = qsub8(inoise8(noiseX + xoffset,noiseY + yoffset,noiseZ),16);
           noiseData = qadd8(noiseData,scale8(noiseData,39));
           cloud[x * cloudHeight + z] = scale8( cloud[x * cloudHeight + z], dataSmoothing) + scale8( noiseData, 256 - dataSmoothing);
-          nblend(leds[XY(x,pHEIGHT-z-1)], ColorFromPalette(rainClouds_p, cloud[x * cloudHeight + z], effectBrightness), (cloudHeight-z)*(250/cloudHeight));
+          nblend(leds[XY(x,pHEIGHT-z-1, pWIDTH, pHEIGHT)], ColorFromPalette(rainClouds_p, cloud[x * cloudHeight + z], effectBrightness), (cloudHeight-z)*(250/cloudHeight));
         }
       } else {
         DEBUGLN("cloud malloc failed");
@@ -2598,7 +2588,7 @@ void fire2Routine() {
     // Step 4.  Map from heat cells to LED colors
     // Blend new data with previous frame. Average data between neighbouring pixels
     for (uint8_t y = 0; y < pHEIGHT; y++)
-      nblend(leds[XY(x,y)], ColorFromPalette(HeatColors_p, ((noise3d[x + y * pWIDTH] * 0.7) + (noise3d[wrapX(x+1) + y * pWIDTH]*0.3)), effectBrightness), fireSmoothing);
+      nblend(leds[XY(x,y, pWIDTH, pHEIGHT)], ColorFromPalette(HeatColors_p, ((noise3d[x + y * pWIDTH] * 0.7) + (noise3d[wrapX(x+1) + y * pWIDTH]*0.3)), effectBrightness), fireSmoothing);
   }
 }
 
