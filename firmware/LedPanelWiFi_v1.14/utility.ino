@@ -1030,6 +1030,8 @@ String MCUType() {
       mcType = F("ESP32 S3");
     #elif defined(CONFIG_IDF_TARGET_ESP32C3)
       mcType = F("ESP32 C3");
+    #elif defined(CONFIG_IDF_TARGET_ESP32C5)
+      mcType = F("ESP32 C5");
     #else
       mcType = F("ESP32");
     #endif
@@ -1046,6 +1048,7 @@ String MCUTypeEx() {
   // ESP32-S3                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32s3/pins_arduino.h
   // ESP32-S3-mini           https://github.com/espressif/arduino-esp32/blob/master/variants/lolin_s3_mini/pins_arduino.h
   // ESP32-C3                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32c3/pins_arduino.h
+  // ESP32-C5                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32c5/pins_arduino.h
 
   #if defined(ESP32)
     #if (CONFIG_IDF_TARGET_ESP32)
@@ -1079,6 +1082,10 @@ String MCUTypeEx() {
       #else
         return F("ESP32-C3");
       #endif
+    #elif (CONFIG_IDF_TARGET_ESP32C5)
+      //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
+      //  C5       11   12    0    1   6     8    9   10
+      return F("ESP32-C5");
     #else
       return F("ESP32");
     #endif
