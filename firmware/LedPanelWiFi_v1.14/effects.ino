@@ -1,14 +1,21 @@
 
 // Эта функция в FastLED объявлена как forward;
 // линкуется с библиотекой FastLed, которая использует её для определения индекса светодиода в массиве leds[]
-// ври вызове функций типа blur2d() и т.п.
+// при вызове функций типа blur2d() и т.п.
+// AI: getPixelNumber() возвращает -1, если пикселя нет (вне матрицы или нет в карте индексов);
+// без проверки (uint16_t)(-1) = 65535 -> запись за границу массива leds[].
+// Для такой координаты возвращается служебный слот leds[NUM_LEDS] (массив выделяется на NUM_LEDS + 1 элемент
+// в allocateLeds(), на матрицу слот не выводится): запись не выходит за границу массива и не попадает на реальный диод.
 uint16_t XY(uint8_t x, uint8_t y) {
-  return (uint16_t)getPixelNumber(x, y);
+  int16_t idx = getPixelNumber(x, y);
+  return (idx >= 0 && idx < NUM_LEDS) ? (uint16_t)idx : (uint16_t)NUM_LEDS;
 }
 
-// Эта функция используется как callback при вызове некоторых эффектов FastLED 3.9.x - например blur2d()
+// Эта функция используется как callback при вызове некоторых эффектов FastLED 3.10.x - например blur2d()
+// AI: сигнатура callback-функции для XYMap (4 аргумента, fl::XYFunction в fl/math/xymap.h); сама логика
+// (включая служебный слот leds[NUM_LEDS] для координаты без пикселя) - в XY(), здесь только адаптер под сигнатуру
 uint16_t XYfunc(uint16_t x, uint16_t y, [[maybe_unused]] uint16_t width, [[maybe_unused]] uint16_t height) {
-  return (uint16_t)getPixelNumber(x, y);
+  return XY((uint8_t)x, (uint8_t)y);
 }
 
 // ---------------------------------------------
@@ -107,6 +114,9 @@ void lightBallsRoutine() {
   // an automatic trend toward black -- by design.
   uint8_t blurAmount = map(effectBrightness, 32,255, 65,91);
   uint8_t actualBrightness = map(effectBrightness, 32,255, 125,250);
+  // AI: служебный слот leds[NUM_LEDS] (см. XY()/XYfunc()) перед размытием обнуляется, чтобы цвет,
+  // попавший в него на прошлом кадре, не переносился размытием в соседние реальные диоды
+  leds[NUM_LEDS] = CRGB::Black;
   #if FASTLED_VERSION >= 3009000
     blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
   #else
@@ -208,6 +218,9 @@ void swirlRoutine() {
 
   uint8_t blurAmount = map(effectBrightness, 32,255, 65,91);
   uint8_t actualBrightness = map(effectBrightness, 32,255, 125,250);
+  // AI: служебный слот leds[NUM_LEDS] (см. XY()/XYfunc()) перед размытием обнуляется, чтобы цвет,
+  // попавший в него на прошлом кадре, не переносился размытием в соседние реальные диоды
+  leds[NUM_LEDS] = CRGB::Black;
   #if FASTLED_VERSION >= 3009000
     blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
   #else
