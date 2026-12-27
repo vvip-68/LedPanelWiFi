@@ -300,9 +300,11 @@ void set_CurrentSpecialMode(int8_t spc_mode) {
   if (old_value != spc_mode ) {
     putCurrentSpecMode(spc_mode);
   }
+  // AI: состояние SM отправляется клиенту только при изменении значения (ping Web-интерфейса - его запрос $6 7|FM|UP)
+  bool changed = (specialModeId != spc_mode);
   specialModeId = spc_mode;
   specialMode = specialModeId != -1;
-  addKeyToChanged("SM");
+  if (changed) addKeyToChanged("SM");
 }
 
 // UT
