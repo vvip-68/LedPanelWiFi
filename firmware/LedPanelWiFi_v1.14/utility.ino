@@ -1025,13 +1025,35 @@ String MCUType() {
   #endif
   #if defined(ESP32)
     #if defined(CONFIG_IDF_TARGET_ESP32S2)
+      #if (BOARD_MINI == 1)        // AI: было defined(BOARD_MINI) - 0 тоже считается определённым
+      mcType = F("ESP32 S2 mini");
+      #else
       mcType = F("ESP32 S2");
+      #endif
     #elif defined(CONFIG_IDF_TARGET_ESP32S3)
+      #if (BOARD_MINI == 1)
+      mcType = F("ESP32 S3 mini");
+      #else
       mcType = F("ESP32 S3");
+      #endif
     #elif defined(CONFIG_IDF_TARGET_ESP32C3)
+      #if (BOARD_MINI == 1)
+      mcType = F("ESP32 C3 supermini");
+      #else
       mcType = F("ESP32 C3");
+      #endif
     #elif defined(CONFIG_IDF_TARGET_ESP32C5)
+      #if (BOARD_MINI == 1)
+      mcType = F("ESP32 C5 mini");
+      #else
       mcType = F("ESP32 C5");
+      #endif
+    #elif defined(CONFIG_IDF_TARGET_ESP32C6)
+      #if (BOARD_MINI == 1)
+      mcType = F("ESP32 C6 supermini");
+      #else
+      mcType = F("ESP32 C6");
+      #endif
     #else
       mcType = F("ESP32");
     #endif
@@ -1048,7 +1070,10 @@ String MCUTypeEx() {
   // ESP32-S3                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32s3/pins_arduino.h
   // ESP32-S3-mini           https://github.com/espressif/arduino-esp32/blob/master/variants/lolin_s3_mini/pins_arduino.h
   // ESP32-C3                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32c3/pins_arduino.h
+  // ESP32-C3-Supermini      https://github.com/espressif/arduino-esp32/blob/master/variants/nologo_esp32c3_super_mini/pins_arduino.h
   // ESP32-C5                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32c5/pins_arduino.h
+  // ESP32-C6                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32c6/pins_arduino.h
+  // ESP32-C6-Supermini      https://github.com/espressif/arduino-esp32/blob/master/variants/makergo_c6_supermini/pins_arduino.h
 
   #if defined(ESP32)
     #if (CONFIG_IDF_TARGET_ESP32)
@@ -1059,33 +1084,37 @@ String MCUTypeEx() {
       //  S2-mini  39   37    33   35  12   11    9    8
       #if defined(USB_PRODUCT)
         return USB_PRODUCT;            // LOLIN-S2-MINI
-      #elif (SCL == 35)
-        return F("LOLIN-S2-MINI");
       #else
+        // SCL/SDA - это static const uint8_t из варианта ядра (не макрос): сравниваем в рантайме (константы свернет компилятор)
+        if (SCL == 35) return F("ESP32-S2-MINI");
         return F("ESP32-S2");
       #endif
     #elif (CONFIG_IDF_TARGET_ESP32S3)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  S3       43   44    8    9   10   11   13   12
       //  S3-mini  43   44    35  36   10   11   13   12
-      #if (SCL == 36)
-        return F("ESP32-S3-MINI");
-      #else
-        return F("ESP32-S3");
-      #endif
+      if (SCL == 36) return F("ESP32-S3-MINI");
+      return F("ESP32-S3");
     #elif (CONFIG_IDF_TARGET_ESP32C3)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  C3       21   20    8    9   7     6    5    4
       //  C3-mini  21   20    8   10   5     4    3    2
-      #if (SCL == 10)
-        return F("ESP32-C3-SUPERMINI");
-      #else
-        return F("ESP32-C3");
-      #endif
+      if (SCL == 10) return F("ESP32-C3-SUPERMINI");
+      return F("ESP32-C3");
     #elif (CONFIG_IDF_TARGET_ESP32C5)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  C5       11   12    0    1   6     8    9   10
+      #if (BOARD_MINI == 1)
+      return F("ESP32-C5-MINI");
+      #else
       return F("ESP32-C5");
+      #endif
+    #elif (CONFIG_IDF_TARGET_ESP32C6)
+      //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
+      //  C6       16   17    23   22  18   19   20  21
+      //  C6-mini  16   17    20   19   4    5    6   7
+      if (SCL == 19) return F("ESP32-C6-SUPERMINI");
+      return F("ESP32-C6");
     #else
       return F("ESP32");
     #endif

@@ -16,7 +16,7 @@ section .box.box2 h2 {color:#fff;}
 )===";
 
 void handleNotActive(AsyncWebServerRequest *request) {
-  request->send_P(200, F("text/html"), PGindex_page);
+  request->send(request->beginResponse(200, F("text/html"), (const uint8_t*)PGindex_page, strlen_P(PGindex_page)));
 }
 
 void handleNotFound(AsyncWebServerRequest *request) {
@@ -81,7 +81,7 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
           // Команду запроса параметров '$6 7|' в очередь не помещать.
           // Сразу по приходу - разобрать ключи и поместить их в список запрошенных ключей
           if (cmd.startsWith("$6 7|")) {
-            // AI: команда запроса может прийти с завершающей ';' ("$6 7|FM|UP;") - снять её до разбора ключей,
+            // Команда запроса может прийти с завершающей ';' ("$6 7|FM|UP;") - снять её до разбора ключей,
             // иначе ';' попадает в имя последнего ключа и запрошенный параметр не отправляется на сервер
             if (cmd.endsWith(";")) cmd.remove(cmd.length() - 1);
             // "$6 7|FM|UP" - эта команда используется в качестве ping, посылается каждые 2-3 секунды,
@@ -148,6 +148,7 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
     case WS_EVT_DATA:
       handleWebSocketMessage(arg, data, len, client);
       break;
+    case WS_EVT_PING:
     case WS_EVT_PONG:
     case WS_EVT_ERROR:
       break;
@@ -366,7 +367,7 @@ void wsSrvSendAll(AsyncWebSocket *ws, const JsonVariantConst& data){
 }
 
 // ----------------------------------------------------
-// AI: отдача статических файлов Web-интерфейса с ограничением числа одновременных ответов (ESP8266)
+// AI: Отдача статических файлов Web-интерфейса с ограничением числа одновременных ответов (ESP8266)
 // ----------------------------------------------------
 // В lwIP для ESP8266 всего 5 TCP PCB (MEMP_NUM_TCP_PCB) и 10 сегментов (MEMP_NUM_TCP_SEG) на весь чип,
 // а браузер (Chrome, Firefox) держит до 6 соединений на сервер и запрашивает файлы Web-интерфейса

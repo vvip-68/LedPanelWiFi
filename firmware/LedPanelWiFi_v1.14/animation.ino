@@ -576,7 +576,7 @@ gamma6[] = {
 };
 
 // преобразовать цвет из 16 битного в 24 битный
-static uint32_t expandColor(uint16_t color) {
+uint32_t expandColor(uint16_t color) {
   return ((uint32_t)pgm_read_byte(&gamma5[ color >> 11       ]) << 16) |
          ((uint32_t)pgm_read_byte(&gamma6[(color >> 5) & 0x3F]) <<  8) |
                     pgm_read_byte(&gamma5[ color       & 0x1F]);

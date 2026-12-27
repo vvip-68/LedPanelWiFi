@@ -1,7 +1,8 @@
 #pragma once
                                  // Версия 4.0.0+ FastLED допускает оверклокинг - повышенную частоту вывода сигнала в линию
                                  // Если диодов много - можно попробовать увеличить частоту вывода на ленту, установив некоторое значение оверклокинга
-#define FASTLED_OVERCLOCK 1.0    // 1.2 -> 20% overclock ~ 960 khz.
+#define FASTLED_OVERCLOCK 1.0    /* 1.2 -> 20% overclock ~ 960 khz. */
+#define FASTLED_OVERCLOCK_SUPPRESS_WARNING /* Значение FASTLED_OVERCLOCK задано осознанно - отключаем предупреждение FastLED "FASTLED_OVERCLOCK is now active" */
 #include <FastLED.h>             // Установите в менеджере библиотек стандартную библиотеку FastLED
 #include <ArduinoJson.h>
 
