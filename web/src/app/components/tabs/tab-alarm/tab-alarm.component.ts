@@ -94,7 +94,8 @@ export class TabAlarmComponent extends Base implements OnInit, OnDestroy {
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
           // При первом соединении сокета с устройством запросить параметры, используемые в экране
-          const request = 'MX|C12|AL|AE|AD|AT|AW|MD';
+          // CRLE - список эффектов (выбор эффекта рассвета)
+          const request = 'MX|C12|AL|AE|AD|AT|AW|MD|CRLE';
           this.managementService.getKeys(request);
         }
       });

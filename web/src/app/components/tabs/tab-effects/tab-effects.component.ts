@@ -136,7 +136,8 @@ export class TabEffectsComponent extends Base implements OnInit, OnDestroy {
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
           // При первом соединении сокета с устройством запросить параметры, используемые в главном экране
-          const request = 'E1|E2|E3|E4|PS|BR|DM|RM|FV|PD|IT|EF|EN|FK|PZ2';
+          // CRLE - список эффектов, SM - текущий спецрежим (ночные часы)
+          const request = 'E1|E2|E3|E4|PS|BR|DM|RM|FV|PD|IT|EF|EN|FK|PZ2|CRLE|SM';
           this.managementService.getKeys(request);
         }
       });

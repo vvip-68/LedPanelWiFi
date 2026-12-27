@@ -22,7 +22,11 @@
     .esp32s3,
     .esp32s3mini,
     .esp32c3,
-    .esp32c3mini {
+    .esp32c3mini,
+    .esp32c5,
+    .esp32c5mini,
+    .esp32c6,
+    .esp32c6mini {
      margin: 0 0 0 4px;
     }
   }
@@ -35,6 +39,10 @@
     .esp32s3mini,
     .esp32c3,
     .esp32c3mini,
+    .esp32c5,
+    .esp32c5mini,
+    .esp32c6,
+    .esp32c6mini,
     .nodemcu,
     .wemos {
       .mark {
@@ -857,6 +865,24 @@
         &.g2  { top: 181px; left: 325px; }
         &.g3  { top: 157px; left: 325px; }
         &.g4  { top: 132px; left: 325px; }
+      }
+    }
+
+    // ESP32-C5 / ESP32-C6: метки и подписи пинов позиционируются относительно изображения платы
+    // (position: relative у блока платы, img - block); координаты top/left/right задаются
+    // inline-стилями из BOARD_PIN_LAYOUT (tab-wiring.component.ts)
+    .esp32c5,
+    .esp32c5mini,
+    .esp32c6,
+    .esp32c6mini {
+      position: relative;
+
+      img {
+        display: block;
+      }
+
+      .markp {
+        width: 40px;
       }
     }
 

@@ -82,8 +82,9 @@ export class AppComponent extends Base implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$), distinctUntilChanged(), debounceTime(1000))
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
-          // При первом соединении сокета с устройством запросить параметры, используемые в главном экране
-          const request = 'W|H|HN|CRLE|PS|LG|VR|FS|SX|CH|CV|WZ|AL|SM|UP|FM|PN|MC|MX|MZ|TM';
+          // При подключении (в т.ч. переподключении) запросить параметры, отображающиеся на главном экране:
+          // панель, подвал, доступность вкладок "Рисование"/"Игры". Параметры вкладок запрашивают сами вкладки
+          const request = 'W|H|HN|LG|VR|PS|AL|UP|FM|E1|E4|EN';
           this.managementService.getKeys(request);
         }
       });

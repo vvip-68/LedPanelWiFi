@@ -25,17 +25,29 @@
           @case ('esp32c3mini') {
             <img ngSrc="a/i/32c3m.png" width="173" height="236" alt="">
           }
+          @case ('esp32c5') {
+            <img ngSrc="a/i/32c5.svg" width="173" height="315" alt="">
+          }
+          @case ('esp32c5mini') {
+            <img ngSrc="a/i/32c5m.svg" width="173" height="260" alt="">
+          }
+          @case ('esp32c6') {
+            <img ngSrc="a/i/32c6.svg" width="173" height="315" alt="">
+          }
+          @case ('esp32c6mini') {
+            <img ngSrc="a/i/32c6m.svg" width="173" height="260" alt="">
+          }
         }
 
         @for (pin of getAllPins(); track pin) {
-          <div [class]="'mark ' + pin.alias + ' ' + (hasPinWarn(pin) ? 'warn' : 'ok')"  [matTooltip]="getPinTooltip(pin)" matTooltipPosition="before">
+          <div [class]="'mark ' + pin.alias + ' ' + (hasPinWarn(pin) ? 'warn' : 'ok')" [ngStyle]="getPinMarkStyle(pin)" [matTooltip]="getPinTooltip(pin)" matTooltipPosition="before">
             <mat-icon>{{hasPinWarn(pin) ? 'priority_high' : 'done' }}</mat-icon>
           </div>
-          <div [class]="'markp ' + pin.alias"  [ngClass]="{'set': getUsage(pin.alias)}">
+          <div [class]="'markp ' + pin.alias" [ngStyle]="getPinLabelStyle(pin)" [ngClass]="{'set': getUsage(pin.alias)}">
             {{pin.name}}
           </div>
           @if (getUsage(pin.alias)) {
-            <div [class]="'markc ' + pin.alias" >{{ getUsageName(pin.alias) }}</div>
+            <div [class]="'markc ' + pin.alias" [ngStyle]="getPinUsageStyle(pin)">{{ getUsageName(pin.alias) }}</div>
           }
         }
 
@@ -700,7 +712,7 @@
 
     <div class="field-container">
       <div class="action-button">
-        <button mat-raised-button color="primary" (click)="applySettings($event)" [disabled]="isDisabled() || !isSettingsValid()">{{L.$('Применить')}}</button>
+        <button mat-raised-button color="primary" (click)="applySettings($event)" [disabled]="isDisabled() || !isMcuKnown || !isSettingsValid()">{{L.$('Применить')}}</button>
       </div>
     </div>
   </fieldset>

@@ -58,7 +58,8 @@ export class TabGamesComponent extends Base implements OnInit, OnDestroy {
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
           // При первом соединении сокета с устройством запросить параметры, используемые в экране
-          let request = 'BR|SE|BS';
+          // SM - текущий спецрежим (ночные часы) - игры недоступны в ночных часах
+          let request = 'BR|SE|BS|SM';
           this.managementService.getKeys(request);
         }
       });

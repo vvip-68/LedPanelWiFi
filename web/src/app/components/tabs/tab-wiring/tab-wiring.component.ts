@@ -17,7 +17,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import {NgClass, NgOptimizedImage} from '@angular/common';
+import {NgClass, NgOptimizedImage, NgStyle} from '@angular/common';
 import {Base} from "../../base.class";
 
 interface LineParameters {
@@ -44,6 +44,42 @@ interface Assignment {
   name: string     // Имя назначения
 }
 
+// Координаты меток пинов на изображениях плат ESP32-C5 / ESP32-C6 (top - от верха изображения платы,
+// side: 'l' - левая колонка пинов, 'r' - правая). Для остальных плат метки позиционируются в SCSS
+const BOARD_PIN_LAYOUT: {[controller: string]: {[alias: string]: {top: number, side: string}}} = {
+  'ESP32 C5': {
+    g2: {top: 56, side: 'l'}, g3: {top: 73, side: 'l'}, g0: {top: 90, side: 'l'}, g1: {top: 107, side: 'l'},
+    g6: {top: 124, side: 'l'}, g7: {top: 141, side: 'l'}, g8: {top: 158, side: 'l'}, g9: {top: 175, side: 'l'},
+    g10: {top: 192, side: 'l'}, g26: {top: 209, side: 'l'}, g25: {top: 226, side: 'l'}, tx: {top: 39, side: 'r'},
+    rx: {top: 56, side: 'r'}, g24: {top: 73, side: 'r'}, g23: {top: 90, side: 'r'}, g27: {top: 124, side: 'r'},
+    g4: {top: 141, side: 'r'}, g5: {top: 158, side: 'r'}, g28: {top: 192, side: 'r'}, g14: {top: 226, side: 'r'},
+    g13: {top: 243, side: 'r'}
+  },
+  'ESP32 C5 mini': {
+    g0: {top: 36, side: 'l'}, g1: {top: 53, side: 'l'}, g2: {top: 70, side: 'l'}, g3: {top: 87, side: 'l'},
+    g4: {top: 104, side: 'l'}, g5: {top: 121, side: 'l'}, g6: {top: 138, side: 'l'}, g7: {top: 155, side: 'l'},
+    g8: {top: 172, side: 'l'}, g9: {top: 189, side: 'l'}, g10: {top: 206, side: 'l'}, tx: {top: 104, side: 'r'},
+    rx: {top: 121, side: 'r'}, g23: {top: 138, side: 'r'}, g24: {top: 155, side: 'r'}, g25: {top: 172, side: 'r'},
+    g26: {top: 189, side: 'r'}, g27: {top: 206, side: 'r'}, g28: {top: 223, side: 'r'}
+  },
+  'ESP32 C6': {
+    g4: {top: 56, side: 'l'}, g5: {top: 73, side: 'l'}, g6: {top: 90, side: 'l'}, g7: {top: 107, side: 'l'},
+    g0: {top: 124, side: 'l'}, g1: {top: 141, side: 'l'}, g8: {top: 158, side: 'l'}, g10: {top: 175, side: 'l'},
+    g11: {top: 192, side: 'l'}, g2: {top: 209, side: 'l'}, g3: {top: 226, side: 'l'}, tx: {top: 39, side: 'r'},
+    rx: {top: 56, side: 'r'}, g15: {top: 73, side: 'r'}, g23: {top: 90, side: 'r'}, g22: {top: 107, side: 'r'},
+    g21: {top: 124, side: 'r'}, g20: {top: 141, side: 'r'}, g19: {top: 158, side: 'r'}, g18: {top: 175, side: 'r'},
+    g9: {top: 192, side: 'r'}, g13: {top: 226, side: 'r'}, g12: {top: 243, side: 'r'}
+  },
+  'ESP32 C6 mini': {
+    tx: {top: 28, side: 'l'}, rx: {top: 45, side: 'l'}, g0: {top: 62, side: 'l'}, g1: {top: 79, side: 'l'},
+    g2: {top: 96, side: 'l'}, g3: {top: 113, side: 'l'}, g4: {top: 130, side: 'l'}, g5: {top: 147, side: 'l'},
+    g6: {top: 164, side: 'l'}, g7: {top: 181, side: 'l'}, g21: {top: 198, side: 'l'}, g22: {top: 215, side: 'l'},
+    g23: {top: 232, side: 'l'}, g20: {top: 96, side: 'r'}, g19: {top: 113, side: 'r'}, g18: {top: 130, side: 'r'},
+    g15: {top: 147, side: 'r'}, g14: {top: 164, side: 'r'}, g9: {top: 181, side: 'r'}, g8: {top: 198, side: 'r'},
+    g12: {top: 215, side: 'r'}, g13: {top: 232, side: 'r'}
+  }
+};
+
 @Component({
     selector: 'app-tab-wiring',
     templateUrl: './tab-wiring.component.html',
@@ -62,6 +98,7 @@ interface Assignment {
     MatInputModule,
     ReactiveFormsModule,
     MatButtonModule,
+    NgStyle,
     NgOptimizedImage,
     NgOptimizedImage,
     NgOptimizedImage,
@@ -170,6 +207,9 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
 
   lines: LineParameters[] = [];
 
+  // Координаты меток пинов на изображении платы (только для плат ESP32-C5/C6, см. BOARD_PIN_LAYOUT)
+  pinLayout: {[alias: string]: {top: number, side: string}} = {};
+
   line1_pin_list: Pin[] = [];
   line2_pin_list: Pin[] = [];
   line3_pin_list: Pin[] = [];
@@ -217,10 +257,8 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
       this.sd_mosi_pin = this.createEmptyPin();
       this.sd_clk_pin = this.createEmptyPin();
 
-      this.lines.push( { idx: 1, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line1StartFormControl, lengthControl: this.line1LengthFormControl } );
-      this.lines.push( { idx: 2, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line2StartFormControl, lengthControl: this.line2LengthFormControl } );
-      this.lines.push( { idx: 3, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line3StartFormControl, lengthControl: this.line3LengthFormControl } );
-      this.lines.push( { idx: 4, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line4StartFormControl, lengthControl: this.line4LengthFormControl } );
+      // Список линий вывода на матрицу создаётся в buildLines() после получения типа микроконтроллера:
+      // у ESP32-C3/C5/C6 только 2 канала вывода на ленту (RMT), у остальных - 4
 
       this.button_type_list.push({value: 0, displayText: this.L.$('Сенсорная')});
       this.button_type_list.push({value: 1, displayText: this.L.$('Тактовая')});
@@ -255,6 +293,10 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
       .subscribe((key: string) => {
         if (!isNullOrUndefinedOrEmpty(key)) {
           switch (key) {
+            case 'W':
+            case 'H':
+              this.updateNumLeds();
+              break;
             case 'MC':
               this.setControllerType();
               const request = '2306|2307|2308|2309|2310|2311|2312|2313|2314|2315|2316|2317|2318';
@@ -363,23 +405,54 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
         }
       });
 
-    this.numLeds = this.managementService.state.width * this.managementService.state.height;
-
-    this.line1StartFormControl.setValidators([rangeValidator(0, this.numLeds - 1)]);
-    this.line1LengthFormControl.setValidators([rangeValidator(1, this.numLeds)]);
-    this.line2StartFormControl.setValidators([rangeValidator(0, this.numLeds - 1)]);
-    this.line2LengthFormControl.setValidators([rangeValidator(1, this.numLeds)]);
-    this.line3StartFormControl.setValidators([rangeValidator(0, this.numLeds - 1)]);
-    this.line3LengthFormControl.setValidators([rangeValidator(1, this.numLeds)]);
-    this.line4StartFormControl.setValidators([rangeValidator(0, this.numLeds - 1)]);
-    this.line4LengthFormControl.setValidators([rangeValidator(1, this.numLeds)]);
+    this.updateNumLeds();
 
     this.setControllerType();
   }
 
+  // Количество светодиодов матрицы и валидаторы полей "Нач." / "Кол." линий
+  private updateNumLeds() {
+    const width = Number(this.managementService.state.width);
+    const height = Number(this.managementService.state.height);
+    this.numLeds = width * height;
+    const maxStart = this.numLeds > 1 ? this.numLeds - 1 : 1;
+    const maxLength = this.numLeds > 0 ? this.numLeds : 1;
+    this.line1StartFormControl.setValidators([rangeValidator(0, maxStart)]);
+    this.line1LengthFormControl.setValidators([rangeValidator(1, maxLength)]);
+    this.line2StartFormControl.setValidators([rangeValidator(0, maxStart)]);
+    this.line2LengthFormControl.setValidators([rangeValidator(1, maxLength)]);
+    this.line3StartFormControl.setValidators([rangeValidator(0, maxStart)]);
+    this.line3LengthFormControl.setValidators([rangeValidator(1, maxLength)]);
+    this.line4StartFormControl.setValidators([rangeValidator(0, maxStart)]);
+    this.line4LengthFormControl.setValidators([rangeValidator(1, maxLength)]);
+    this.line1StartFormControl.updateValueAndValidity({ emitEvent: false });
+    this.line1LengthFormControl.updateValueAndValidity({ emitEvent: false });
+    this.line2StartFormControl.updateValueAndValidity({ emitEvent: false });
+    this.line2LengthFormControl.updateValueAndValidity({ emitEvent: false });
+    this.line3StartFormControl.updateValueAndValidity({ emitEvent: false });
+    this.line3LengthFormControl.updateValueAndValidity({ emitEvent: false });
+    this.line4StartFormControl.updateValueAndValidity({ emitEvent: false });
+    this.line4LengthFormControl.updateValueAndValidity({ emitEvent: false });
+  }
+
   private setControllerType() {
-    // Тип контроллера - мнемоника и код: 'NodeMCU', 'Wemos d1 mini', 'ESP32', 'ESP32 S2', 'ESP32 S3', 'ESP32 C3'
+    // Тип контроллера - мнемоника и код: 'NodeMCU', 'Wemos d1 mini', 'ESP32', 'ESP32 S2', 'ESP32 S2 mini',
+    // 'ESP32 S3', 'ESP32 S3 mini', 'ESP32 C3', 'ESP32 C3 mini', 'ESP32 C5', 'ESP32 C5 mini', 'ESP32 C6', 'ESP32 C6 mini'
+    // Пока тип микроконтроллера не получен от устройства - не показывать ни картинку платы, ни список пинов (пустое место)
     let controller = this.managementService.state.controller;
+    if (isNullOrUndefinedOrEmpty(controller)) {
+      this.controller = '';
+      this.controller_type = 0;
+      this.isMcuKnown = false;
+      this.pins_free = [];
+      this.pinLayout = {};
+      return;
+    }
+
+    // Прошивка возвращает 'ESP32 C3 supermini' и 'ESP32 C6 supermini' - приводим название к общему виду 'ESP32 Cx mini'
+    if (controller === 'ESP32 C3 supermini') controller = 'ESP32 C3 mini';
+    if (controller === 'ESP32 C6 supermini') controller = 'ESP32 C6 mini';
+
     let controller_type = controller.startsWith('ESP32') ? 3 : (controller === 'NodeMCU' ? 1 : 2);
 
     // Создать массив доступных пинов
@@ -632,6 +705,114 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
         this.pins_free.push({idx: 11, use: false, name: 'G10', alias: 'g10', gpio: 10, assign: 0});
         this.pins_free.push({idx: 14, use: false, name: 'G20', alias: 'g20', gpio: 20, assign: 0});  // RX
         this.pins_free.push({idx: 15, use: false, name: 'G21', alias: 'g21', gpio: 21, assign: 0});  // TX
+      } else
+
+      if (controller === 'ESP32 C5') {
+        //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
+        //  C5       11   12    0    1   6     8    9  10
+        // ESP32-C5-DevKitC-1 (J1): 3V3, RST, 2, 3, 0, 1, 6, 7, 8, 9, 10, 26, 25, 5V, G, NC
+        // ESP32-C5-DevKitC-1 (J3): G, TX(11), RX(12), 24, 23, NC/15, 27, 4, 5, NC, 28, G, 14, 13, G, NC
+        // GPIO15 не разведён на модулях с PSRAM - в набор доступных пинов не включён
+        this.pins_free.push({idx: 1,  use: false, name: 'G2',  alias: 'g2',  gpio: 2,  assign: 0});
+        this.pins_free.push({idx: 2,  use: false, name: 'G3',  alias: 'g3',  gpio: 3,  assign: 0});
+        this.pins_free.push({idx: 3,  use: false, name: 'G0',  alias: 'g0',  gpio: 0,  assign: 0});
+        this.pins_free.push({idx: 4,  use: false, name: 'G1',  alias: 'g1',  gpio: 1,  assign: 0});
+        this.pins_free.push({idx: 5,  use: false, name: 'G6',  alias: 'g6',  gpio: 6,  assign: 0});
+        this.pins_free.push({idx: 6,  use: false, name: 'G7',  alias: 'g7',  gpio: 7,  assign: 0});
+        this.pins_free.push({idx: 7,  use: false, name: 'G8',  alias: 'g8',  gpio: 8,  assign: 0});
+        this.pins_free.push({idx: 8,  use: false, name: 'G9',  alias: 'g9',  gpio: 9,  assign: 0});
+        this.pins_free.push({idx: 9,  use: false, name: 'G10', alias: 'g10', gpio: 10, assign: 0});
+        this.pins_free.push({idx: 10, use: false, name: 'G26', alias: 'g26', gpio: 26, assign: 0});
+        this.pins_free.push({idx: 11, use: false, name: 'G25', alias: 'g25', gpio: 25, assign: 0});
+        this.pins_free.push({idx: 12, use: false, name: 'G11', alias: 'g11', gpio: 11, assign: 0});  // TX
+        this.pins_free.push({idx: 13, use: false, name: 'G12', alias: 'g12', gpio: 12, assign: 0});  // RX
+        this.pins_free.push({idx: 14, use: false, name: 'G24', alias: 'g24', gpio: 24, assign: 0});
+        this.pins_free.push({idx: 15, use: false, name: 'G23', alias: 'g23', gpio: 23, assign: 0});
+        this.pins_free.push({idx: 16, use: false, name: 'G27', alias: 'g27', gpio: 27, assign: 0});  // RGB LED
+        this.pins_free.push({idx: 17, use: false, name: 'G4',  alias: 'g4',  gpio: 4,  assign: 0});
+        this.pins_free.push({idx: 18, use: false, name: 'G5',  alias: 'g5',  gpio: 5,  assign: 0});
+        this.pins_free.push({idx: 19, use: false, name: 'G28', alias: 'g28', gpio: 28, assign: 0});
+        this.pins_free.push({idx: 20, use: false, name: 'G14', alias: 'g14', gpio: 14, assign: 0});  // USB D+
+        this.pins_free.push({idx: 21, use: false, name: 'G13', alias: 'g13', gpio: 13, assign: 0});  // USB D-
+      } else
+
+      if (controller === 'ESP32 C5 mini') {
+        // ESP32-C5 SuperMini: пины ядра esp32c5 те же, что у classic; USB-пины 13/14 на разъёмы supermini не выведены
+        this.pins_free.push({idx: 1,  use: false, name: 'G0',  alias: 'g0',  gpio: 0,  assign: 0});
+        this.pins_free.push({idx: 2,  use: false, name: 'G1',  alias: 'g1',  gpio: 1,  assign: 0});
+        this.pins_free.push({idx: 3,  use: false, name: 'G2',  alias: 'g2',  gpio: 2,  assign: 0});
+        this.pins_free.push({idx: 4,  use: false, name: 'G3',  alias: 'g3',  gpio: 3,  assign: 0});
+        this.pins_free.push({idx: 5,  use: false, name: 'G4',  alias: 'g4',  gpio: 4,  assign: 0});
+        this.pins_free.push({idx: 6,  use: false, name: 'G5',  alias: 'g5',  gpio: 5,  assign: 0});
+        this.pins_free.push({idx: 7,  use: false, name: 'G6',  alias: 'g6',  gpio: 6,  assign: 0});
+        this.pins_free.push({idx: 8,  use: false, name: 'G7',  alias: 'g7',  gpio: 7,  assign: 0});
+        this.pins_free.push({idx: 9,  use: false, name: 'G8',  alias: 'g8',  gpio: 8,  assign: 0});
+        this.pins_free.push({idx: 10, use: false, name: 'G9',  alias: 'g9',  gpio: 9,  assign: 0});
+        this.pins_free.push({idx: 11, use: false, name: 'G10', alias: 'g10', gpio: 10, assign: 0});
+        this.pins_free.push({idx: 12, use: false, name: 'G11', alias: 'g11', gpio: 11, assign: 0});  // TX
+        this.pins_free.push({idx: 13, use: false, name: 'G12', alias: 'g12', gpio: 12, assign: 0});  // RX
+        this.pins_free.push({idx: 14, use: false, name: 'G23', alias: 'g23', gpio: 23, assign: 0});
+        this.pins_free.push({idx: 15, use: false, name: 'G24', alias: 'g24', gpio: 24, assign: 0});
+        this.pins_free.push({idx: 16, use: false, name: 'G25', alias: 'g25', gpio: 25, assign: 0});
+        this.pins_free.push({idx: 17, use: false, name: 'G26', alias: 'g26', gpio: 26, assign: 0});
+        this.pins_free.push({idx: 18, use: false, name: 'G27', alias: 'g27', gpio: 27, assign: 0});  // RGB LED
+        this.pins_free.push({idx: 19, use: false, name: 'G28', alias: 'g28', gpio: 28, assign: 0});
+      } else
+
+      if (controller === 'ESP32 C6') {
+        //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
+        //  C6       16   17   23   22  18    19   20  21
+        // ESP32-C6-DevKitC-1 (J1): 3V3, RST, 4, 5, 6, 7, 0, 1, 8, 10, 11, 2, 3, 5V, G, NC
+        // ESP32-C6-DevKitC-1 (J3): G, TX(16), RX(17), 15, 23, 22, 21, 20, 19, 18, 9, G, 13, 12, G, NC
+        this.pins_free.push({idx: 1,  use: false, name: 'G4',  alias: 'g4',  gpio: 4,  assign: 0});
+        this.pins_free.push({idx: 2,  use: false, name: 'G5',  alias: 'g5',  gpio: 5,  assign: 0});
+        this.pins_free.push({idx: 3,  use: false, name: 'G6',  alias: 'g6',  gpio: 6,  assign: 0});
+        this.pins_free.push({idx: 4,  use: false, name: 'G7',  alias: 'g7',  gpio: 7,  assign: 0});
+        this.pins_free.push({idx: 5,  use: false, name: 'G0',  alias: 'g0',  gpio: 0,  assign: 0});
+        this.pins_free.push({idx: 6,  use: false, name: 'G1',  alias: 'g1',  gpio: 1,  assign: 0});
+        this.pins_free.push({idx: 7,  use: false, name: 'G8',  alias: 'g8',  gpio: 8,  assign: 0});  // RGB LED, Must be HIGH on startup
+        this.pins_free.push({idx: 8,  use: false, name: 'G10', alias: 'g10', gpio: 10, assign: 0});
+        this.pins_free.push({idx: 9,  use: false, name: 'G11', alias: 'g11', gpio: 11, assign: 0});
+        this.pins_free.push({idx: 10, use: false, name: 'G2',  alias: 'g2',  gpio: 2,  assign: 0});
+        this.pins_free.push({idx: 11, use: false, name: 'G3',  alias: 'g3',  gpio: 3,  assign: 0});
+        this.pins_free.push({idx: 12, use: false, name: 'G16', alias: 'g16', gpio: 16, assign: 0});  // TX
+        this.pins_free.push({idx: 13, use: false, name: 'G17', alias: 'g17', gpio: 17, assign: 0});  // RX
+        this.pins_free.push({idx: 14, use: false, name: 'G15', alias: 'g15', gpio: 15, assign: 0});  // Must be HIGH on startup
+        this.pins_free.push({idx: 15, use: false, name: 'G23', alias: 'g23', gpio: 23, assign: 0});
+        this.pins_free.push({idx: 16, use: false, name: 'G22', alias: 'g22', gpio: 22, assign: 0});
+        this.pins_free.push({idx: 17, use: false, name: 'G21', alias: 'g21', gpio: 21, assign: 0});
+        this.pins_free.push({idx: 18, use: false, name: 'G20', alias: 'g20', gpio: 20, assign: 0});
+        this.pins_free.push({idx: 19, use: false, name: 'G19', alias: 'g19', gpio: 19, assign: 0});
+        this.pins_free.push({idx: 20, use: false, name: 'G18', alias: 'g18', gpio: 18, assign: 0});
+        this.pins_free.push({idx: 21, use: false, name: 'G9',  alias: 'g9',  gpio: 9,  assign: 0});  // BOOT, Must be HIGH on startup
+        this.pins_free.push({idx: 22, use: false, name: 'G13', alias: 'g13', gpio: 13, assign: 0});  // USB D+
+        this.pins_free.push({idx: 23, use: false, name: 'G12', alias: 'g12', gpio: 12, assign: 0});  // USB D-
+      } else
+
+      if (controller === 'ESP32 C6 mini') {
+        // MakerGO ESP32 C6 SuperMini: GPIO 0-9, 12-23 (TX=16, RX=17)
+        this.pins_free.push({idx: 1,  use: false, name: 'G16', alias: 'g16', gpio: 16, assign: 0});  // TX
+        this.pins_free.push({idx: 2,  use: false, name: 'G17', alias: 'g17', gpio: 17, assign: 0});  // RX
+        this.pins_free.push({idx: 3,  use: false, name: 'G0',  alias: 'g0',  gpio: 0,  assign: 0});
+        this.pins_free.push({idx: 4,  use: false, name: 'G1',  alias: 'g1',  gpio: 1,  assign: 0});
+        this.pins_free.push({idx: 5,  use: false, name: 'G2',  alias: 'g2',  gpio: 2,  assign: 0});
+        this.pins_free.push({idx: 6,  use: false, name: 'G3',  alias: 'g3',  gpio: 3,  assign: 0});
+        this.pins_free.push({idx: 7,  use: false, name: 'G4',  alias: 'g4',  gpio: 4,  assign: 0});
+        this.pins_free.push({idx: 8,  use: false, name: 'G5',  alias: 'g5',  gpio: 5,  assign: 0});
+        this.pins_free.push({idx: 9,  use: false, name: 'G6',  alias: 'g6',  gpio: 6,  assign: 0});
+        this.pins_free.push({idx: 10, use: false, name: 'G7',  alias: 'g7',  gpio: 7,  assign: 0});
+        this.pins_free.push({idx: 11, use: false, name: 'G21', alias: 'g21', gpio: 21, assign: 0});
+        this.pins_free.push({idx: 12, use: false, name: 'G22', alias: 'g22', gpio: 22, assign: 0});
+        this.pins_free.push({idx: 13, use: false, name: 'G23', alias: 'g23', gpio: 23, assign: 0});
+        this.pins_free.push({idx: 14, use: false, name: 'G20', alias: 'g20', gpio: 20, assign: 0});  // SDA
+        this.pins_free.push({idx: 15, use: false, name: 'G19', alias: 'g19', gpio: 19, assign: 0});  // SCL
+        this.pins_free.push({idx: 16, use: false, name: 'G18', alias: 'g18', gpio: 18, assign: 0});
+        this.pins_free.push({idx: 17, use: false, name: 'G15', alias: 'g15', gpio: 15, assign: 0});  // LED, Must be HIGH on startup
+        this.pins_free.push({idx: 18, use: false, name: 'G14', alias: 'g14', gpio: 14, assign: 0});
+        this.pins_free.push({idx: 19, use: false, name: 'G9',  alias: 'g9',  gpio: 9,  assign: 0});  // BOOT, Must be HIGH on startup
+        this.pins_free.push({idx: 20, use: false, name: 'G8',  alias: 'g8',  gpio: 8,  assign: 0});  // RGB LED, Must be HIGH on startup
+        this.pins_free.push({idx: 21, use: false, name: 'G12', alias: 'g12', gpio: 12, assign: 0});
+        this.pins_free.push({idx: 22, use: false, name: 'G13', alias: 'g13', gpio: 13, assign: 0});
       }
 
       // Найти пины, соответствующие RX/TX и изменить у них названия / алиасы
@@ -659,8 +840,70 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     this.controller = controller;
     this.controller_type = controller_type;
 
+    // Координаты меток пинов на изображении платы (для плат ESP32-C5/C6; у остальных плат позиции заданы в SCSS)
+    this.pinLayout = isNullOrUndefined(BOARD_PIN_LAYOUT[controller]) ? {} : BOARD_PIN_LAYOUT[controller];
+
     this.isMcuKnown = true;
+    this.buildLines();
     this.rebuildFreePinsByTimer();
+  }
+
+  // Положение метки-индикатора пина (inline-стили; только для плат ESP32-C5/C6 - см. BOARD_PIN_LAYOUT)
+  getPinMarkStyle(pin: Pin): {[key: string]: string} | null {
+    const pos = this.pinLayout[pin.alias];
+    if (isNullOrUndefined(pos)) return null;
+    return pos.side === 'l'
+      ? { top: `${pos.top}px`, left: '0' }
+      : { top: `${pos.top}px`, right: '0' };
+  }
+
+  // Положение подписи пина (имя GPIO)
+  getPinLabelStyle(pin: Pin): {[key: string]: string} | null {
+    const pos = this.pinLayout[pin.alias];
+    if (isNullOrUndefined(pos)) return null;
+    return pos.side === 'l'
+      ? { top: `${pos.top}px`, right: 'calc(100% + 4px)' }
+      : { top: `${pos.top}px`, left: 'calc(100% + 4px)' };
+  }
+
+  // Положение подписи назначения пина (LED 1, BUTTON и т.п.)
+  getPinUsageStyle(pin: Pin): {[key: string]: string} | null {
+    const pos = this.pinLayout[pin.alias];
+    if (isNullOrUndefined(pos)) return null;
+    return pos.side === 'l'
+      ? { top: `${pos.top}px`, right: 'calc(100% + 48px)' }
+      : { top: `${pos.top}px`, left: 'calc(100% + 48px)' };
+  }
+
+  // Количество линий вывода сигнала на матрицу.
+  // ESP32-C3 / ESP32-C5 / ESP32-C6 имеют только 2 канала вывода на ленту (RMT), поэтому линии 3 и 4 для них не показываются
+  private getLineCount(): number {
+    switch (this.controller) {
+      case 'ESP32 C3':
+      case 'ESP32 C3 mini':
+      case 'ESP32 C5':
+      case 'ESP32 C5 mini':
+      case 'ESP32 C6':
+      case 'ESP32 C6 mini':
+        return 2;
+      default:
+        return 4;
+    }
+  }
+
+  // Создать список линий вывода на матрицу для текущего микроконтроллера
+  private buildLines() {
+    const all: LineParameters[] = [
+      { idx: 1, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line1StartFormControl, lengthControl: this.line1LengthFormControl },
+      { idx: 2, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line2StartFormControl, lengthControl: this.line2LengthFormControl },
+      { idx: 3, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line3StartFormControl, lengthControl: this.line3LengthFormControl },
+      { idx: 4, pin: this.createEmptyPin(), start: 0, length: 0, rgb: 0, startControl: this.line4StartFormControl, lengthControl: this.line4LengthFormControl },
+    ];
+    this.lines = all.slice(0, this.getLineCount());
+    this.line1_pin_list = [];
+    this.line2_pin_list = [];
+    this.line3_pin_list = [];
+    this.line4_pin_list = [];
   }
 
   private getAssignmentName(code: number): string {
@@ -713,10 +956,10 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     this.tm1637_dio_pin_list  = this.updateFreePins(this.tm1637_dio_pin);
     this.tm1637_clk_pin_list  = this.updateFreePins(this.tm1637_clk_pin);
 
-    this.line1_pin_list       = this.updateFreePins(this.lines[0].pin);
-    this.line2_pin_list       = this.updateFreePins(this.lines[1].pin);
-    this.line3_pin_list       = this.updateFreePins(this.lines[2].pin);
-    this.line4_pin_list       = this.updateFreePins(this.lines[3].pin);
+    this.line1_pin_list       = this.lines.length > 0 ? this.updateFreePins(this.lines[0].pin) : [];
+    this.line2_pin_list       = this.lines.length > 1 ? this.updateFreePins(this.lines[1].pin) : [];
+    this.line3_pin_list       = this.lines.length > 2 ? this.updateFreePins(this.lines[2].pin) : [];
+    this.line4_pin_list       = this.lines.length > 3 ? this.updateFreePins(this.lines[3].pin) : [];
 
     this.sd_clk_pin_list      = this.updateFreePins(this.sd_clk_pin);
     this.sd_miso_pin_list     = this.updateFreePins(this.sd_miso_pin);
@@ -1000,11 +1243,8 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
   }
 
   isSettingsValid(): boolean {
-    const line1Valid = !this.lines[0].pin.use || (this.lines[0].pin.assign > 0 && this.line1StartFormControl.valid &&  this.line1LengthFormControl.valid);
-    const line2Valid = !this.lines[1].pin.use || (this.lines[1].pin.assign > 0 && this.line2StartFormControl.valid &&  this.line2LengthFormControl.valid);
-    const line3Valid = !this.lines[2].pin.use || (this.lines[2].pin.assign > 0 && this.line3StartFormControl.valid &&  this.line3LengthFormControl.valid);
-    const line4Valid = !this.lines[3].pin.use || (this.lines[3].pin.assign > 0 && this.line4StartFormControl.valid &&  this.line4LengthFormControl.valid);
-    return line1Valid && line2Valid && line3Valid && line4Valid;
+    // Проверяются только линии, доступные для текущего микроконтроллера (у ESP32-C3/C5/C6 их 2)
+    return this.lines.every((line) => !line.pin.use || (line.pin.assign > 0 && line.startControl.valid && line.lengthControl.valid));
   }
 
   applySettings($event: MouseEvent) {
@@ -1019,33 +1259,16 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     //         Sx - начальный индекс в цепочке светодиодов (в массиве leds) с которого начинается вывод на матрицу с линии x
     //         Lx - длина цепочки светодиодов, подключенной к линии x
     //         Сx - порядок цвета светодиодов, подключенной к линии x
-    let pin = this.lines[0].pin.gpio;
-    let use = this.lines[0].pin.use && pin >= 0;
-    let sta = this.lines[0].start = Number(this.lines[0].startControl.value);
-    let len = this.lines[0].length = Number(this.lines[0].lengthControl.value);
-    let rgb = this.lines[0].rgb;
-    this.socketService.sendText(`$23 6 ${use ? 1 : 0} ${use ? pin : -1} ${use ? sta : -1} ${use ? len : -1} ${rgb};`);
-
-    pin = this.lines[1].pin.gpio;
-    use = this.lines[1].pin.use && pin >= 0;
-    sta = this.lines[1].start = Number(this.lines[1].startControl.value);
-    len = this.lines[1].length = Number(this.lines[1].lengthControl.value);
-    rgb = this.lines[1].rgb;
-    this.socketService.sendText(`$23 7 ${use ? 1 : 0} ${use ? pin : -1} ${use ? sta : -1} ${use ? len : -1} ${rgb};`);
-
-    pin = this.lines[2].pin.gpio;
-    use = this.lines[2].pin.use && pin >= 0;
-    sta = this.lines[2].start = Number(this.lines[2].startControl.value);
-    len = this.lines[2].length = Number(this.lines[2].lengthControl.value);
-    rgb = this.lines[2].rgb;
-    this.socketService.sendText(`$23 8 ${use ? 1 : 0} ${use ? pin : -1} ${use ? sta : -1} ${use ? len : -1} ${rgb};`);
-
-    pin = this.lines[3].pin.gpio;
-    use = this.lines[3].pin.use && pin >= 0;
-    sta = this.lines[3].start = Number(this.lines[3].startControl.value);
-    len = this.lines[3].length = Number(this.lines[3].lengthControl.value);
-    rgb = this.lines[3].rgb;
-    this.socketService.sendText(`$23 9 ${use ? 1 : 0} ${use ? pin : -1} ${use ? sta : -1} ${use ? len : -1} ${rgb};`);
+    // Отправляются только линии из this.lines: у ESP32-C3/C5/C6 их 2 (линии 3 и 4 не поддерживаются)
+    this.lines.forEach((line) => {
+      const pin = line.pin.gpio;
+      const use = line.pin.use && pin >= 0;
+      const sta = line.start = Number(line.startControl.value);
+      const len = line.length = Number(line.lengthControl.value);
+      const rgb = line.rgb;
+      // Номер команды: линия 1 -> $23 6, линия 2 -> $23 7, линия 3 -> $23 8, линия 4 -> $23 9
+      this.socketService.sendText(`$23 ${5 + line.idx} ${use ? 1 : 0} ${use ? pin : -1} ${use ? sta : -1} ${use ? len : -1} ${rgb};`);
+    });
 
     // Кнопка
     // - $23 11 X Y; - кнопка
@@ -1199,6 +1422,23 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
           case 'g21': return true;
         }
         break;
+      case 'ESP32 C5':
+      case 'ESP32 C5 mini':
+        switch (pin.alias) {
+          case 'tx':  return true;
+          case 'rx':  return true;
+        }
+        break;
+      case 'ESP32 C6':
+      case 'ESP32 C6 mini':
+        switch (pin.alias) {
+          case 'tx':  return true;
+          case 'rx':  return true;
+          case 'g8':  return true;
+          case 'g9':  return true;
+          case 'g15': return true;
+        }
+        break;
     }
     return false;
   }
@@ -1262,6 +1502,23 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
           case 'g8':  return this.L.$('pull_high');
           case 'g20': return this.L.$('warn_output');
           case 'g21': return this.L.$('warn_input');
+        }
+        break;
+      case 'ESP32 C5':
+      case 'ESP32 C5 mini':
+        switch (pin.alias) {
+          case 'tx':  return this.L.$('warn_tx');
+          case 'rx':  return this.L.$('warn_rx');
+        }
+        break;
+      case 'ESP32 C6':
+      case 'ESP32 C6 mini':
+        switch (pin.alias) {
+          case 'tx':  return this.L.$('warn_tx');
+          case 'rx':  return this.L.$('warn_rx');
+          case 'g8':  return this.L.$('pull_high');
+          case 'g9':  return this.L.$('pull_high');
+          case 'g15': return this.L.$('pull_high');
         }
         break;
     }

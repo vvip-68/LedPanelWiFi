@@ -93,7 +93,8 @@ export class TabModesComponent extends Base implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$), distinctUntilChanged(), debounceTime(1000))
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
-          const request = 'WZ|C12|AM1T|AM1A|AM2T|AM2A|AM3T|AM3A|AM4T|AM4A|T1|AM5A|T2|AM6A|PZ2|FG';
+          // CRLE - список эффектов для выбора действий режимов
+          const request = 'WZ|C12|AM1T|AM1A|AM2T|AM2A|AM3T|AM3A|AM4T|AM4A|T1|AM5A|T2|AM6A|PZ2|FG|CRLE';
           this.managementService.getKeys(request);
         }
       });

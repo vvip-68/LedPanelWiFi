@@ -149,7 +149,8 @@ export class ManagementService extends Base implements OnDestroy {
       });
 
     timer(this.checkInterval, this.checkInterval).pipe(takeUntil(this.destroy$)).subscribe(() => {
-      if (!isNullOrUndefinedOrEmpty(this.stateValues) && Date.now() - this.last_message_time > (this.checkInterval / 1000)) {
+      // Повторно запросить неполученные ключи, если от устройства нет сообщений дольше интервала проверки (мс)
+      if (!isNullOrUndefinedOrEmpty(this.stateValues) && Date.now() - this.last_message_time > this.checkInterval) {
         let req = '';
         for (const key of this.stateValues.keys()) {
           if (!this.stateValues.get(key)) {

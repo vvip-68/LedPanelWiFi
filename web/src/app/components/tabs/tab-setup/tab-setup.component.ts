@@ -56,7 +56,8 @@ export class TabSetupComponent extends Base implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$), distinctUntilChanged(), debounceTime(1000))
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
-          const request = 'WZ|E0';
+          // CH|CV - доступность вкладки "Разметка" (настройки часов)
+          const request = 'WZ|E0|CH|CV';
           this.managementService.getKeys(request);
         }
       });

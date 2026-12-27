@@ -100,8 +100,9 @@ export class TabClockComponent extends Base implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$), distinctUntilChanged(), debounceTime(1000))
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
-          // При первом соединении сокета с устройством запросить параметры, используемые в экране
-          let request = 'W|H|C12|C35|CE|CO|CC|CK|DC|DD|DI|DW|NC|NP|NZ|NS|SC|WC|WN|WV|WZ';
+          // При подключении (в т.ч. переподключении) запросить параметры, отображающиеся на вкладке "Часы"
+          // (компонент вкладки существует, только пока она активна)
+          let request = 'W|H|C12|C35|CE|CO|CC|CK|CH|CV|CT1|CT2|CF1|CF2|NC|NP|NZ|NS|SC|TM|WC|WN|WV|WZ';
           if (this.managementService.state.supportTM1637) {
             request += '|OF';
           }
@@ -132,10 +133,10 @@ export class TabClockComponent extends Base implements OnInit, OnDestroy {
             case 'CK':
               this.clock_size = this.managementService.state.clock_size;
               break;
-            case 'DD':
+            case 'CT2':
               this.showDateDurationFormControl.setValue(this.managementService.state.clock_cycle_T2);
               break;
-            case 'DI':
+            case 'CT1':
               this.showDateIntervalFormControl.setValue(this.managementService.state.clock_cycle_T1);
               break;
             case 'WC':
@@ -184,6 +185,13 @@ export class TabClockComponent extends Base implements OnInit, OnDestroy {
               break;
             case 'WZ':
               this.supportWeather = this.managementService.state.supportWeather;
+              break;
+            case 'TM':
+              // Индикатор TM1637 поддерживается - на вкладке отображается переключатель OF;
+              // запросить параметр, если TM пришел позже первичного запроса параметров вкладки
+              if (this.managementService.state.supportTM1637) {
+                this.managementService.getKeys('OF');
+              }
               break;
           }
         }

@@ -1098,9 +1098,12 @@ String MCUTypeEx() {
     #elif (CONFIG_IDF_TARGET_ESP32C3)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  C3       21   20    8    9   7     6    5    4
-      //  C3-mini  21   20    8   10   5     4    3    2
-      if (SCL == 10) return F("ESP32-C3-SUPERMINI");
+      //  C3-mini  21   20    8    9   7     6    5    4 (вариант nologo_esp32c3_super_mini - пины те же)
+      #if (BOARD_MINI == 1)
+      return F("ESP32-C3-SUPERMINI");
+      #else
       return F("ESP32-C3");
+      #endif
     #elif (CONFIG_IDF_TARGET_ESP32C5)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  C5       11   12    0    1   6     8    9   10

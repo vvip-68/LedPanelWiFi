@@ -167,7 +167,8 @@ export class TabTextsComponent extends Base implements OnInit, OnDestroy {
       .subscribe((isConnected: boolean) => {
         if (isConnected) {
           // При первом соединении сокета с устройством запросить параметры, используемые в экране
-          const request = 'CT|TE|TI|ST|TS|C2|MX|WZ|E1|E4|WW';
+          // CRLE - список эффектов (меню вставки эффекта), SM - текущий спецрежим (ночные часы)
+          const request = 'CT|TE|TI|ST|TS|C2|MX|WZ|E1|E4|WW|CRLE|SM';
           this.managementService.getKeys(request);
         }
       });
@@ -326,7 +327,7 @@ export class TabTextsComponent extends Base implements OnInit, OnDestroy {
 
   applyInterval($event: MouseEvent) {
     // $13 9 D;    - сохранить настройку D - интервал в секундах отображения бегущей строки
-    const TI = this.managementService.state.autochange_time = this.textIntervalFormControl.value as number;
+    const TI = this.managementService.state.text_interval = this.textIntervalFormControl.value as number;
     this.socketService.sendText(`$13 9 ${TI};`);
   }
 
