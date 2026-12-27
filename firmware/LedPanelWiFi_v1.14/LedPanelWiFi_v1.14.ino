@@ -1141,6 +1141,7 @@ void loop() {
   #endif
 
   ws.cleanupClients();
+  wsPingTick();                     // AI: контроль живости WebSocket-клиентов (ping/pong, см. web.ino)
 
   #if (USE_MP3 == 1)
     dfPlayer.loop();

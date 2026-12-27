@@ -412,6 +412,10 @@ bool     web_ok = false;                    // Флаг - папка web най�
 int8_t   web_client_count = 0;              // Количество подключенных Web-клиентов;
 uint32_t  last_web_client_id;                // id последнего подключившегося клиента
 
+// AI: контроль живости WebSocket-клиентов (web.ino): период отправки ping и таймаут «мёртвого» клиента
+#define  WS_PING_PERIOD_MS  30000UL         // период отправки ping WebSocket-клиентам (и keep-alive библиотеки, сек = /1000)
+#define  WS_PING_TIMEOUT_MS 90000UL         // клиент без данных и pong дольше этого времени считается отключённым (3 периода ping)
+
 #define  QSIZE_IN 24                        // размер очереди входящих команд от Web
 
 String   cmdQueue[QSIZE_IN];                // кольцевой буфер очереди полученных команд от Web - команда

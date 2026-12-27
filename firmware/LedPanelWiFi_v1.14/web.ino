@@ -132,26 +132,138 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
   }
 }
 
+// --------------- WEB-SOCKET LIVENESS (AI) ---------------
+
+// AI: контроль живости WebSocket-клиентов на уровне протокола (ping/pong).
+// Библиотека ESPAsyncWebServer 3.12.1 сама отвечает на входящий ping (WS_EVT_PING), а pong со своим
+// служебным payload (AWSC_PING_PAYLOAD, 22 Б) в onEvent не передаёт, поэтому своего pong-ответа
+// сервер не видит. Для проверки живости шлём свой ping с коротким payload WS_PING_PAYLOAD: клиент
+// (браузер) обязан ответить pong с тем же payload - он приходит в onEvent как WS_EVT_PONG и
+// обновляет lastSeen. Клиент, от которого дольше WS_PING_TIMEOUT_MS нет ни данных, ни pong,
+// считается «мёртвым» (пропал WiFi, а TCP-соединение так и не закрылось) и закрывается: слот
+// WebSocket и web_client_count освобождаются, рассылка состояния не тратит на него память.
+
+#define WS_LIVENESS_MAX DEFAULT_MAX_WS_CLIENTS      // AI: ёмкость таблицы живости - как лимит клиентов библиотеки (8 ESP32 / 4 ESP8266)
+
+static const uint8_t WS_PING_PAYLOAD[] = { 'L', 'P' };   // AI: payload своего ping (не совпадает со служебным 22-байтным payload библиотеки)
+
+struct WsClientLiveness {
+  uint32_t id;                              // id клиента AsyncWebSocket; 0 - слот свободен
+  uint32_t lastSeen;                        // millis() последней активности клиента (подключение, данные, ping/pong)
+};
+
+static WsClientLiveness wsClients[WS_LIVENESS_MAX];   // AI: таблица живости клиентов (без динамической памяти)
+
+// AI: очистить таблицу живости (при инициализации WebSocket)
+void wsClientsReset() {
+  WEB_LOCK();
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) { wsClients[i].id = 0; wsClients[i].lastSeen = 0; }
+  WEB_UNLOCK();
+}
+
+// AI: отметить активность клиента (подключение, входящие данные, ping/pong); новый клиент занимает свободный слот
+void wsClientTouch(uint32_t id) {
+  if (id == 0) return;
+  uint32_t now = millis();
+  WEB_LOCK();
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
+    if (wsClients[i].id == id) { wsClients[i].lastSeen = now; WEB_UNLOCK(); return; }
+  }
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
+    if (wsClients[i].id == 0) { wsClients[i].lastSeen = now; wsClients[i].id = id; WEB_UNLOCK(); return; }
+  }
+  WEB_UNLOCK();       // AI: таблица переполнена - клиент не отслеживается (лимит клиентов контролирует библиотека)
+}
+
+// AI: убрать клиента из таблицы живости (отключение)
+void wsClientRemove(uint32_t id) {
+  if (id == 0) return;
+  WEB_LOCK();
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
+    if (wsClients[i].id == id) { wsClients[i].id = 0; wsClients[i].lastSeen = 0; break; }
+  }
+  WEB_UNLOCK();
+}
+
+// AI: периодическая проверка живости WebSocket-клиентов; вызывается из loop() после ws.cleanupClients().
+// Раз в WS_PING_PERIOD_MS шлёт ping каждому отслеживаемому клиенту, а молчащего дольше WS_PING_TIMEOUT_MS
+// закрывает (ws.close -> кадр закрытия -> WS_EVT_DISCONNECT -> слоты и web_client_count освобождаются).
+// Вызовы ws.ping()/ws.close() выполняются вне WEB_LOCK(): внутри они берут блокировку списка клиентов
+// библиотеки, поэтому удержание WEB_LOCK привело бы к взаимной блокировке задач (loop и async_tcp).
+void wsPingTick() {
+  static uint32_t lastPingTick = 0;
+
+  uint32_t now = millis();
+  if ((uint32_t)(now - lastPingTick) < WS_PING_PERIOD_MS) return;
+  lastPingTick = now;
+
+  uint32_t pingIds[WS_LIVENESS_MAX];
+  uint32_t closeIds[WS_LIVENESS_MAX];
+  uint8_t pingCount = 0;
+  uint8_t closeCount = 0;
+
+  WEB_LOCK();
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
+    if (wsClients[i].id == 0) continue;
+    if ((uint32_t)(now - wsClients[i].lastSeen) >= WS_PING_TIMEOUT_MS) {
+      closeIds[closeCount++] = wsClients[i].id;
+      wsClients[i].id = 0;                  // AI: слот свободен сразу; WS_EVT_DISCONNECT вызовет wsClientRemove() вхолостую
+      wsClients[i].lastSeen = 0;
+    } else {
+      pingIds[pingCount++] = wsClients[i].id;
+    }
+  }
+  WEB_UNLOCK();
+
+  for (uint8_t i = 0; i < closeCount; i++) {
+    DEBUG(F("WebSocket клиент #")); DEBUG((unsigned int)closeIds[i]);
+    DEBUGLN(F(" не отвечает - соединение закрыто"));
+    ws.close(closeIds[i], 1001, "ping timeout");
+  }
+  for (uint8_t i = 0; i < pingCount; i++) {
+    // AI: ping не отправлен - клиента уже нет в списке библиотеки, освободить слот таблицы
+    if (!ws.ping(pingIds[i], WS_PING_PAYLOAD, sizeof(WS_PING_PAYLOAD))) wsClientRemove(pingIds[i]);
+  }
+}
+
+// ----------------------------------------------------
+
 void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType type, void *arg, uint8_t *data, size_t len) {
   if (server == nullptr || client == nullptr) return;
   switch (type) {
     case WS_EVT_CONNECT:
       web_client_count++;
       last_web_client_id = client->id();
+      // AI: регистрация клиента в таблице живости и штатный keep-alive библиотеки (в секундах)
+      wsClientTouch(last_web_client_id);
+      client->keepAlivePeriod((uint16_t)(WS_PING_PERIOD_MS / 1000));
       Serial.printf(PSTR("WebSocket клиент #%u с адреса %s\n"), (unsigned int)last_web_client_id, client->remoteIP().toString().c_str());
       break;
     case WS_EVT_DISCONNECT:
       web_client_count--;
       if (web_client_count < 0) web_client_count = 0;
+      wsClientRemove(client->id());
       Serial.printf(PSTR("WebSocket клиент #%u отключен\n"), (unsigned int)client->id());
       break;
     case WS_EVT_DATA:
+      wsClientTouch(client->id());    // AI: любые данные от клиента - признак жизни соединения
       handleWebSocketMessage(arg, data, len, client);
       break;
     case WS_EVT_PING:
-    case WS_EVT_PONG:
-    case WS_EVT_ERROR:
+      wsClientTouch(client->id());    // AI: входящий ping (библиотека отвечает pong сама) - признак жизни соединения
       break;
+    case WS_EVT_PONG:
+      wsClientTouch(client->id());    // AI: pong на наш ping (WS_PING_PAYLOAD) - признак жизни соединения
+      break;
+    case WS_EVT_ERROR: {
+      // AI: ошибка WebSocket-соединения (библиотека сообщает о ней при коде причины > 1001) - вывести в лог
+      uint16_t reason = (arg != nullptr) ? *(const uint16_t*)arg : 0;
+      DEBUG(F("WebSocket клиент #")); DEBUG((unsigned int)client->id());
+      DEBUG(F(" ошибка, код ")); DEBUG((unsigned int)reason);
+      if (data != nullptr && len > 0) { DEBUG(F(": ")); DEBUGWR(data, len); }
+      DEBUGLN();
+      break;
+    }
   }
 }
 
@@ -159,6 +271,7 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
 
 void initWebSocket() {
   InitializeQueues();
+  wsClientsReset();                 // AI: очистить таблицу живости WebSocket-клиентов
   ws.onEvent(onEvent);
   server.addHandler(&ws);
 }
