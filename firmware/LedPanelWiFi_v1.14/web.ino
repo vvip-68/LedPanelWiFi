@@ -480,9 +480,21 @@ void wsSrvSendAll(AsyncWebSocket *ws, const JsonVariantConst& data){
 }
 
 // ----------------------------------------------------
-// AI: Отдача статических файлов Web-интерфейса с ограничением числа одновременных ответов (ESP8266)
+// AI: Отдача статических файлов Web-интерфейса: Cache-Control по типу файла и (на ESP8266) ограничение
+// числа одновременных ответов
 // ----------------------------------------------------
-// В lwIP для ESP8266 всего 5 TCP PCB (MEMP_NUM_TCP_PCB) и 10 сегментов (MEMP_NUM_TCP_SEG) на весь чип,
+// Кэширование в браузере (заголовок Cache-Control):
+//  - файлы Angular с хешем содержимого в имени (main-XXXXXXXX.js, chunk-XXXXXXXX.js, polyfills-XXXXXXXX.js,
+//    styles-XXXXXXXX.css, media/m-XXXXXXXX.woff2, media/w-XXXXXXXX.svg) при пересборке интерфейса не меняются,
+//    если не менялось их содержимое, поэтому отдаются с "public, max-age=31536000, immutable": браузер берёт их
+//    из кэша и не запрашивает устройство (даже при перезагрузке страницы);
+//  - index.html (и "/" - отдаётся default file) и файлы без хеша (favicon.ico, a/i/*, a/l/*, a/txt/*) -
+//    "no-cache": браузер хранит копию, но каждый раз проверяет её по ETag (If-None-Match); если файл не менялся,
+//    устройство отвечает 304 Not Modified без тела, а после обновления файловой системы (новый mtime/CRC) - 200.
+// Штатный AsyncStaticWebHandler задаёт Cache-Control один раз для всех файлов, поэтому заголовок выставляется
+// перед каждым ответом по выбранному файлу (путь без .gz лежит в request->_tempObject, его заполняет canHandle()).
+//
+// ESP8266: в lwIP всего 5 TCP PCB (MEMP_NUM_TCP_PCB) и 10 сегментов (MEMP_NUM_TCP_SEG) на весь чип,
 // а браузер (Chrome, Firefox) держит до 6 соединений на сервер и запрашивает файлы Web-интерфейса
 // параллельно. ESPAsyncWebServer 3.12.1 при нехватке сегментов (tcp_write -> ERR_MEM) не может дослать
 // остаток ответа, но считает ответ завершённым (RESPONSE_END) и в _onAck() закрывает соединение -
@@ -491,38 +503,71 @@ void wsSrvSendAll(AsyncWebSocket *ws, const JsonVariantConst& data){
 // Поэтому на ESP8266 одновременно отдаётся не более WEB_STATIC_PARALLEL_MAX файлов, а остальные
 // запросы придерживаются (request->pause() - штатный механизм продолжения запроса) и отправляются
 // по очереди, когда освобождается слот (запрос завершился и клиент отключился - onDisconnect).
-#if defined(ESP8266)
 
+#define WEB_CACHE_IMMUTABLE   "public, max-age=31536000, immutable"  // AI: файлы с хешем в имени - кэш на год
+#define WEB_CACHE_REVALIDATE  "no-cache"                             // AI: остальные - хранение с проверкой по ETag (304)
+
+#if defined(ESP8266)
 #define WEB_STATIC_PARALLEL_MAX 1     // AI: одновременно отдаваемых файлов статики (подобрано и проверено на устройстве)
 #define WEB_STATIC_PENDING_MAX  6     // AI: максимум придержанных запросов (по числу TCP PCB lwIP ESP8266 = 5 + запас)
+#endif
 
-class WebThrottledStaticHandler;
+// AI: есть ли в имени файла хеш содержимого Angular (дефис + 8 букв/цифр перед расширением)
+bool webIsHashedAsset(const char *filePath) {
+  if (filePath == nullptr) return false;
+  const char *name = strrchr(filePath, '/');
+  name = (name != nullptr) ? name + 1 : filePath;
+  const char *dot = strrchr(name, '.');
+  if (dot == nullptr || (dot - name) < 10) return false;
+  const char *hash = dot - 8;
+  if (hash[-1] != '-') return false;
+  for (const char *p = hash; p < dot; p++) {
+    char c = *p;
+    if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'))) return false;
+  }
+  return true;
+}
 
-static WebThrottledStaticHandler *g_webStaticHandler = nullptr;
+class WebStaticHandler;
 
-class WebThrottledStaticHandler : public AsyncWebHandler {
+static WebStaticHandler *g_webStaticHandler = nullptr;
+
+// AI: обёртка над штатным AsyncStaticWebHandler: Cache-Control по выбранному файлу и (ESP8266) очередь отдачи
+class WebStaticHandler : public AsyncWebHandler {
   private:
     AsyncStaticWebHandler inner;                    // штатный обработчик статики (serveStatic)
+    #if defined(ESP8266)
     uint8_t active = 0;                             // сколько файлов отдаётся в данный момент
     // AI: очередь придержанных запросов - фиксированный массив (std::vector::push_back при нехватке кучи
     // бросает std::bad_alloc -> "Unhandled C++ exception: OOM" и перезагрузка)
     AsyncWebServerRequestPtr pending[WEB_STATIC_PENDING_MAX];
     uint8_t pendingCount = 0;
+    #endif
 
+    // AI: выставить Cache-Control по выбранному файлу и отдать запрос штатным обработчиком
+    void serve(AsyncWebServerRequest *request) {
+      const char *filePath = (const char *)request->_tempObject;   // путь выбранного файла (без .gz), задан canHandle()
+      inner.setCacheControl(webIsHashedAsset(filePath) ? WEB_CACHE_IMMUTABLE : WEB_CACHE_REVALIDATE);
+      inner.handleRequest(request);
+    }
+
+    #if defined(ESP8266)
     void acquire(AsyncWebServerRequest *request) {
       active++;
       request->onDisconnect([]() {
         if (g_webStaticHandler) g_webStaticHandler->onResponseDone();
       });
-      inner.handleRequest(request);
+      serve(request);
     }
+    #endif
 
   public:
-    WebThrottledStaticHandler(const char *uri, fs::FS &fs, const char *path, const char *cache_control)
+    WebStaticHandler(const char *uri, fs::FS &fs, const char *path, const char *cache_control)
       : inner(uri, fs, path, cache_control) {}
 
     AsyncStaticWebHandler &settings() { return inner; }
 
+    #if defined(ESP8266)
     // Слот освободился - отправить придержанный запрос
     void onResponseDone() {
       if (active > 0) active--;
@@ -535,12 +580,14 @@ class WebThrottledStaticHandler : public AsyncWebHandler {
         acquire(request.get());
       }
     }
+    #endif
 
     bool canHandle(AsyncWebServerRequest *request) const final {
       return inner.canHandle(request);
     }
 
     void handleRequest(AsyncWebServerRequest *request) final {
+      #if defined(ESP8266)
       if (active < WEB_STATIC_PARALLEL_MAX) {
         acquire(request);
       } else if (pendingCount < WEB_STATIC_PENDING_MAX) {
@@ -548,13 +595,17 @@ class WebThrottledStaticHandler : public AsyncWebHandler {
       } else {
         request->send(503, F("text/plain"), F("Busy"));  // AI: очередь переполнена - вежливый отказ
       }
+      #else
+      serve(request);
+      #endif
     }
 };
 
 void setupWebStaticHandler() {
-  g_webStaticHandler = new WebThrottledStaticHandler("/", LittleFS, BASE_WEB, "public, max-age=3600, must-revalidate");  // 1 hr for caching, then revalidate based on etag/IMS headers
+  g_webStaticHandler = new WebStaticHandler("/", LittleFS, BASE_WEB, WEB_CACHE_REVALIDATE);
   if (g_webStaticHandler) {
     g_webStaticHandler->settings().setDefaultFile("index.html");
+    #if defined(ESP8266)
     // AI: заголовки запроса занимают ~1-1.5 КБ (у браузера их около десятка), а придержанные запросы
     // ждут своей очереди по 10-20 с. Обработчику статики нужны только If-None-Match / If-Modified-Since
     // (проверка ETag), остальные заголовки запроса освобождаем сразу после разбора запроса.
@@ -566,20 +617,11 @@ void setupWebStaticHandler() {
       headerFree->keep("If-Modified-Since");
       server.addMiddleware(headerFree);
     }
+    #endif
     server.addHandler(g_webStaticHandler);
   } else {
     server.serveStatic("/", LittleFS, BASE_WEB)
       .setDefaultFile("index.html")
-      .setCacheControl("public, max-age=3600, must-revalidate");
+      .setCacheControl(WEB_CACHE_REVALIDATE);
   }
 }
-
-#else
-
-void setupWebStaticHandler() {
-  server.serveStatic("/", LittleFS, BASE_WEB)
-    .setDefaultFile("index.html")
-    .setCacheControl("public, max-age=3600, must-revalidate");  // 1 hr for caching, then revalidate based on etag/IMS headers
-}
-
-#endif

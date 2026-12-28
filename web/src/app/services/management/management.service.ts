@@ -8,7 +8,7 @@ import {LanguagesService} from '../languages/languages.service';
 import {WebsocketService, WS} from '../websocket/websocket.service';
 import {ComboBoxItem} from "../../models/combo-box.model";
 import {distinctUntilChanged} from "rxjs/operators";
-import { HttpClient, HttpHeaders } from "@angular/common/http";
+import { HttpClient } from "@angular/common/http";
 import {Base} from "../../components/base.class";
 
 @Injectable({
@@ -700,9 +700,11 @@ export class ManagementService extends Base implements OnDestroy {
 
     const indecies = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     for (let i = 0; i < 36; i++) {
-      const filePath = `a/txt/${indecies[i]}?nocache=${Date.now()}`;
-      const headers = new HttpHeaders().set('Cache-Control', 'no-cache, no-store, must-revalidate, post-check=0, pre-check=0').set('Pragma', 'no-cache').set('Expires', '0');
-      this.httpClient.get(filePath, {headers, responseType: 'text'})
+      // URL стабильный (без ?nocache=) и без заголовков no-store: прошивка отдаёт файлы a/txt/* с
+      // Cache-Control: no-cache и ETag, поэтому браузер хранит копию и запрашивает её только на проверку
+      // (304 Not Modified, если текст не менялся; 200 с новым содержимым, если файл перезаписан на устройстве)
+      const filePath = `a/txt/${indecies[i]}`;
+      this.httpClient.get(filePath, {responseType: 'text'})
         .subscribe({
           next: (text) => {
             this.text_lines[i] = isNullOrUndefinedOrEmpty(text) ? '' : text.replace(/\u0000/g, ' ').trim();
