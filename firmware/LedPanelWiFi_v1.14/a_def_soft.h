@@ -867,6 +867,7 @@ String     mapFiles[MAX_MAP_FILES];              // Список имен фай
 uint8_t    mapListLen = 0;
 
 CRGB *leds = nullptr;                            // обращение к светодиодам матрицы через этот массив
+bool       ledsAllocated = false;                // массив leds[] выделен и линии добавлены в FastLED (см. allocateLeds())
 CRGB *overlayClock = nullptr;                    // буфер оверлея часов
 CRGB *overlayCalendar = nullptr;                 // буфер оверлея календаря
 CRGB *overlayTemperature = nullptr;              // буфер оверлея температуры

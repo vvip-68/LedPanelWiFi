@@ -1,54 +1,70 @@
 #include "led_lines.h"
 
-void allocateLeds() {
+// Выделение массива leds[] и добавление линий в FastLED. Возвращает true, если массив выделен
+// и хотя бы одна линия добавлена (результат дублируется в ledsAllocated): при false эффекты
+// не запускаются (см. process()), но обработка команд Web/USB продолжает работать
+bool allocateLeds() {
   if (leds != nullptr) {
     freeLeds();
   }
+  ledsAllocated = false;
 
   // AI: массив leds[] выделяется с одним дополнительным элементом - служебным слотом leds[NUM_LEDS]:
   // в него попадают записи по координатам без диода (getPixelNumber() == -1 -> XY() возвращает NUM_LEDS),
   // например при размытии blur2d(); на матрицу этот элемент не выводится (FastLED получает NUM_LEDS диодов)
   int32_t freeMemory1 = ESP.getFreeHeap();
-  int32_t requireMemory = (NUM_LEDS + 1) * sizeof(CRGB);
+  int32_t requireMemory = (int32_t)((NUM_LEDS + 1) * sizeof(CRGB));
 
-  if (leds == nullptr && freeMemory1 < requireMemory) {
+  if (freeMemory1 < requireMemory) {
     DEBUG(F("Недостаточно памяти для LEDS: нужно "));
     DEBUG(requireMemory);
     DEBUG(F(" байт, есть "));
     DEBUG(freeMemory1);
     DEBUGLN(F(" байт"));
-    return;
+    printMemoryDiff(freeMemory1, ESP.getFreeHeap(), F("Выделение памяти для LEDS   : "));
+    return false;
   }
 
   leds = new CRGB[NUM_LEDS + 1];
   if (leds == nullptr) { // защита от фрагментации heap
     DEBUGLN(F("new CRGB[] вернул nullptr"));
-    return;
+    printMemoryDiff(freeMemory1, ESP.getFreeHeap(), F("Выделение памяти для LEDS   : "));
+    return false;
   }
 
-  if (leds != nullptr) {
-    for (int i = 1; i <= 4; i++) {
-      if (!getLedLineUsage(i)) continue;
+  // Максимальная частота вывода на ленту - 40 Гц
+  FastLED.setMaxRefreshRate(40, true);
 
-      int8_t  led_pin   = getLedLinePin(i);
-      int16_t led_start = getLedLineStartIndex(i);
-      int16_t led_count = getLedLineLength(i);
+  uint8_t lines_ok = 0;   // количество линий, реально добавленных в FastLED
+  for (int i = 1; i <= 4; i++) {
+    if (!getLedLineUsage(i)) continue;
 
-      if (led_pin < 0 || led_start < 0 || led_start >= NUM_LEDS) continue;
-      if (led_start + led_count > NUM_LEDS) led_count = NUM_LEDS - led_start;
-      if (led_count <= 0) continue;
+    int8_t  led_pin   = getLedLinePin(i);
+    int16_t led_start = getLedLineStartIndex(i);
+    int16_t led_count = getLedLineLength(i);
 
-      if (!addLedLine(leds, led_pin, getLedLineRGB(i), led_start, led_count)) {
-        DEBUG(F("Пин не поддерживается платой: GPIO"));
-        DEBUGLN((int)led_pin);
-      }
+    if (led_pin < 0 || led_start < 0 || led_start >= NUM_LEDS) continue;
+    if (led_start + led_count > NUM_LEDS) led_count = NUM_LEDS - led_start;
+    if (led_count <= 0) continue;
+
+    if (addLedLine(leds, led_pin, getLedLineRGB(i), led_start, led_count)) {
+      lines_ok++;
+    } else {
+      DEBUG(F("Пин не поддерживается платой: GPIO"));
+      DEBUGLN((int)led_pin);
     }
-    // Максимальная частота вывода на ленту - 40 Гц
-    FastLED.setMaxRefreshRate(40, true);
   }
+
+  if (lines_ok == 0) {
+    DEBUGLN(F("Ни одна линия LEDS не добавлена в FastLED - вывод на матрицу невозможен"));
+  }
+
+  ledsAllocated = (lines_ok > 0);
 
   int32_t freeMemory2 = ESP.getFreeHeap();
   printMemoryDiff(freeMemory1, freeMemory2, F("Выделение памяти для LEDS   : "));
+
+  return ledsAllocated;
 }
 
 void freeLeds() {

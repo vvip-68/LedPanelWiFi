@@ -41,6 +41,11 @@ void process() {
   // принимаем данные
   parsing();
 
+  // Массив LEDS не выделен (нет памяти) или ни одна линия не добавлена в FastLED - эффекты и
+  // вывод на матрицу невозможны (обращение к leds[] = nullptr привело бы к падению).
+  // Команды (Web, USB) продолжают обрабатываться: можно уменьшить размер матрицы и перезагрузить
+  if (!ledsAllocated) return;
+
   #if (USE_E131 == 1)
     streaming = e131 != NULL && (workMode == MASTER || (workMode == SLAVE && (e131_wait_command || ((!e131->isEmpty() || (millis() - e131_last_packet <= E131_TIMEOUT))))));
     if (!e131_streaming && streaming) {

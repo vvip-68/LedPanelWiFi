@@ -474,7 +474,9 @@ void setup() {
   }
 
   // Настройки ленты
-  allocateLeds();         // leds =  new CRGB[NUM_LEDS];
+  if (!allocateLeds()) {  // leds = new CRGB[NUM_LEDS + 1];
+    DEBUGLN(F("ВНИМАНИЕ: массив LEDS не выделен или линии не добавлены - вывод на матрицу невозможен"));
+  }
 
   DEBUGLN();
 
