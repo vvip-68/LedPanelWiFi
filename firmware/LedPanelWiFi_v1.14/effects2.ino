@@ -162,13 +162,17 @@ void fireworksRoutine() {
     }
 
     if (firework[i].the_figState) {
+      // AI: из коммита deaef9d - защита от деления на 0 (the_figSizeMax == 0) и более точное округление:
+      // (effectBrightness * 2) / the_figSizeMax вместо (effectBrightness / the_figSizeMax * 2)
+      uint8_t bri = effectBrightness;
+      if (firework[i].the_figSizeMax > 0 && firework[i].the_figSize > firework[i].the_figSizeMax / 2) {
+        uint16_t faded = (uint16_t)(firework[i].the_figSize - firework[i].the_figSizeMax / 2)
+                         * ((effectBrightness * 2U) / firework[i].the_figSizeMax);
+        bri = (faded >= effectBrightness) ? 0 : (uint8_t)(effectBrightness - faded);
+      }
 
-      uint16_t effectBrightnessFaded = (firework[i].the_figSize - firework[i].the_figSizeMax / 2) * (effectBrightness / firework[i].the_figSizeMax * 2);
-
-      if (effectBrightnessFaded >= effectBrightness) effectBrightnessFaded = effectBrightness;
-
-      if      (firework[i].the_figMode == 0) drawCircleBlend    (firework[i].the_figX, firework[i].the_figY, firework[i].the_figSize, ColorFromPalette( myRainbow_p, firework[i].the_figHue, (firework[i].the_figSize > firework[i].the_figSizeMax / 2) ? effectBrightness - effectBrightnessFaded : effectBrightness, LINEARBLEND_NOWRAP));
-      else if (firework[i].the_figMode == 1) drawSnowflakesBlend(firework[i].the_figX, firework[i].the_figY, firework[i].the_figSize, ColorFromPalette( myRainbow_p, firework[i].the_figHue, (firework[i].the_figSize > firework[i].the_figSizeMax / 2) ? effectBrightness - effectBrightnessFaded : effectBrightness, LINEARBLEND_NOWRAP));
+      if      (firework[i].the_figMode == 0) drawCircleBlend    (firework[i].the_figX, firework[i].the_figY, firework[i].the_figSize, ColorFromPalette( myRainbow_p, firework[i].the_figHue, bri, LINEARBLEND_NOWRAP));
+      else if (firework[i].the_figMode == 1) drawSnowflakesBlend(firework[i].the_figX, firework[i].the_figY, firework[i].the_figSize, ColorFromPalette( myRainbow_p, firework[i].the_figHue, bri, LINEARBLEND_NOWRAP));
 
       firework[i].the_figSize++;
       if (firework[i].the_figSize > firework[i].the_figSizeMax) {

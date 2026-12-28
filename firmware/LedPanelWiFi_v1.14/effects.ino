@@ -93,6 +93,7 @@ void lightBallsRoutine() {
     FastLED.clear();  // очистить
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                   // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);     // вычисляем количество сегментов, умещающихся на матрице
+    if (seg_num == 0) seg_num = 1;   // защита от деления на ноль
     seg_size = dir_mx == 0 ? pHEIGHT : pWIDTH;                           // Размер квадратного сегмента (высота и ширина равны)
     seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами
     BorderWidth = 0;
@@ -116,14 +117,17 @@ void lightBallsRoutine() {
   uint32_t ms = millis();
 
   uint8_t  cnt = map8(255-getEffectScaleParamValue(MC_PAINTBALL),1,4);  // 1..4 шариков
-  float spd = (map8(255-getEffectSpeedValue(MC_PAINTBALL), 50, 100) / 100.0) / (USE_SEGMENTS != 0 ? 1 : (float)seg_num);
+  // AI: целочисленный расчёт скорости вместо float (из коммита e272343; half = 0.51 * denom точно)
+  uint16_t spd100 = map8(255 - getEffectSpeedValue(MC_PAINTBALL), 50, 100);
+  uint16_t denom  = (USE_SEGMENTS != 0 ? 100 : (uint16_t)seg_num * 100);
+  uint16_t half   = (denom * 51) / 100; // эквивалент + 0.51 из исходника
 
   // Отрисовка режима происходит на максимальной скорости. Значение effectSpeed влияет на параметр BPM функции beatsin8
   // The easiest way to construct this is to multiply a floating point BPM value (e.g. 120.3) by 256, (e.g. resulting in 30796 in this case), and pass that as the 16-bit BPM argument.
-  uint8_t m1 = ( 91.0 * spd) + 0.51;
-  uint8_t m2 = (109.0 * spd) + 0.51;
-  uint8_t m3 = ( 73.0 * spd) + 0.51;
-  uint8_t m4 = (123.0 * spd) + 0.51;
+  uint8_t m1 = ( 91U * spd100 + half) / denom;
+  uint8_t m2 = (109U * spd100 + half) / denom;
+  uint8_t m3 = ( 73U * spd100 + half) / denom;
+  uint8_t m4 = (123U * spd100 + half) / denom;
 
   // Для неквадратных - вычленяем квадратные сегменты, которые равномерно распределяем по ширине / высоте матрицы
 
@@ -192,6 +196,7 @@ void swirlRoutine() {
     FastLED.clear();  // очистить
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                   // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);     // вычисляем количество сегментов, умещающихся на матрице
+    if (seg_num == 0) seg_num = 1;   // защита от деления на ноль
     seg_size = dir_mx == 0 ? pHEIGHT : pWIDTH;                           // Размер квадратного сегмента (высота и ширина равны)
     seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами
     BorderWidth = seg_num == 1 ? 0 : 1;
@@ -213,12 +218,15 @@ void swirlRoutine() {
   blur2d(leds, pWIDTH, pHEIGHT, blurAmount, xyMap);
 
   uint32_t ms = millis();
-  float spd = (map8(255-getEffectSpeedValue(MC_SWIRL), 50, 100) / 100.0) / (USE_SEGMENTS != 0 ? 1 : (float)seg_num);
+  // AI: целочисленный расчёт скорости вместо float (из коммита e272343; half = 0.51 * denom точно)
+  uint16_t spd100 = map8(255 - getEffectSpeedValue(MC_SWIRL), 50, 100);
+  uint16_t denom  = (USE_SEGMENTS != 0 ? 100 : (uint16_t)seg_num * 100);
+  uint16_t half   = (denom * 51) / 100; // эквивалент + 0.51 из исходника
 
   // Отрисовка режима происходит на максимальной скорости. Значение effectSpeed влияет на параметр BPM функции beatsin8
   // The easiest way to construct this is to multiply a floating point BPM value (e.g. 120.3) by 256, (e.g. resulting in 30796 in this case), and pass that as the 16-bit BPM argument.
-  uint8_t m1 = (41.0 * spd) + 0.51;
-  uint8_t m2 = (27.0 * spd) + 0.51;
+  uint8_t m1 = (41U * spd100 + half) / denom;
+  uint8_t m2 = (27U * spd100 + half) / denom;
 
   if (USE_SEGMENTS != 0) {
     // Use two out-of-sync sine waves
@@ -388,9 +396,9 @@ void rainbowDiagonal() {
   hue += 2;
   for (uint8_t x = 0; x < pWIDTH; x++) {
     for (uint8_t y = 0; y < pHEIGHT; y++) {
-      float dx = (pWIDTH >= pHEIGHT)
-         ? (float)(pWIDTH / pHEIGHT * x + y)
-         : (float)(pHEIGHT / pWIDTH * y + x);
+      uint16_t dx = (pWIDTH >= pHEIGHT)
+         ? (pWIDTH / pHEIGHT * x + y)
+         : (pHEIGHT / pWIDTH * y + x);
       CRGB thisColor = CHSV((uint8_t)(hue + dx * koef), 255, effectBrightness);
       drawPixelXY(x, y, thisColor);
     }
@@ -431,8 +439,10 @@ void rainbowRotate() {
   int32_t  xHueDelta32 = ((int32_t)cos16( ms * (39/1) ) * (310 / pHEIGHT));
 
   uint8_t  lineStartHue = ms / 65536;
-  int8_t   yHueDelta8   = yHueDelta32 / 32768;
-  int8_t   xHueDelta8   = xHueDelta32 / 32768;
+  // AI: арифметический сдвиг вместо деления на 32768 (коммит deaef9d); отличается от деления только
+  // для отрицательных значений: сдвиг округляет к -бесконечности (-1..-32768 -> -1, деление давало 0)
+  int8_t   yHueDelta8   = yHueDelta32 >> 15;
+  int8_t   xHueDelta8   = xHueDelta32 >> 15;
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
@@ -475,6 +485,7 @@ void cyclonRoutine() {
     USE_SEGMENTS = getEffectScaleParamValue2(MC_CYCLON);
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                                                      // 0 - сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);                                        // вычисляем количество сегментов, умещающихся на матрице, в режиме без сигментов ширина одной полоски будет равна кол-ву сегментов
+    if (seg_num == 0) seg_num = 1;   // защита от деления на ноль
     seg_size = dir_mx == 0 ? pHEIGHT : pWIDTH;                                                              // Размер квадратного сегмента (высота и ширина равны)
     seg_offset_y = USE_SEGMENTS == 1 ? (dir_mx == 1 ? pHEIGHT - seg_size * seg_num : 0) / 2 : 0;            // смещение от низа/верха матрицы
     seg_offset_x = USE_SEGMENTS == 1 ? (dir_mx == 0 ? pWIDTH - seg_size * seg_num : 0) / 2 : 0;             // смещение от левого/правого края матрицы
@@ -674,8 +685,8 @@ void drawFrame(uint8_t pcnt) {
       if (x > 15) newX = x%16;
       if (y < 8) {
         nextv =
-          (((100.0 - pcnt) * matrixValue[y][newX]
-            + pcnt * matrixValue[y - 1][newX]) / 100.0)
+          (((100 - pcnt) * matrixValue[y][newX]
+            + pcnt * matrixValue[y - 1][newX]) / 100)
             - pgm_read_byte(&(valueMask[y][newX]));
 
         CRGB color = CHSV(
@@ -712,7 +723,7 @@ void drawFrame(uint8_t pcnt) {
     CRGB color = CHSV(
                    map8(getEffectScaleParamValue(MC_FIRE),0,230) + pgm_read_byte(&(hueMask[0][newX])), // H
                    255,           // S
-                   (uint8_t)(((100.0 - pcnt) * matrixValue[0][newX] + pcnt * line[newX]) / 100.0) // V
+                   (uint8_t)(((100 - pcnt) * matrixValue[0][newX] + pcnt * line[newX]) / 100) // V
                  );
     CRGB color2 = color.nscale8_video(effectBrightness);
 
@@ -1616,6 +1627,7 @@ void dawnLampSquare() {
   if (loadingFlag) {
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                   // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);     // вычисляем количество сегментов, умещающихся на матрице
+    if (seg_num == 0) seg_num = 1;   // защита от деления на ноль
     seg_size = dir_mx == 0 ? pHEIGHT : pWIDTH;                           // Размер квадратного сегмента (высота и ширина равны)
     seg_offset = ((dir_mx == 0 ? pWIDTH : pHEIGHT) - seg_size * seg_num) / (seg_num + 1); // смещение от края матрицы и между сегментами
 
@@ -1643,8 +1655,8 @@ void dawnLampSquare() {
     tail[i]  = tail[i-1];
     tail2[i] = tail2[i-1];
   }
-  tail[0]  = (uint)((int)x <<8 | (int)y);
-  tail2[0] = (uint)((int)x2<<8 | (int)y2);
+  tail[0]  = (((uint16_t)(uint8_t)x)  << 8) | (uint8_t)y;
+  tail2[0] = (((uint16_t)(uint8_t)x2) << 8) | (uint8_t)y2;
 
   uint8_t dawnHue  = pgm_read_byte(&(dawnColorHue[dawnColorIdx]));
   uint8_t dawnSat  = pgm_read_byte(&(dawnColorSat[dawnColorIdx]));
@@ -2002,6 +2014,7 @@ void paletteRoutine() {
 
     dir_mx = pWIDTH > pHEIGHT ? 0 : 1;                                   // 0 - квадратные сегменты расположены горизонтально, 1 - вертикально
     seg_num = dir_mx == 0 ? (pWIDTH / pHEIGHT) : (pHEIGHT / pWIDTH);     // вычисляем количество сегментов, умещающихся на матрице
+    if (seg_num == 0) seg_num = 1;   // защита от деления на ноль
 
     if (palette_h == NULL) { palette_h = (uint8_t*)malloc(num_x * num_y); }
     if (palette_s == NULL) { palette_s = (uint8_t*)malloc(num_x * num_y); }
@@ -2228,7 +2241,9 @@ void analyzerRoutine() {
     if (posLevel > maxValue) maxValue = posLevel;
 
     // фильтрация длины столбиков, для их плавного движения
-    posLevel = posLevel * SMOOTH + posLevel_old[pos] * (1 - SMOOTH);
+    // AI: целочисленный фильтр вместо float (из коммита e272343): 77/256 = 0.30078 вместо 0.3
+    constexpr uint16_t kSmooth = (uint16_t)(SMOOTH * 256.0 + 0.5); // для 0.3 даст 77
+    posLevel = (posLevel * kSmooth + posLevel_old[pos] * (256 - kSmooth)) >> 8;
     posLevel_old[pos] = posLevel;
 
     // преобразовать значение величины спектра в диапазон 0..HEIGHT с учётом настроек
@@ -2374,7 +2389,7 @@ CRGB lightningColor = CRGB(72,72,80);
 CRGBPalette16 rain_p( CRGB::Black, rainColor);
 CRGBPalette16 rainClouds_p( CRGB::Black, CRGB(15,24,24), CRGB(9,15,15), CRGB::Black );
 
-uint8_t cloudHeight = pHEIGHT * 0.2 + 1;
+uint8_t cloudHeight = pHEIGHT / 5 + 1;
 uint8_t *noise3d = NULL;
 uint8_t *cloud = NULL;
 
@@ -2496,7 +2511,7 @@ void rainRoutine() {
   if (loadingFlag) {
     loadingFlag = false;
     //modeCode = MC_RAIN;
-    cloudHeight = pHEIGHT * 0.2 + 1; // это уже 20% с лишним, но на высоких матрицах будет чуть меньше
+    cloudHeight = pHEIGHT / 5 + 1; // это уже 20% с лишним, но на высоких матрицах будет чуть меньше
 
     if (noise3d == NULL) { noise3d = (uint8_t*)malloc(pWIDTH * pHEIGHT); }
     if (line    == NULL) { line    = (uint8_t*)malloc(pWIDTH); }
@@ -2582,8 +2597,11 @@ void fire2Routine() {
 
     // Step 4.  Map from heat cells to LED colors
     // Blend new data with previous frame. Average data between neighbouring pixels
-    for (uint8_t y = 0; y < pHEIGHT; y++)
-      nblend(leds[XY(x,y, pWIDTH, pHEIGHT)], ColorFromPalette(HeatColors_p, ((noise3d[x + y * pWIDTH] * 0.7) + (noise3d[wrapX(x+1) + y * pWIDTH]*0.3)), effectBrightness), fireSmoothing);
+    for (uint8_t y = 0; y < pHEIGHT; y++) {
+      // AI: 0.7 и 0.3 в долях от 256 (179 и 77) - целочисленная арифметика вместо float на каждый пиксель
+      uint8_t heat = (noise3d[x + y * pWIDTH] * 179 + noise3d[wrapX(x+1) + y * pWIDTH] * 77) >> 8;
+      nblend(leds[XY(x, y, pWIDTH, pHEIGHT)], ColorFromPalette(HeatColors_p, heat, effectBrightness), fireSmoothing);
+    }
   }
 }
 

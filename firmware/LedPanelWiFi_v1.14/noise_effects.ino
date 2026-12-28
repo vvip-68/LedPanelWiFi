@@ -190,8 +190,10 @@ void fillNoiseLED() {
   for (uint16_t i = 0; i < maxDim; i++) {
     uint16_t ioffset = scale * i;
     for (uint16_t j = 0; j < maxDim; j++) {
-      uint16_t joffset = scale * j;
+      // AI: расчёт шума нужен только для ячеек, которые читаются при выводе: (i,j) и (j,i) в пределах pWIDTH/pHEIGHT
+      if (!((i < pWIDTH && j < pHEIGHT) || (i < pHEIGHT && j < pWIDTH))) continue;
 
+      uint16_t joffset = scale * j;
       uint8_t data = inoise8(x + ioffset, y + joffset, z);
 
       data = qsub8(data, 16);

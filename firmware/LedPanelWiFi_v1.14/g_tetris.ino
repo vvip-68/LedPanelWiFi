@@ -174,7 +174,8 @@ void checkTetrisButtons() {
       buttons = 3;
       break;
     case 0:
-    case 7:
+    // AI: было case 7 - недостижимо, random(7) возвращает 0..6 (коммит deaef9d)
+    case 6:
       buttons = 0;
       break;
   }

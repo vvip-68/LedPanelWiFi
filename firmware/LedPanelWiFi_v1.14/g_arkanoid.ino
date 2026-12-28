@@ -20,6 +20,15 @@ int8_t  velX_ark, velY_ark, shelf_x;
 timerMinim popTimeout(500);
 timerMinim shelfTimer(150);
 
+// AI: целочисленный корень вместо sqrt() (из коммита deaef9d); для отрицательного аргумента
+// возвращает 0 (sqrt отрицательного давал NaN, приведение к целому - неопределённое поведение)
+static inline uint8_t isqrt16(int32_t n) {
+  if (n <= 0) return 0;
+  uint8_t r = 0;
+  while ((uint32_t)(r + 1) * (r + 1) <= (uint32_t)n) r++;
+  return r;
+}
+
 void newGameArkan() {
   arkScore = 0;
   generateBlocks();
@@ -27,7 +36,7 @@ void newGameArkan() {
   posX_ark = pWIDTH / 2 * 10;
   posY_ark = 15;
   velX_ark = random(1, 4);
-  velY_ark = (int32_t)sqrt(sq(VELOCITY) - sq(velX_ark));
+  velY_ark = isqrt16(sq((int32_t)VELOCITY) - sq((int32_t)velX_ark));
   for (uint8_t i = shelf_x; i < shelf_x + SHELF_LENGTH; i++) {
       drawPixelXY(i, 0, GLOBAL_COLOR_2);
   }
@@ -48,8 +57,8 @@ void arkanoidRoutine() {
 
   if (gameDemo) {
     if (shelfTimer.isReady()) {
-      if (floor(posX_ark / 10) > shelf_x - SHELF_LENGTH / 2 - 1) buttons = 1;
-      if (floor(posX_ark / 10) < shelf_x + SHELF_LENGTH / 2 + 1) buttons = 3;
+      if (posX_ark / 10 > shelf_x - SHELF_LENGTH / 2 - 1) buttons = 1;
+      if (posX_ark / 10 < shelf_x + SHELF_LENGTH / 2 + 1) buttons = 3;
     }
   }
 
@@ -71,7 +80,7 @@ void arkanoidRoutine() {
     int8_t posY_arkm = posY_ark / 10;
     if (abs(velY_ark) <= 2) {
       velX_ark = 3;
-      velY_ark = (uint32_t)sqrt(sq(VELOCITY) - sq(velX_ark));
+      velY_ark = isqrt16(sq((int32_t)VELOCITY) - sq((int32_t)velX_ark));
     }
 
     // отскок левый край
@@ -104,10 +113,10 @@ void arkanoidRoutine() {
           if (posX_arkm == shelf_x) {
             velX_ark -= 2;  // уменьшаем скорость по Х
             // расчёт скорости по У с учётом общего заданного вектора скорости
-            velY_ark = (uint32_t)sqrt(sq(VELOCITY) - sq(velX_ark));
+            velY_ark = isqrt16(sq((int32_t)VELOCITY) - sq((int32_t)velX_ark));
           } else if (posX_arkm == (shelf_x + SHELF_LENGTH - 1)) {
             velX_ark += 2;  // увеличиваем скорость по Х
-            velY_ark = (uint32_t)sqrt(sq(VELOCITY) - sq(velX_ark));
+            velY_ark = isqrt16(sq((int32_t)VELOCITY) - sq((int32_t)velX_ark));
           } else {
             velY_ark = -velY_ark;
           }
@@ -122,8 +131,8 @@ void arkanoidRoutine() {
       posY_ark = (pHEIGHT - 1) * 10;
       velY_ark = -velY_ark;
     }
-    uint8_t ballX = floor(posX_ark / 10);
-    uint8_t ballY = floor(posY_ark / 10);
+    uint8_t ballX = posX_ark / 10;
+    uint8_t ballY = posY_ark / 10;
 
     if (ballY > 2) {
       if (ballX < pWIDTH - 1 && velX_ark > 0 && getPixColorXY(ballX + 1, ballY) != 0) {

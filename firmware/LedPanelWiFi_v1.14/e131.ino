@@ -151,18 +151,14 @@ void printE131packet(e131_packet_t *packet) {
 // ---------------------------------------------------
 int cnt = 0;
 bool drawE131frame(e131_packet_t *packet, eSyncModes syncMode) {
+  if (leds == nullptr) return false;                     // AI: массив leds[] ещё не выделен
+
   uint16_t CURRENT_UNIVERSE = htons(packet->universe);
-  /*
-    Serial.print(CURRENT_UNIVERSE);
-    Serial.print(",");
-    cnt++;
-    if (cnt>60) {
-      Serial.println();
-      cnt=0;
-    }
-  */
+  if (CURRENT_UNIVERSE < START_UNIVERSE) return false;   // AI: вселенная вне диапазона группы - пакет пропустить
+
   uint16_t offset = (CURRENT_UNIVERSE - START_UNIVERSE) * 170; // if more than 170 LEDs (510 channels), client will send in next higher universe
   uint8_t *data = packet->property_values + 1;
+
   if (syncMode == PHYSIC) {
     if (offset >= NUM_LEDS) return false;
     // Режим вывода PHYSIC - просто передаем весь полученный массив данных на ленту
@@ -179,16 +175,18 @@ bool drawE131frame(e131_packet_t *packet, eSyncModes syncMode) {
     // иначе numLeds - offset уходит в минус и len становится ~65535 (чтение за пределы пакета)
     if (offset >= numLeds) return false;
     uint16_t len = (170 + offset > numLeds) ? (numLeds - offset) : 170;
+
+    // AI: начальная позиция на экране МАСТЕРА; дальше двигаемся по строке без деления на каждом пикселе
+    int16_t x = offset % w;                              // Позиция точки X с экрана МАСТЕРА
+    int16_t y = (int16_t)h - 1 - (int16_t)(offset / w);  // Позиция точки Y с экрана МАСТЕРА
+
     for (uint16_t i = 0; i < len; i++) {
-      uint16_t idx = offset + i;
-      int16_t x = idx % w;                // Позиция точки X с экрана МАСТЕРА
-      int16_t y = (int16_t)h - (int16_t)(idx / w) - 1;   // Позиция точки Y с экрана МАСТЕРА
-      // Если X,Y попадают в оболасть трансляции - вывести точку на матрицу, если не попадает - пропустить
+      // Если X,Y попадают в область трансляции - вывести точку на матрицу, если не попадает - пропустить
       if (x >= masterX && x < (masterX + localW) && y >= masterY && y < (masterY + localH)) {
         uint16_t n = i * 3;
-        CRGB color = CRGB(data[n], data[n+1], data[n+2]);
-        drawPixelXY(localX + x - masterX, localY + y - masterY, color);
+        drawPixelXY(localX + x - masterX, localY + y - masterY, CRGB(data[n], data[n+1], data[n+2]));
       }
+      if (++x == w) { x = 0; y--; }
     }
   }
 

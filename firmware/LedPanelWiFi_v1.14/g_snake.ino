@@ -43,7 +43,7 @@ void snakeRoutine() {
 
     if (!pizdetc) {
       // проверка на pizdetc
-      if ((uint32_t)(getPixColorXY(headX, headY) != 0 && (uint32_t)getPixColorXY(headX, headY) != GLOBAL_COLOR_2)) {   // если змея врезалась во что то, но не в яблоко
+      if ((uint32_t)getPixColorXY(headX, headY) != 0 && (uint32_t)getPixColorXY(headX, headY) != GLOBAL_COLOR_2) {   // если змея врезалась во что то, но не в яблоко
         pizdetc = true;                           // флаг на отработку
       }
 

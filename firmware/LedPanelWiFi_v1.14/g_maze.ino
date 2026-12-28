@@ -83,7 +83,9 @@ void mazeRoutine() {
     MAZE_HEIGHT = pHEIGHT;
     if (MAZE_WIDTH % 2 == 0) MAZE_WIDTH--;
     if (MAZE_HEIGHT % 2 == 0) MAZE_HEIGHT--;
-    maxSolves = MAZE_WIDTH * MAZE_WIDTH * 5;
+    // AI: в коммите deaef9d - ширина умножается на высоту (было MAZE_WIDTH * MAZE_WIDTH);
+    // в комментарии у использования сказано: maxSolves в 5 раз больше числа клеток лабиринта
+    maxSolves = (uint16_t)MAZE_WIDTH * MAZE_HEIGHT * 5;
     if (!maze) maze = (char*)malloc(MAZE_WIDTH * MAZE_HEIGHT * sizeof(char));
     if (!maze) {            // не удалось выделить память - перейти к другому эффекту
       setRandomMode();

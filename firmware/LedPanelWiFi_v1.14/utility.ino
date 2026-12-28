@@ -323,7 +323,8 @@ void drawCircleF(float x0, float y0, float radius, CRGB color) {
 */
 
 // получить номер пикселя в ленте по координатам
-int16_t getPixelNumber(int8_t x, int8_t y) {
+// AI: расчёт по параметрам матрицы; результат кэшируется в pixelMap (см. buildPixelMap)
+int16_t calcPixelNumber(int8_t x, int8_t y) {
 
   if (x < 0 || x >= pWIDTH || y < 0 || y >= pHEIGHT) return -1;
 
@@ -397,6 +398,41 @@ int16_t getPixelNumber(int8_t x, int8_t y) {
   }
 
   return -1;
+}
+
+// AI: кэш готовых номеров пикселей (pWIDTH * pHEIGHT значений int16_t) - убирает расчёт маппинга
+// на каждом обращении (drawPixelXY, getPixColorXY, эффекты). Строится при старте в buildPixelMap()
+// после загрузки карты индексов и отката sMATRIX_TYPE; геометрия матрицы в работе не меняется (команда $2 - с перезагрузкой).
+// На ESP8266 кэш отключён: в потоке E1.31 свободной кучи остаётся ~10 КБ, дополнительный буфер
+// (pWIDTH * pHEIGHT * 2 байт, для 32x16 - 1 КБ) приводил к OOM ("Unhandled C++ exception: OOM")
+// при параллельных HTTP-запросах Web-интерфейса.
+#if defined(ESP8266)
+  #define PIXEL_MAP_ENABLED 0
+#else
+  #define PIXEL_MAP_ENABLED 1
+#endif
+
+int16_t *pixelMap = nullptr;
+
+void buildPixelMap() {
+  free(pixelMap);
+  pixelMap = nullptr;
+  #if (PIXEL_MAP_ENABLED == 1)
+    pixelMap = (int16_t*)malloc(pWIDTH * pHEIGHT * sizeof(int16_t));
+    if (pixelMap == nullptr) return;        // нет памяти - будем считать как раньше, через calcPixelNumber()
+
+    for (uint8_t y = 0; y < pHEIGHT; y++) {
+      for (uint8_t x = 0; x < pWIDTH; x++) {
+        pixelMap[y * pWIDTH + x] = calcPixelNumber(x, y);
+      }
+    }
+  #endif
+}
+
+// AI: получить номер пикселя в ленте по координатам (из кэша pixelMap, если он создан)
+int16_t getPixelNumber(int8_t x, int8_t y) {
+  if (x < 0 || x >= pWIDTH || y < 0 || y >= pHEIGHT) return -1;
+  return pixelMap ? pixelMap[y * pWIDTH + x] : calcPixelNumber(x, y);
 }
 
 uint8_t THIS_X(uint8_t x, uint8_t y) {
@@ -497,25 +533,23 @@ uint8_t THIS_SW() {
 
 // функция плавного угасания цвета для всех пикселей
 void fader(uint8_t step) {
-  for (uint8_t i = 0; i < pWIDTH; i++) {
-    for (uint8_t j = 0; j < pHEIGHT; j++) {
-      fadePixel(i, j, step);
-    }
+  if (leds == nullptr) return;
+  // AI: проход по массиву leds[] напрямую (без getPixelNumber/getPixColor на каждый пиксель)
+  for (uint16_t i = 0; i < NUM_LEDS; i++) {
+    CRGB &p = leds[i];
+    if (p.r >= 8 || p.g >= 8 || p.b >= 8) p.fadeToBlackBy(step);
+    else p = CRGB(0, 0, 0);
   }
 }
 
 void fadePixel(uint8_t i, uint8_t j, uint8_t step) {     // новый фейдер
   if (leds == nullptr) return;
   int16_t pixelNum = getPixelNumber(i, j);
-  if (pixelNum < 0 || getPixColor(pixelNum) == 0) return;
+  if (pixelNum < 0) return;
 
-  if (leds[pixelNum].r >= 8 ||
-      leds[pixelNum].g >= 8 ||
-      leds[pixelNum].b >= 8) {
-    leds[pixelNum].fadeToBlackBy(step);
-  } else {
-    leds[pixelNum] = 0;
-  }
+  CRGB &p = leds[pixelNum];
+  if (p.r >= 8 || p.g >= 8 || p.b >= 8) p.fadeToBlackBy(step);
+  else p = CRGB(0, 0, 0);
 }
 
 // hex string to uint32_t
@@ -799,27 +833,37 @@ uint8_t wrapY(int8_t y) {
 
 // Сдвиг всей матрицы вниз
 void shiftDown() {
+  if (leds == nullptr) return;
+  // AI: перенос по номерам пикселей напрямую (без drawPixelXY/getPixColorXY на каждый пиксель)
   for (uint8_t x = 0; x < pWIDTH; x++) {
     for (uint8_t y = 0; y < pHEIGHT - 1; y++) {
-      drawPixelXY(x, y, getPixColorXY(x, y + 1));
+      int16_t dst = getPixelNumber(x, y);
+      int16_t src = getPixelNumber(x, y + 1);
+      if (dst >= 0) leds[dst] = (src >= 0) ? leds[src] : CRGB(0, 0, 0);
     }
   }
 }
 
 // Сдвиг всей матрицы вверх
 void shiftUp() {
+  if (leds == nullptr) return;
   for (uint8_t x = 0; x < pWIDTH; x++) {
-    for (uint8_t y = pHEIGHT - 1; y > 0; y--) {
-      drawPixelXY(x, y, getPixColorXY(x, y - 1));
+    for (uint8_t y = pHEIGHT - 1; y > 0; y--) {      // AI: сверху вниз, чтобы не затереть источник
+      int16_t dst = getPixelNumber(x, y);
+      int16_t src = getPixelNumber(x, y - 1);
+      if (dst >= 0) leds[dst] = (src >= 0) ? leds[src] : CRGB(0, 0, 0);
     }
   }
 }
 
 // Сдвиг всей матрицы по диагонали
 void shiftDiag() {
+  if (leds == nullptr) return;
   for (uint8_t y = 0; y < pHEIGHT - 1; y++) {
-    for (uint8_t x = pWIDTH - 1; x > 0; x--) {
-      drawPixelXY(x, y, getPixColorXY(x - 1, y + 1));
+    for (uint8_t x = pWIDTH - 1; x > 0; x--) {       // AI: справа налево, чтобы не затереть источник
+      int16_t dst = getPixelNumber(x, y);
+      int16_t src = getPixelNumber(x - 1, y + 1);
+      if (dst >= 0) leds[dst] = (src >= 0) ? leds[src] : CRGB(0, 0, 0);
     }
   }
 }

@@ -776,6 +776,8 @@ void setup() {
     sMATRIX_TYPE = 0;
     putMatrixSegmentType(sMATRIX_TYPE);
   }
+  // AI: построить кэш номеров пикселей для текущей геометрии (после загрузки карты индексов и отката sMATRIX_TYPE)
+  buildPixelMap();
 
   #if (USE_POWER == 1)
     if (vPOWER_PIN >= 0) {
