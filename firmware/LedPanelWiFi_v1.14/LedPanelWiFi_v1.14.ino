@@ -455,6 +455,19 @@ void setup() {
   #endif
   loadSettings();
 
+  // Карта индексов адресации диодов загружается до allocateLeds(): если включена адресация
+  // "карта индексов" (sMATRIX_TYPE == 2), но файл карты отсутствует или не читается, тип адресации
+  // сбрасывается на "зигзаг" (0) и размеры матрицы пересчитываются здесь же - иначе leds[] и линии
+  // вывода остались бы от геометрии карты индексов (mapWIDTH x mapHEIGHT), а номера диодов считались
+  // бы уже по зигзагу (обращение к leds[] за границами массива)
+  bool ok = loadIndexMap();
+  if (sMATRIX_TYPE == 2 && (!ok || mapListLen == 0)) {
+    DEBUGLN(F("Карта индексов не загружена - адресация переключена на \"зигзаг\""));
+    sMATRIX_TYPE = 0;
+    putMatrixSegmentType(sMATRIX_TYPE);
+    calcMatrixSizes();
+  }
+
   FastLED.setBrightness(deviceBrightness);
   if (CURRENT_LIMIT > 0) {
     FastLED.setMaxPowerInVoltsAndMilliamps(5, CURRENT_LIMIT);
@@ -725,17 +738,8 @@ void setup() {
     DEBUGLN();
   }
 
-  if (sMATRIX_TYPE == 2) {
-    pWIDTH = mapWIDTH;
-    pHEIGHT = mapHEIGHT;
-  } else {
-    pWIDTH = sWIDTH * mWIDTH;
-    pHEIGHT = sHEIGHT * mHEIGHT;
-  }
-
-  NUM_LEDS = pWIDTH * pHEIGHT;
-  maxDim   = max(pWIDTH, pHEIGHT);
-  minDim   = min(pWIDTH, pHEIGHT);
+  // Полные размеры матрицы по текущим настройкам адресации (с учётом отката карты индексов, см. выше)
+  calcMatrixSizes();
 
   // Если Wiring еще не был инициализирован при старте программы - он инициализируется выше, в начале скетча
   // Но на тот момент неизвестно общее количество светодиодов в матрице - оно становится известным после выполнения loadSettings()
@@ -770,13 +774,7 @@ void setup() {
   useNtp ? TimeProcessor::getInstance().enable() : TimeProcessor::getInstance().disable();
   DEBUGLN();
 
-  // Создать массив для карты индексов адресации светодиодов в ленте
-  bool ok = loadIndexMap();
-  if (sMATRIX_TYPE == 2 && (!ok || mapListLen == 0)) {
-    sMATRIX_TYPE = 0;
-    putMatrixSegmentType(sMATRIX_TYPE);
-  }
-  // AI: построить кэш номеров пикселей для текущей геометрии (после загрузки карты индексов и отката sMATRIX_TYPE)
+  // AI: построить кэш номеров пикселей для текущей геометрии (карта индексов загружена и sMATRIX_TYPE определён выше, до allocateLeds)
   buildPixelMap();
 
   #if (USE_POWER == 1)

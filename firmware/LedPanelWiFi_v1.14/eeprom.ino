@@ -254,17 +254,8 @@ void loadSettings() {
     mANGLE                = getMetaMatrixAngle();
     mDIRECTION            = getMetaMatrixDirection();
 
-    if (sMATRIX_TYPE == 2) {
-      pWIDTH              = mapWIDTH;
-      pHEIGHT             = mapHEIGHT;
-    } else {
-      pWIDTH              = sWIDTH * mWIDTH;
-      pHEIGHT             = sHEIGHT * mHEIGHT;
-    }
-
-    NUM_LEDS              = pWIDTH * pHEIGHT;
-    maxDim                = max(pWIDTH, pHEIGHT);
-    minDim                = min(pWIDTH, pHEIGHT);
+    // Полные размеры матрицы (pWIDTH/pHEIGHT/NUM_LEDS/maxDim/minDim) по параметрам адресации
+    calcMatrixSizes();
 
     deviceBrightness      = getMaxBrightness();
     isAuxActive           = getAuxLineState();

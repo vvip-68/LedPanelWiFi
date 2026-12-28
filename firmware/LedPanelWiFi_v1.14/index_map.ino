@@ -154,7 +154,7 @@ bool loadIndexMap() { return false; }
 
 #elif (MATRIX_INDEX == 1)
 
-int16_t* imap;
+int16_t* imap = nullptr;
 
 int8_t scanIndexMaps() {
 
@@ -229,17 +229,33 @@ bool loadIndexMap() {
 
   bool isLoaded = true;
 
-
   if (scanIndexMaps() == 0) {
+    delete [] imap;
     imap = NULL;
     return false;
   }
 
+  // Карта индексов используется только при адресации "карта индексов" (sMATRIX_TYPE == 2).
+  // В остальных режимах нужен только список файлов карт (mapFiles) для Web-интерфейса и команды $2 -
+  // файл карты не читаем и память под массив индексов не выделяем
+  if (sMATRIX_TYPE != 2) {
+    delete [] imap;
+    imap = NULL;
+    return true;
+  }
+
   // Создать массив индексов с текущими размерами матрицы, заполнить значениями -1
-  imap = new int16_t[NUM_LEDS];
-  for (int16_t i = 0; i < NUM_LEDS; i++) imap[i] = -1;
+  int16_t *newMap = new int16_t[NUM_LEDS];
+  if (newMap == nullptr) {
+    DEBUGLN(F("Недостаточно памяти для карты индексов"));
+    delete [] imap;
+    imap = NULL;
+    return false;
+  }
+  for (uint16_t i = 0; i < NUM_LEDS; i++) newMap[i] = -1;
 
   String message;
+  uint16_t holes = 0;
 
   while (true) {
 
@@ -257,12 +273,11 @@ bool loadIndexMap() {
       break;
     }
 
-    uint8_t buf[2];
+    uint8_t buf[2] = {0, 0};
 
     // Сигнатура - 0xA5A5
     size_t  len = file.read(buf, 2);
-    bool    ok = len == 2;
-    if (!ok || !(buf[0] == 0xA5 && buf[1] == 0xA5)) {
+    if (len != 2 || !(buf[0] == 0xA5 && buf[1] == 0xA5)) {
       message = F("Неверный формат файла индексов.");
       isLoaded = false;
       break;
@@ -270,18 +285,22 @@ bool loadIndexMap() {
 
     // Ширина и высота матрицы из файла
     len = file.read(buf, 2);
-    ok = len == 2;
+    if (len != 2) {
+      message = F("Неверный формат файла индексов.");
+      isLoaded = false;
+      break;
+    }
     uint8_t size_x = buf[0];
     uint8_t size_y = buf[1];
 
-    if (!ok || !(size_x <= 128 && size_y <= 128)) {
+    if (!(size_x <= 128 && size_y <= 128)) {
       message = F("Неподдерживаемый размер матрицы в файле индексов: "); message += size_x; message += 'x'; message += size_y;
       isLoaded = false;
       break;
     }
 
-    if (!ok || !(size_x == pWIDTH && size_y == pHEIGHT)) {
-      message  = F("Размер матрицы в файле индексов не сооответствует настроенному размеру матрицы\n");
+    if (!(size_x == pWIDTH && size_y == pHEIGHT)) {
+      message  = F("Размер матрицы в файле индексов не соответствует настроенному размеру матрицы\n");
       message += F("Файл: "); message += size_x; message += 'x'; message += size_y; message += F("; Матрица: ");
       message += pWIDTH; message += 'x'; message += pHEIGHT;
       isLoaded = false;
@@ -290,30 +309,57 @@ bool loadIndexMap() {
 
     for (uint16_t i = 0; i < NUM_LEDS; i++) {
       len = file.read(buf, 2);
-      ok = len == 2;
-      if (!ok) {
+      if (len != 2) {
         message = F("Неверный формат файла индексов.");
         isLoaded = false;
         break;
       }
-      imap[i] = (int16_t)(buf[1] << 8 | buf[0]);
+      int16_t value = (int16_t)(buf[1] << 8 | buf[0]);
+      // -1 - допустимое значение: логической ячейке матрицы не соответствует ни один физический диод ("дыра" в карте),
+      // остальные значения - номера диодов ленты в диапазоне [0, NUM_LEDS)
+      if (value < -1 || value >= (int16_t)NUM_LEDS) {
+        message  = F("Недопустимое значение в файле карты индексов (запись ");
+        message += i;
+        message += F(", значение ");
+        message += value;
+        message += ')';
+        isLoaded = false;
+        break;
+      }
+      if (value == -1) holes++;
+      newMap[i] = value;
     }
 
+    file.close();
     break;
   }
 
   // Если файла индексов для текущего размера матрицы не существует или не удалось загрузить -
-  // сбросить тип адресации матрицы к значению по-умолчанию
+  // сбросить тип адресации матрицы к значению по-умолчанию (это делает setup() по значению false)
   if (!isLoaded) {
     DEBUGLN(message);
     DEBUGLN(F("Ошибка загрузки файла карты индексов\n"));
+    delete [] newMap;
     delete [] imap;
     imap = NULL;
-  } else {
-    DEBUGLN(F("Загрузка файла карты индексов завершена\n"));
+    return false;
   }
 
-  return isLoaded;
+  // Замена указателя только после успешной загрузки - прежняя карта освобождается здесь
+  delete [] imap;
+  imap = newMap;
+
+  DEBUG(F("Карта индексов загружена: "));
+  DEBUG(pWIDTH);
+  DEBUG('x');
+  DEBUG(pHEIGHT);
+  if (holes > 0) {
+    DEBUG(F(", дыр: "));
+    DEBUG(holes);
+  }
+  DEBUGLN();
+
+  return true;
 }
 
 #endif

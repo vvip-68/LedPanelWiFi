@@ -400,9 +400,28 @@ int16_t calcPixelNumber(int8_t x, int8_t y) {
   return -1;
 }
 
+// Расчёт полных размеров матрицы по текущим параметрам адресации (sMATRIX_TYPE, sWIDTH/sHEIGHT,
+// mWIDTH/mHEIGHT, mapWIDTH/mapHEIGHT). Единая точка расчёта: вызывается при загрузке настроек
+// (loadSettings) и при откате типа адресации "карта индексов" -> "зигзаг" в setup(), когда файл
+// карты индексов отсутствует или не читается - иначе pWIDTH/pHEIGHT/NUM_LEDS остались бы от карты
+// индексов (mapWIDTH x mapHEIGHT), а номера диодов считались бы уже по зигзагу (выход за границы leds[])
+void calcMatrixSizes() {
+  if (sMATRIX_TYPE == 2) {
+    pWIDTH  = mapWIDTH;
+    pHEIGHT = mapHEIGHT;
+  } else {
+    pWIDTH  = sWIDTH * mWIDTH;
+    pHEIGHT = sHEIGHT * mHEIGHT;
+  }
+
+  NUM_LEDS = (uint16_t)pWIDTH * pHEIGHT;
+  maxDim   = max(pWIDTH, pHEIGHT);
+  minDim   = min(pWIDTH, pHEIGHT);
+}
+
 // AI: кэш готовых номеров пикселей (pWIDTH * pHEIGHT значений int16_t) - убирает расчёт маппинга
 // на каждом обращении (drawPixelXY, getPixColorXY, эффекты). Строится при старте в buildPixelMap()
-// после загрузки карты индексов и отката sMATRIX_TYPE; геометрия матрицы в работе не меняется (команда $2 - с перезагрузкой).
+// после загрузки настроек и отката sMATRIX_TYPE (в setup); геометрия матрицы в работе не меняется (команда $2 - с перезагрузкой).
 // На ESP8266 кэш отключён: в потоке E1.31 свободной кучи остаётся ~10 КБ, дополнительный буфер
 // (pWIDTH * pHEIGHT * 2 байт, для 32x16 - 1 КБ) приводил к OOM ("Unhandled C++ exception: OOM")
 // при параллельных HTTP-запросах Web-интерфейса.
@@ -418,6 +437,9 @@ void buildPixelMap() {
   free(pixelMap);
   pixelMap = nullptr;
   #if (PIXEL_MAP_ENABLED == 1)
+    // При адресации по карте индексов (sMATRIX_TYPE == 2) кэш не нужен: номер диода берётся
+    // напрямую из карты (ветка 2 calcPixelNumber), дублировать её в куче смысла нет
+    if (sMATRIX_TYPE == 2) return;
     pixelMap = (int16_t*)malloc(pWIDTH * pHEIGHT * sizeof(int16_t));
     if (pixelMap == nullptr) return;        // нет памяти - будем считать как раньше, через calcPixelNumber()
 
