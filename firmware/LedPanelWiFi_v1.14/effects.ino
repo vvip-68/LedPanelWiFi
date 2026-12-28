@@ -2336,11 +2336,7 @@ uint8_t flip = 0;
 uint8_t generation = 0;
 uint8_t rnd = 4; //1-8
 uint8_t mic[2];
-uint8_t minDimLocal = maxDim > 32 ? 32 : 16;
-
-const uint8_t width_adj = (pWIDTH < pHEIGHT ? (pHEIGHT - pWIDTH) / 2 : 0);
-const uint8_t height_adj = (pHEIGHT < pWIDTH ? (pWIDTH - pHEIGHT) / 2 : 0);
-const uint8_t maxDim_steps = 256 / maxDim;
+uint8_t minDimLocal = 0;   // размер квадратного сегмента; рассчитывается в munchRoutine() по актуальным размерам матрицы
 
 void munchRoutine() {
   if (loadingFlag) {
@@ -2350,6 +2346,9 @@ void munchRoutine() {
     dir = 1;
     count = 0;
     flip = 0;
+    // Размер сегмента зависит от текущих размеров матрицы (maxDim обновляется в calcMatrixSizes())
+    minDimLocal = maxDim > 32 ? 32 : 16;
+    mic[0] = mic[1] = minDimLocal;
     FastLED.clear();
   }
 
@@ -2379,7 +2378,6 @@ void munchRoutine() {
   }
 
   generation++;
-  mic[1] = minDimLocal;
 }
 
 // *************************** ДОЖДЬ **************************
