@@ -20,8 +20,10 @@ void InitializeSD() {
     set_isSdCardExist(sd_card_ok);
   #else
     DEBUGLN(F("Эмуляция SD-карты в FS."));
-    sd_card_ok = true;
-    set_isSdCardExist(true);
+    // SD-карты нет: её роль играет файловая система, поэтому доступность "SD-карты"
+    // зависит от монтирования LittleFS (spiffs_ok устанавливается в setup() до InitializeSD())
+    sd_card_ok = spiffs_ok;
+    set_isSdCardExist(sd_card_ok);
   #endif
 
   DEBUG(F("SD-карта "));
