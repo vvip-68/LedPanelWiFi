@@ -7,7 +7,7 @@
 // https://raw.githubusercontent.com/esp8266/esp8266.github.io/master/stable/package_esp8266com_index.json
 // https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
 
-#define FIRMWARE_VER F("WiFiPanel v.1.14.2026.1228")
+#define FIRMWARE_VER F("WiFiPanel v.1.14.2026.1229")
 
 // К СВЕДЕНИЮ -------------------------------------------------------------------------------------------------
 //
@@ -1160,8 +1160,11 @@ void startWiFi(uint32_t waitTime) {
   set_wifi_connected(false);
 
   delay(10);               // Иначе получаем Core 1 panic'ed (Cache disabled but cached memory region accessed)
-  WiFi.setHostname(host_name.c_str());
+  // Сначала режим, затем hostname: в ESP32 setHostname до инициализации сетевого интерфейса (WiFi.mode) не применяется
   WiFi.mode(WIFI_STA);
+  WiFi.setHostname(host_name.c_str());
+  // Переключение в режим WIFI_STA закрывает точку доступа - сбросить флаг её состояния
+  ap_connected = false;
 
   // Пытаемся соединиться с роутером в сети
   String ssid(getSsid());
@@ -1173,9 +1176,14 @@ void startWiFi(uint32_t waitTime) {
     DEBUG(ssid);
 
     if (!useDHCP && (IP_STA[0] + IP_STA[1] + IP_STA[2] + IP_STA[3] > 0)) {
+      // Маска подсети по классу адреса (A: 255.0.0.0 - 10.x.x.x, B: 255.255.0.0 - 172.16..31.x.x, C: 255.255.255.0 - 192.168.x.x):
+      // статический IP задается только в локальных сетях (см. команду $21 1), жёсткая маска /24 ломала сети класса A и B
+      IPAddress mask = (IP_STA[0] < 128) ? IPAddress(255, 0, 0, 0)
+                     : (IP_STA[0] < 192) ? IPAddress(255, 255, 0, 0)
+                                         : IPAddress(255, 255, 255, 0);
       WiFi.config(IPAddress(IP_STA[0], IP_STA[1], IP_STA[2], IP_STA[3]),  // 192.168.0.106
                   IPAddress(IP_STA[0], IP_STA[1], IP_STA[2], GTW),        // 192.168.0.1
-                  IPAddress(255, 255, 255, 0),                            // Mask
+                  mask,                                                   // Mask (по классу адреса)
                   IPAddress(IP_STA[0], IP_STA[1], IP_STA[2], GTW),        // DNS1 192.168.0.1
                   IPAddress(8, 8, 8, 8));                                 // DNS2 8.8.8.8
       DEBUG(F(" -> "));
@@ -1234,11 +1242,7 @@ void startWiFi(uint32_t waitTime) {
           DEBUG(WiFi.macAddress());
           DEBUG(F(", hostname: "));
           DEBUGLN(WiFi.getHostname());
-          if (mdns.begin(host_name)) {
-            DEBUGLN(F("MDNS - запущен"));
-          } else {
-            DEBUGLN(F("MDNS - ошибка запуска"));
-          }
+          startMDNS();
           break;
         }
 
@@ -1292,7 +1296,29 @@ void startWiFi(uint32_t waitTime) {
   }
 }
 
+// mDNS: в ядре esp32 4.0.0 (espressif__mdns) при появлении или удалении AP-интерфейса работающего mDNS
+// происходит паника (mdns_priv_if_init -> join_group -> esp_netif_is_netif_up с NULL - Load access fault).
+// Поэтому перед сменой режима WiFi (точка доступа) mDNS останавливается и запускается заново.
+void stopMDNS() {
+  if (wifi_connected) mdns.end();    // mdns.begin() вызывается только при подключении к сети (startWiFi)
+}
+
+void startMDNS() {
+  if (!wifi_connected) return;       // mDNS нужен только при подключении к сети WiFi
+  if (ap_connected) return;          // с активной точкой доступа mDNS не запускается (паника espressif__mdns)
+  if (mdns.begin(host_name)) {
+    DEBUGLN(F("MDNS - запущен"));
+  } else {
+    DEBUGLN(F("MDNS - ошибка запуска"));
+  }
+}
+
 void startSoftAP() {
+  // Режим должен допускать точку доступа: в режиме только STA (WiFi.mode(WIFI_STA)) вызов
+  // softAPdisconnect()/softAP() в ядре esp32 4.0.0 паникует (Guru Meditation Error: Load access fault).
+  // Если к сети подключены - AP+STA (STA продолжает работать), иначе - только AP
+  stopMDNS();
+  WiFi.mode(wifi_connected ? WIFI_AP_STA : WIFI_AP);
   WiFi.softAPdisconnect(true);
   ap_connected = false;
 
@@ -1309,27 +1335,12 @@ void startSoftAP() {
 
   ap_connected = WiFi.softAP(apName.c_str(), apPass.c_str());
 
-  for (uint8_t j = 0; j < 10; j++ ) {
+  // При неудаче - повторить попытку, предварительно сбросив AP. Раньше было 10 попыток с delay(500)
+  // и WiFi.enableAP(false) - при отказе устройства блокировалось на ~5 секунд
+  for (uint8_t j = 0; j < 3 && !ap_connected; j++) {
     yield();
-    if (ap_connected) {
-      DEBUGLN();
-      DEBUG(F("Точка доступа создана. Сеть: '"));
-      DEBUG(apName);
-      // Если пароль совпадает с паролем по умолчанию - печатать для информации,
-      // если был изменен пользователем - не печатать
-      if (strcmp(apPass.c_str(), "12341234") == 0) {
-        DEBUG(F("'. Пароль: '"));
-        DEBUG(apPass);
-      }
-      DEBUGLN(F("'."));
-      DEBUG(F("IP адрес: "));
-      DEBUGLN(WiFi.softAPIP());
-      break;
-    }
-
-    WiFi.enableAP(false);
     WiFi.softAPdisconnect(true);
-    delay(500);
+    delay(100);
 
     #if defined(ESP8266)
     ESP.wdtFeed();
@@ -1342,8 +1353,34 @@ void startSoftAP() {
   }
   DEBUGLN();
 
-  if (!ap_connected) {
+  if (ap_connected) {
+    DEBUG(F("Точка доступа создана. Сеть: '"));
+    DEBUG(apName);
+    // Если пароль совпадает с паролем по умолчанию - печатать для информации,
+    // если был изменен пользователем - не печатать
+    if (strcmp(apPass.c_str(), "12341234") == 0) {
+      DEBUG(F("'. Пароль: '"));
+      DEBUG(apPass);
+    }
+    DEBUGLN(F("'."));
+    DEBUG(F("IP адрес: "));
+    DEBUGLN(WiFi.softAPIP());
+  } else {
     DEBUGLN(F("Не удалось создать WiFi точку доступа."));
+  }
+  startMDNS();   // при активной точке доступа mDNS не запускается (см. startMDNS)
+}
+
+// Решение по итогам попытки подключения к сети (startWiFi): если подключения нет - создать точку доступа;
+// если подключение есть и включена настройка использования точки доступа - поднять её заново
+// (startWiFi переводит WiFi в режим WIFI_STA, что закрывает ранее созданную точку доступа)
+void ensureApAfterWiFi() {
+  if (!wifi_connected) {
+    DEBUGLN(F("Не удалось подключиться к сети WiFi - создать точку доступа."));
+  }
+  // Точка доступа нужна при отказе подключения к сети (как fallback) или по настройке useSoftAP
+  if (!wifi_connected || useSoftAP) {
+    startSoftAP();
   }
 }
 
@@ -1351,13 +1388,8 @@ void connectToNetwork() {
   // Подключиться к WiFi сети, ожидать подключения 180 сек пока, например, после отключения электричества роутер загрузится и поднимет сеть
   startWiFi(180000);
 
-  // Если режим точки доступа не используется и к WiFi сети подключиться не удалось - создать точку доступа
-  if (!wifi_connected){
-    WiFi.mode(WIFI_AP);
-    startSoftAP();
-  }
-
-  if (useSoftAP && !ap_connected) startSoftAP();
+  // Однократное решение по режиму: точка доступа создаётся в ensureApAfterWiFi() (без двойного вызова startSoftAP)
+  ensureApAfterWiFi();
 }
 
 

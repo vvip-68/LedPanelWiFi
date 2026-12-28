@@ -2493,7 +2493,10 @@ void parsing() {
           else if (!useSoftAP && ap_connected) {
             if (wifi_connected) {
               ap_connected = false;
+              stopMDNS();                 // mDNS останавливается на время смены режима WiFi (см. startSoftAP)
               WiFi.softAPdisconnect(true);
+              WiFi.mode(WIFI_STA);        // Вернуться в режим только STA (точка доступа создавалась в режиме AP+STA)
+              startMDNS();
               DEBUGLN(F("Точка доступа отключена."));
             }
           }
@@ -2514,6 +2517,8 @@ void parsing() {
           delay(10);
           FastLED.clear();
           startWiFi(30000);     // Время ожидания подключения 30 сек
+          // Если подключиться не удалось (или включена точка доступа) - как и при старте (connectToNetwork)
+          ensureApAfterWiFi();
           showCurrentIP();
           break;
         case 3:
