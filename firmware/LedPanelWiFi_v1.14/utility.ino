@@ -845,12 +845,23 @@ uint8_t getCrc8(uint8_t * data, uint16_t len) {
   return (uint8_t)(((crc16 & 0xff) ^ ((crc16 >> 8) & 0xff)) & 0xff);
 }
 
+// Перенос координаты по X с учётом отрицательных значений. При x < -pWIDTH прежняя формула
+// (x + pWIDTH) % pWIDTH давала отрицательный остаток, приведённый к uint8_t -> большое значение
+// (выход за границы буферов у потребителей, например noise3d[] в эффектах). Здесь - модульная
+// арифметика: результат всегда в [0, pWIDTH); при pWIDTH == 0 - 0 (защита от деления на ноль)
 uint8_t wrapX(int8_t x) {
-  return (x + pWIDTH) % pWIDTH;
+  if (pWIDTH == 0) return 0;
+  int16_t v = x % (int16_t)pWIDTH;
+  if (v < 0) v += pWIDTH;
+  return (uint8_t)v;
 }
 
+// Перенос координаты по Y (см. wrapX)
 uint8_t wrapY(int8_t y) {
-  return (y + pHEIGHT) % pHEIGHT;
+  if (pHEIGHT == 0) return 0;
+  int16_t v = y % (int16_t)pHEIGHT;
+  if (v < 0) v += pHEIGHT;
+  return (uint8_t)v;
 }
 
 // Сдвиг всей матрицы вниз
