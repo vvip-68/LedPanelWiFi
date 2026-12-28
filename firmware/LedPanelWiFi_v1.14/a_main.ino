@@ -2253,13 +2253,9 @@ void parsing() {
            set_COLOR_MODE(intData[2]);
            break;
          case 6:               // $19 6 X; - Ориентация часов  X: 0 - горизонтально, 1 - вертикально
+           // Кламп по размерам матрицы (allowHorizontal/allowVertical) выполняет set_CLOCK_ORIENT,
+           // отключение оверлея при невозможности показа часов - checkClockOrigin
            set_CLOCK_ORIENT(intData[2] == 1 ? 1  : 0);
-           if (allowHorizontal || allowVertical) {
-             if (CLOCK_ORIENT == 0 && !allowHorizontal) set_CLOCK_ORIENT(1);
-             if (CLOCK_ORIENT == 1 && !allowVertical) set_CLOCK_ORIENT(0);
-           } else {
-             set_clockOverlayEnabled(false);
-           }
            // Центрируем часы по горизонтали/вертикали по ширине / высоте матрицы
            loadPlacementOptions();
            checkClockOrigin();

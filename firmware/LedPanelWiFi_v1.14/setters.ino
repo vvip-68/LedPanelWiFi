@@ -507,15 +507,14 @@ void set_drawColor(uint32_t value) {
 void set_CLOCK_ORIENT(uint8_t value) {
   uint8_t old_value = CLOCK_ORIENT;
   String old_s_value(getStateValue("CO", thisMode));
+  // Ориентация часов должна помещаться на матрицу: горизонтальная - при allowHorizontal, вертикальная - при allowVertical.
+  // Клампим ДО записи в EEPROM, чтобы не сохранять промежуточное неверное значение (кламп применяется,
+  // только если альтернативная ориентация допустима для текущих размеров матрицы)
+  if (value == 0 && !allowHorizontal && allowVertical) value = 1;
+  if (value == 1 && !allowVertical && allowHorizontal) value = 0;
   if (old_value != value) {
     putClockOrientation(value);
     CLOCK_ORIENT = value;
-    if (value == 0 && !allowHorizontal) value = 1;
-    if (value == 1 && !allowVertical) value = 0;
-    if (value != CLOCK_ORIENT) {
-      CLOCK_ORIENT = value;
-      putClockOrientation(value);
-    }
   }
   if (old_s_value != getStateValue("CO", thisMode)) addKeyToChanged("CO");
 }
