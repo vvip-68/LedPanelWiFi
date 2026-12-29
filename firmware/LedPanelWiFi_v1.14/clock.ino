@@ -414,7 +414,8 @@ void calcTemperaturePosition() {
   bool debug = debug_hours >= 0 && debug_mins >= 0;
   int8_t tempr = debug ? debug_temperature : temperature;
 
-  uint8_t t = abs((isFarenheit ? (roundf(tempr * 9 / 5) + 32) : tempr));
+  // AI: float-арифметика 9.0 / 5 + roundf() точнее целочисленного деления tempr * 9 / 5
+  uint8_t t = abs((isFarenheit ? (roundf(tempr * 9.0 / 5) + 32) : tempr));
   uint8_t dec_t = t / 10;
   uint8_t edc_t = t % 10;
 
@@ -1350,7 +1351,7 @@ void drawTemperature() {
   bool debug = debug_hours >= 0 && debug_mins >= 0;
   int8_t tempr = debug ? debug_temperature : temperature;
 
-  int8_t th = (isFarenheit ? (roundf(tempr * 9 / 5) + 32) : tempr);
+  int8_t th = (isFarenheit ? (roundf(tempr * 9.0 / 5) + 32) : tempr);   // AI: float 9.0 / 5 + roundf() точнее целочисленного деления
   uint8_t t = abs(th);
   uint8_t dec_t = t / 10;
   uint8_t edc_t = t % 10;
@@ -1766,7 +1767,7 @@ void clockTicker() {
         // Время получено - отображать часы:минуты
         #if (USE_WEATHER == 1)
           if (useWeather > 0 && init_weather && weather_ok && (((second() + 10) % 30) >= 28)) {
-            int8_t th = (isFarenheit ? (roundf(temperature * 9 / 5) + 32) : temperature);
+            int8_t th = (isFarenheit ? (roundf(temperature * 9.0 / 5) + 32) : temperature);   // AI: float 9.0 / 5 + roundf() точнее целочисленного деления
             uint8_t t = abs(th);
             uint8_t atH = t / 10;
             uint8_t atL = t % 10;
@@ -1853,7 +1854,8 @@ void calculateDawnTime() {
   uint8_t alrmMinute;
 
   dawnWeekDay = 0;
-  if (!init_time || alarmWeekDay == 0) return;  // Время инициализировано? Хотя бы на один день будильник включен?
+  // AI:  проверяем именно биты дней недели b0..b6 (0x7F) - если в маске только невалидный бит 7, цикл поиска дня становится бесконечным
+  if (!init_time || (alarmWeekDay & 0x7F) == 0) return;  // Время инициализировано? Хотя бы на один день будильник включен?
 
   int8_t alrmWeekDay = weekday();         // day of the week, Sunday is day 0
   if (alrmWeekDay == 0) alrmWeekDay = 7;  // Sunday is day 7, Monday is day 1;
@@ -1931,11 +1933,11 @@ void checkAlarmTime() {
     uint8_t alrmHour = dawnHour;
     uint8_t alrmMinute = dawnMinute + dawnDuration;
     if (alrmMinute >= 60) {
-      alrmMinute = 60 - alrmMinute;
+      alrmMinute -= 60;  // AI:  было (60 - alrmMinute), что давало переполнение uint8_t
       alrmHour++;
     }
-    if (alrmHour > 23) {
-      alrmHour = 24 - alrmHour;
+    if (alrmHour >= 24) {
+      alrmHour -= 24;    // AI:  было (24 - alrmHour) при > 23, что пропускало 24:xx и давало переполнение
       alrmWeekDay++;
     }
     if (alrmWeekDay > 7) alrmWeekDay = 1;

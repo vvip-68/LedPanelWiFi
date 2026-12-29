@@ -144,8 +144,9 @@ void initAnimations() {
   DEBUGLN();
 
   // Удалить последнюю запятую из списка имен анимаций
-  size_t str_len = anim_list.length();
-  anim_list.setCharAt(str_len, '\0');
+  if (anim_list.endsWith(",")) {
+    anim_list.remove(anim_list.length() - 1); // AI:  remove() вместо записи '\0' поверх терминатора String
+  }
 
   // Сохранить сформированный список в глобальную переменную
   animations_list = anim_list;

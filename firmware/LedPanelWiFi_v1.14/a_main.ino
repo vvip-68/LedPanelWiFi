@@ -1547,6 +1547,7 @@ void parsing() {
               pntColor = HEXtoInt(str);
               drawPixelXY(pntX, pHEIGHT - pntY - 1, gammaCorrection(pntColor));
               pntX++;
+              idx = pictureLine.indexOf(','); // AI:  обновляем позицию следующей запятой, иначе цикл разбирает строку неверно
             }
 
             // Прием строки закончен - вывести матрицу
@@ -1590,6 +1591,7 @@ void parsing() {
               pntColor = HEXtoInt(str);
               drawPixelXY(pntX, pHEIGHT - pntY - 1, gammaCorrection(pntColor));
               pntY++;
+              idx = pictureLine.indexOf(','); // AI:  обновляем позицию следующей запятой, иначе цикл разбирает строку неверно
             }
 
             // Прием строки закончен - вывести матрицу
@@ -1708,7 +1710,7 @@ void parsing() {
           break;
       }
 
-      if (b_tmp > 18) {
+      if (b_tmp > 19) { // AI:  команда 19 (set_SystemName) валидна, раньше ошибочно помечалась как неизвестная
         notifyUnknownCommand(incomeBuffer);
       }
       break;

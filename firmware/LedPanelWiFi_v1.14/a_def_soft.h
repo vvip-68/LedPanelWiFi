@@ -409,7 +409,6 @@ AsyncWebServer server(80);                  // Web-сервер для упра�
 AsyncWebSocket ws("/ws");                   // Web-socket для коммуникации с Web-приложением
 
 bool     web_ok = false;                    // Флаг - папка web найдена, значит, скорее всего WebUI загружена в файловую систему
-int8_t   web_client_count = 0;              // Количество подключенных Web-клиентов;
 uint32_t  last_web_client_id;                // id последнего подключившегося клиента
 
 // AI: загрузка файлов через POST / (обработчик - LedPanelWiFi_v1.14.ino, хелперы - web.ino)

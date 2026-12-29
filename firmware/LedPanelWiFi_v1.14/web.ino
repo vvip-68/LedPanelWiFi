@@ -38,18 +38,22 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
   AwsFrameInfo *info = (AwsFrameInfo*)arg;
   if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT) {
 
+    WEB_LOCK();       // AI: docRx/docTx - общие объекты, доступ к ним сериализуется мьютексом
     docRx.clear();
-    DeserializationError error = deserializeJson(docRx,  (const char*)data, len);  // deserialize with deep-copy
+    DeserializationError error = deserializeJson(docRx, (const char*)data, len);  // deserialize with deep-copy
     if (error) {
       DEBUG(F("Ошибка в JSON: '"));
       DEBUGWR(data, len);
       DEBUG("'; err: ");
       DEBUGLN(error.f_str());
+
+      WEB_UNLOCK();
       return;
     }
 
     String event(docRx["e"].as<const char*>());
     String command(docRx["d"].as<const char*>());
+    WEB_UNLOCK();
 
     if (event == "cmd" && command.length() > 0) {
       // В одном сообщении может быть несколько команд. Каждая команда начинается с '$' и заканчивается ';'/ Пробелы между ';' и '$' НЕ допускаются.
@@ -141,7 +145,7 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
 // (браузер) обязан ответить pong с тем же payload - он приходит в onEvent как WS_EVT_PONG и
 // обновляет lastSeen. Клиент, от которого дольше WS_PING_TIMEOUT_MS нет ни данных, ни pong,
 // считается «мёртвым» (пропал WiFi, а TCP-соединение так и не закрылось) и закрывается: слот
-// WebSocket и web_client_count освобождаются, рассылка состояния не тратит на него память.
+// WebSocket освобождается, рассылка состояния не тратит на него память.
 
 #define WS_LIVENESS_MAX DEFAULT_MAX_WS_CLIENTS      // AI: ёмкость таблицы живости - как лимит клиентов библиотеки (8 ESP32 / 4 ESP8266)
 
@@ -187,7 +191,7 @@ void wsClientRemove(uint32_t id) {
 
 // AI: периодическая проверка живости WebSocket-клиентов; вызывается из loop() после ws.cleanupClients().
 // Раз в WS_PING_PERIOD_MS шлёт ping каждому отслеживаемому клиенту, а молчащего дольше WS_PING_TIMEOUT_MS
-// закрывает (ws.close -> кадр закрытия -> WS_EVT_DISCONNECT -> слоты и web_client_count освобождаются).
+// закрывает (ws.close -> кадр закрытия -> WS_EVT_DISCONNECT -> слоты освобождаются).
 // Вызовы ws.ping()/ws.close() выполняются вне WEB_LOCK(): внутри они берут блокировку списка клиентов
 // библиотеки, поэтому удержание WEB_LOCK привело бы к взаимной блокировке задач (loop и async_tcp).
 void wsPingTick() {
@@ -232,7 +236,6 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
   if (server == nullptr || client == nullptr) return;
   switch (type) {
     case WS_EVT_CONNECT:
-      web_client_count++;
       last_web_client_id = client->id();
       // AI: регистрация клиента в таблице живости и штатный keep-alive библиотеки (в секундах)
       wsClientTouch(last_web_client_id);
@@ -240,8 +243,6 @@ void onEvent(AsyncWebSocket *server, AsyncWebSocketClient *client, AwsEventType 
       Serial.printf(PSTR("WebSocket клиент #%u с адреса %s\n"), (unsigned int)last_web_client_id, client->remoteIP().toString().c_str());
       break;
     case WS_EVT_DISCONNECT:
-      web_client_count--;
-      if (web_client_count < 0) web_client_count = 0;
       wsClientRemove(client->id());
       Serial.printf(PSTR("WebSocket клиент #%u отключен\n"), (unsigned int)client->id());
       break;
@@ -277,8 +278,7 @@ void initWebSocket() {
 }
 
 void SendWeb(const String& message, const String& topic) {
-  if (web_client_count < 0) web_client_count = 0;
-  if (web_client_count == 0) return;
+  if (!ws.count()) return;      // AI: реальное число WS-клиентов библиотеки (свой счётчик не ведётся - он расходился)
 
   prepareAndSendMessage(message, topic);
 }
@@ -291,7 +291,7 @@ void SendWebInfo(const String& message) {
   SendWebKey("NF", message);
 }
 
-void SendWebKey(const String& key, const String& value) {
+static void SendWebKeyLocked(const String& key, const String& value) {
   String topic(TOPIC_STT);
   String out;
 
@@ -313,7 +313,7 @@ void SendWebKey(const String& key, const String& value) {
     docTx[key] = value;
     serializeJson(docTx, out);
     docTx.clear();
-    prepareAndSendMessage(out, topic);
+    prepareAndSendMessageLocked(out, topic);
   } else {
     // Значение не влазит в буфер отправки - отправляем частями
     // Первая часть в начале имеет фразу `!`, следуюшие части кроме последней начинаются с "`>`", последняя часть - `#`
@@ -327,7 +327,7 @@ void SendWebKey(const String& key, const String& value) {
         docTx[key] = tmp;
         serializeJson(docTx, out);
         docTx.clear();
-        prepareAndSendMessage(out, topic);
+        prepareAndSendMessageLocked(out, topic);
         out.clear();
         break;
       } else {
@@ -339,13 +339,20 @@ void SendWebKey(const String& key, const String& value) {
         docTx[key] = tmp;
         serializeJson(docTx, out);
         docTx.clear();
-        prepareAndSendMessage(out, topic);
+        prepareAndSendMessageLocked(out, topic);
         out.clear();
         str = str.substring(cut);
         first = false;
       }
     }
   }
+}
+
+// AI: обёртка с блокировкой - docTx общий для задач loop и async_tcp
+void SendWebKey(const String& key, const String& value) {
+  WEB_LOCK();
+  SendWebKeyLocked(key, value);
+  WEB_UNLOCK();
 }
 
 bool isClosed = false;
@@ -439,7 +446,7 @@ void checkWebSubDir(uint8_t level, const String& full_dir_name, const String& di
  * @param message - строка с телом сообщения
  * @param topic - топик
  */
-void prepareAndSendMessage(const String& message, const String& topic) {
+static void prepareAndSendMessageLocked(const String& message, const String& topic) {
 
   // здесь создаётся вложенный сериализованный джейсон-объект, некрасиво, но так работает бэкэнд
   docTx.clear();
@@ -448,6 +455,13 @@ void prepareAndSendMessage(const String& message, const String& topic) {
 
   wsSrvSendAll(&ws, docTx);
   docTx.clear();
+}
+
+// AI: обёртка с блокировкой - docTx общий для задач loop и async_tcp
+void prepareAndSendMessage(const String& message, const String& topic) {
+  WEB_LOCK();
+  prepareAndSendMessageLocked(message, topic);
+  WEB_UNLOCK();
 }
 
 /**

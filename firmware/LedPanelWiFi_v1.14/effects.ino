@@ -4,7 +4,7 @@
 //
 uint16_t XY(uint16_t x, uint16_t y, [[maybe_unused]] uint16_t width, [[maybe_unused]] uint16_t height) {
   int16_t idx = getPixelNumber((uint8_t)x, (uint8_t)y);
-  // Fix: getPixelNumber() возвращает -1, если пикселя нет (вне матрицы или нет в карте индексов);
+  // AI:  getPixelNumber() возвращает -1, если пикселя нет (вне матрицы или нет в карте индексов);
   // без проверки (uint16_t)(-1) = 65535 -> запись за границу массива leds[].
   // Для такой координаты возвращается служебный элемент leds[NUM_LEDS] (массив выделяется на NUM_LEDS + 1 элемент
   // в allocateLeds(), на матрицу элемент не выводится): запись не выходит за границу массива и не попадает на реальный диод.
@@ -1273,7 +1273,8 @@ void starsRoutine() {
   loopCounter = 0;
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
-  uint8_t fadeBrightness =  effectBrightness / 4 * 3;
+  // AI:  умножение до сдвига сохраняет младшие биты при малой яркости
+  uint8_t fadeBrightness = (effectBrightness * 3) >> 2;
   uint8_t the_color = getEffectScaleParamValue(thisMode);
   uint8_t color = the_color;
   int8_t  delta = random8(0, 12) - 6;
@@ -1376,7 +1377,7 @@ void stars2Routine() {
   uint8_t backBrightness = BACK_BRIGHTNESS + delta2;
   uint8_t starBrightness = constrain(STAR_BRIGHTNESS + delta2, STAR_BRIGHTNESS, 255);
   uint8_t maxEffectBrightness =  contrast < (2 * starBrightness) ? (2 * starBrightness) : contrast;
-  uint8_t maxFadeBrightness = maxEffectBrightness / 4 * 3;
+  uint8_t maxFadeBrightness = (maxEffectBrightness * 3) >> 2;
 
   if (loadingFlag) {
     // modeCode = MC_STARS2;
@@ -1466,7 +1467,7 @@ void stars2Routine() {
 
       if (drawRays == 1 || drawRays == 3) {
         // Стороны лучей
-        uint8_t fadeBrightness = effectBrightness / 4 * 3;
+        uint8_t fadeBrightness = (effectBrightness * 3) >> 2;
         if (fadeBrightness > maxFadeBrightness) fadeBrightness = maxFadeBrightness;
         if (fadeBrightness < backBrightness) fadeBrightness = backBrightness;
         star_color = CHSV(color, 255, fadeBrightness);
@@ -1881,18 +1882,19 @@ void pacifica_one_layer( CRGBPalette16& p, uint16_t cistart, uint16_t wavescale,
   uint16_t waveangle = ioff;
   uint16_t wavescale_half = (wavescale / 2) + 20;
 
-  for( uint16_t i = 0; i < NUM_LEDS; i++) {
-    waveangle += 250;
-    uint16_t s16 = sin16( waveangle ) + 32768;
-    uint16_t cs = scale16( s16 , wavescale_half ) + wavescale_half;
-    ci += cs;
-    uint16_t sindex16 = sin16( ci) + 32768;
-    uint8_t sindex8 = scale16( sindex16, 240);
-    CRGB c = ColorFromPalette( p, sindex8, bri, LINEARBLEND);
-    uint8_t px = i % pWIDTH;
-    uint8_t py = i / pWIDTH;
-    idx = getPixelNumber(px, py);
-    if (idx >= 0) leds[idx] += c;
+  // AI:  вложенный цикл по py/px вместо i % pWIDTH и i / pWIDTH на каждом пикселе
+  for (uint8_t py = 0; py < pHEIGHT; py++) {
+    for (uint8_t px = 0; px < pWIDTH; px++) {
+      waveangle += 250;
+      uint16_t s16 = sin16( waveangle ) + 32768;
+      uint16_t cs = scale16( s16 , wavescale_half ) + wavescale_half;
+      ci += cs;
+      uint16_t sindex16 = sin16( ci) + 32768;
+      uint8_t sindex8 = scale16( sindex16, 240);
+      CRGB c = ColorFromPalette( p, sindex8, bri, LINEARBLEND);
+      idx = getPixelNumber(px, py);
+      if (idx >= 0) leds[idx] += c;
+    }
   }
 }
 
@@ -1902,18 +1904,19 @@ void pacifica_add_whitecaps()
   uint8_t basethreshold = beatsin8( 9, 55, 65);
   uint8_t wave = beat8( 7 );
 
-  for( uint16_t i = 0; i < NUM_LEDS; i++) {
-    uint8_t threshold = scale8( sin8( wave), 20) + basethreshold;
-    wave += 7;
-    uint8_t px = i % pWIDTH;
-    uint8_t py = i / pWIDTH;
-    idx = getPixelNumber(px, py);
-    if (idx >= 0) {
-      uint8_t l = leds[idx].getAverageLight();
-      if( l > threshold) {
-        uint8_t overage = l - threshold;
-        uint8_t overage2 = qadd8( overage, overage);
-        leds[idx] += CRGB( overage, overage2, qadd8( overage2, overage2));
+  // AI:  вложенный цикл по py/px вместо i % pWIDTH и i / pWIDTH на каждом пикселе
+  for (uint8_t py = 0; py < pHEIGHT; py++) {
+    for (uint8_t px = 0; px < pWIDTH; px++) {
+      uint8_t threshold = scale8( sin8( wave), 20) + basethreshold;
+      wave += 7;
+      idx = getPixelNumber(px, py);
+      if (idx >= 0) {
+        uint8_t l = leds[idx].getAverageLight();
+        if( l > threshold) {
+          uint8_t overage = l - threshold;
+          uint8_t overage2 = qadd8( overage, overage);
+          leds[idx] += CRGB( overage, overage2, qadd8( overage2, overage2));
+        }
       }
     }
   }
@@ -1922,14 +1925,15 @@ void pacifica_add_whitecaps()
 // Deepen the blues and greens
 void pacifica_deepen_colors() {
 
-  for( uint16_t i = 0; i < NUM_LEDS; i++) {
-    uint8_t px = i % pWIDTH;
-    uint8_t py = i / pWIDTH;
-    idx = getPixelNumber(px, py);
-    if (idx >= 0) {
-      leds[idx].blue = scale8( leds[idx].blue,  145);
-      leds[idx].green= scale8( leds[idx].green, 200);
-      leds[idx] |= CRGB( 2, 5, 7);
+  // AI:  вложенный цикл по py/px вместо i % pWIDTH и i / pWIDTH на каждом пикселе
+  for (uint8_t py = 0; py < pHEIGHT; py++) {
+    for (uint8_t px = 0; px < pWIDTH; px++) {
+      idx = getPixelNumber(px, py);
+      if (idx >= 0) {
+        leds[idx].blue = scale8( leds[idx].blue,  145);
+        leds[idx].green= scale8( leds[idx].green, 200);
+        leds[idx] |= CRGB( 2, 5, 7);
+      }
     }
   }
 }
@@ -1964,26 +1968,24 @@ void shadowsRoutine() {
   sHue16 += deltams * beatsin88( 400, 5,9);
   uint16_t brightnesstheta16 = sPseudotime;
 
-  for( uint16_t i = 0 ; i < NUM_LEDS; i++) {
-    hue16 += hueinc16;
-    uint8_t hue8 = hue16 / 256;
+  // AI:  обратный обход по py/px вместо деления и остатка на NUM_LEDS
+  for (int16_t py = pHEIGHT - 1; py >= 0; py--) {
+    for (int16_t px = pWIDTH - 1; px >= 0; px--) {
+      hue16 += hueinc16;
+      uint8_t hue8 = hue16 / 256;
 
-    brightnesstheta16  += brightnessthetainc16;
-    uint16_t b16 = sin16( brightnesstheta16  ) + 32768;
+      brightnesstheta16  += brightnessthetainc16;
+      uint16_t b16 = sin16( brightnesstheta16  ) + 32768;
 
-    uint16_t bri16 = (uint32_t)((uint32_t)b16 * (uint32_t)b16) / 65536;
-    uint8_t bri8 = (uint32_t)(((uint32_t)bri16) * brightdepth) / 65536;
-    bri8 += (255 - brightdepth);
+      uint16_t bri16 = (uint32_t)((uint32_t)b16 * (uint32_t)b16) / 65536;
+      uint8_t bri8 = (uint32_t)(((uint32_t)bri16) * brightdepth) / 65536;
+      bri8 += (255 - brightdepth);
 
-    CRGB newcolor = CHSV( hue8, sat8, map8(bri8, map(effectBrightness, 32, 255, 32,125), map(effectBrightness, 32,255, 125,250)));
+      CRGB newcolor = CHSV( hue8, sat8, map8(bri8, map(effectBrightness, 32, 255, 32,125), map(effectBrightness, 32,255, 125,250)));
 
-    uint16_t pixelnumber = i;
-    pixelnumber = (NUM_LEDS-1) - pixelnumber;
-
-    uint8_t px = pixelnumber % pWIDTH;
-    uint8_t py = pixelnumber / pWIDTH;
-    idx = getPixelNumber(px, py);
-    if (idx >= 0) nblend( leds[idx], newcolor, 64);
+      idx = getPixelNumber(px, py);
+      if (idx >= 0) nblend( leds[idx], newcolor, 64);
+    }
   }
 }
 
@@ -2390,6 +2392,7 @@ CRGBPalette16 rainClouds_p( CRGB::Black, CRGB(15,24,24), CRGB(9,15,15), CRGB::Bl
 uint8_t cloudHeight = pHEIGHT / 5 + 1;
 uint8_t *noise3d = NULL;
 uint8_t *cloud = NULL;
+uint8_t *lightning = NULL;
 
 void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool splashes, bool clouds, bool storm) {
 
@@ -2445,9 +2448,8 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
     // Step 5. Add lightning if called for
     if (storm && random16() < 72) {
 
-      uint8_t *lightning = (uint8_t *) malloc(pWIDTH * pHEIGHT);
-
       if (lightning != NULL) {
+        memset(lightning, 0, pWIDTH * pHEIGHT); // AI:  очищаем переиспользуемый буфер перед генерацией разряда
         lightning[scale8(random8(), pWIDTH-1) + (pHEIGHT-1) * pWIDTH] = 255;  // Random starting location
         for(uint8_t ly = pHEIGHT-1; ly > 1; ly--) {
           for (uint8_t lx = 1; lx < pWIDTH-1; lx++) {
@@ -2477,7 +2479,6 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
             }
           }
         }
-        free(lightning);
       } else {
         DEBUGLN("lightning malloc failed");
       }
@@ -2511,11 +2512,12 @@ void rainRoutine() {
     //modeCode = MC_RAIN;
     cloudHeight = pHEIGHT / 5 + 1; // это уже 20% с лишним, но на высоких матрицах будет чуть меньше
 
-    if (noise3d == NULL) { noise3d = (uint8_t*)malloc(pWIDTH * pHEIGHT); }
-    if (line    == NULL) { line    = (uint8_t*)malloc(pWIDTH); }
-    if (cloud   == NULL) { cloud   = (uint8_t*)malloc(pWIDTH * cloudHeight); }
+    if (noise3d   == NULL) { noise3d   = (uint8_t*)malloc(pWIDTH * pHEIGHT); }
+    if (line      == NULL) { line      = (uint8_t*)malloc(pWIDTH); }
+    if (cloud     == NULL) { cloud     = (uint8_t*)malloc(pWIDTH * cloudHeight); }
+    if (lightning == NULL) { lightning = (uint8_t*)malloc(pWIDTH * pHEIGHT); }
 
-    if (noise3d == NULL || line == NULL || cloud == NULL) {
+    if (noise3d == NULL || line == NULL || cloud == NULL || lightning == NULL) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
       rainRoutineRelease();
       setRandomMode();
@@ -2535,9 +2537,10 @@ void rainRoutine() {
 }
 
 void rainRoutineRelease() {
-  if (cloud != NULL)   { free(cloud); cloud = NULL; }
-  if (line != NULL)    { free(line); line = NULL; }
-  if (noise3d != NULL) { free(noise3d); noise3d = NULL; }
+  if (lightning != NULL) { free(lightning); lightning = NULL; }
+  if (cloud != NULL)     { free(cloud); cloud = NULL; }
+  if (line != NULL)      { free(line); line = NULL; }
+  if (noise3d != NULL)   { free(noise3d); noise3d = NULL; }
 }
 
 // ********************** ОГОНЬ-2 (КАМИН) *********************
@@ -3359,7 +3362,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       // Вертикально. Сдвиг колонки вверх
       idx = px; // цвет первой строки
       hue = cube_h[idx];
-      for (uint8_t i = 0; i < num_y; i++){
+      for (uint8_t i = 0; i < num_y - 1; i++) { // AI:  num_y - 1, чтобы i + 1 не выходил за границу cube_h
         idx1 = (i + 1) * num_x + px;
         idx2 = i * num_x + px;
         cube_h[idx2] = cube_h[idx1];
@@ -3372,7 +3375,7 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       // Горизонтально. Сдвиг строки влево
       idx = py * num_x; // цвет первой колонки в строке
       hue = cube_h[idx];
-      for (uint8_t i = 0; i < num_x; i++){
+      for (uint8_t i = 0; i < num_x - 1; i++) { // AI:  num_x - 1, чтобы i + 1 не выходил за границу cube_h
         idx1 = py * num_x + i + 1;
         idx2 = py * num_x + i;
         cube_h[idx2] = cube_h[idx1];

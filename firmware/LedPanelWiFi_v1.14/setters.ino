@@ -7,14 +7,19 @@
 
 // Добавление ключа в список изменившихся параметров, чьи новые значения необходимо отправить на сервер
 void addKeyToChanged(const String& key) {
-  String search('|'); search += key; search += '|';
+  if (key.length() == 0) return;                   // AI:  пустой ключ не добавляем
+
+  String search;
+  search.reserve(key.length() + 2);
+  search += '|';
+  search += key;
+  search += '|';
   // Если ключа еще нет в строке измененных параметров - добавить
   WEB_LOCK();
   if (changed_keys.length() == 0) {
     changed_keys = search;
   } else if (changed_keys.indexOf(search) < 0) {
-    changed_keys += key;
-    changed_keys += '|';
+    changed_keys += (search.c_str() + 1);          // AI:  без временных String (key + '|' уже есть в search)
   }
   WEB_UNLOCK();
 }

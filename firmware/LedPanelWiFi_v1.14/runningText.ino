@@ -1488,7 +1488,8 @@ String processMacrosInText(const String& text) {
     idx = textLine.indexOf("{WT}");
     if (idx >= 0) {
       // Подготовить строку температуры и заменить все вхождения {WT} на эту строку
-      int8_t th = (isFarenheit ? (roundf(temperature * 9 / 5) + 32) : temperature);
+      // AI: float-арифметика 9.0 / 5 + roundf() точнее целочисленного деления temperature * 9 / 5
+      int8_t th = (isFarenheit ? (roundf(temperature * 9.0 / 5) + 32) : temperature);
       String s_temperature((th == 0 ? "" : (th > 0 ? "+" : ""))); s_temperature += th;
 
       String s_color, s_color2;

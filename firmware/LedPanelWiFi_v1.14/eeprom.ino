@@ -783,7 +783,7 @@ void initializeWiring() {
     putAlarmPin(-1);                                // Пин подключения управления питанием - линия будильника
   #endif
 
-  #if (USE_ALARM == 1)
+  #if (USE_AUX == 1)                                // AI:  AUX настраивается по своему флагу USE_AUX, а не USE_ALARM
     putAuxPin(AUX_PIN);                             // Пин подключения управления питанием - линия дополнительного управления
     putAuxActiveLevel(AUX_ON);                      // Активный уровень HIGH (1) / LOW (0) для AUX_ON; AUX_OFF - противоположное значение
     putAuxLineState(false);                         // Начальное состояние дополнительной линии управления питанием - выключено
@@ -2934,7 +2934,7 @@ bool saveEepromToFile(const String& pStorage) {
       if (len_text > 0) {
         buf[1] = (uint8_t)(len_text & 0xff);
         buf[2] = (uint8_t)((len_text >> 8) & 0xff);
-        text.toCharArray(reinterpret_cast<char*>(buf + 3), len);
+        text.toCharArray(reinterpret_cast<char*>(buf + 3), len_text + 1); // AI:  len_text + 1 вместо len (в len остаётся результат прошлой записи файла)
       }
       lenw = file.write(buf, len_text + 4);
       ok = lenw == len_text + 4;
