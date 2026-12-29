@@ -760,7 +760,11 @@ void uploadChunk(AsyncWebServerRequest * request, String filename, size_t index,
     upload_state.busy = true;
 
     // Обрыв соединения клиентом - закрыть и удалить недописанный файл
-    request->onDisconnect(uploadAbort);
+    // AI: библиотека (ESPAsyncWebServer 3.x) зовёт onDisconnect и при нормальном завершении запроса (закрытие
+    // AI: соединения после ответа), поэтому проверяем владельца: коллбэк прежней загрузки не должен прерывать следующую
+    request->onDisconnect([request]() {
+      if (upload_state.owner == request) uploadAbort();
+    });
 
     DEBUGLOG(printf_P, PSTR("файл: '%s' - загрузка начата\n"), filename.c_str());
   }

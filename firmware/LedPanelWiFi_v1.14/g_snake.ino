@@ -116,15 +116,32 @@ void snakeRoutine() {
 }
 
 void putApple() {
-  // БЛОК ГЕНЕРАЦИИ ЯБЛОКА
-  while (!apple_flag) {                                   // пока яблоко не создано
-    appleX = random(0, pWIDTH-1);                          // взять случайные координаты
-    appleY = random(0, pHEIGHT-1);
+  // Считаем свободные клетки
+  uint16_t freeCells = 0;
+  for (uint8_t y = 0; y < pHEIGHT; y++) {
+    for (uint8_t x = 0; x < pWIDTH; x++) {
+      if (getPixColorXY(x, y) == 0) freeCells++;
+    }
+  }
 
-    // проверить, не совпадает ли координата с телом змеи
-    if ((uint32_t)getPixColorXY(appleX, appleY) == 0) {
-      apple_flag = true;                                  // если не совпадает, считаем что яблоко создано
-      drawPixelXY(appleX, appleY, GLOBAL_COLOR_2);        // и рисуем
+  // Свободного места нет - конец игры, яблоко не нужно
+  if (freeCells == 0) {
+    pizdetc = true;        // тот же флаг, что и при столкновении
+    return;
+  }
+
+  // Ставим яблоко в случайную по счёту свободную клетку
+  uint16_t target = random(0, freeCells);
+  for (uint8_t y = 0; y < pHEIGHT; y++) {
+    for (uint8_t x = 0; x < pWIDTH; x++) {
+      if (getPixColorXY(x, y) != 0) continue;
+      if (target-- == 0) {
+        appleX = x;
+        appleY = y;
+        apple_flag = true;
+        drawPixelXY(appleX, appleY, GLOBAL_COLOR_2);
+        return;
+      }
     }
   }
 }
