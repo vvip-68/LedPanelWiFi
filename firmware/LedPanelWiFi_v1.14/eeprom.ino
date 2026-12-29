@@ -1110,16 +1110,6 @@ void putIdleTime(uint32_t value) {
   }
 }
 
-uint16_t getUpTimeSendInterval() {
-  return EEPROM_int_read(280);
-}
-
-void putUpTimeSendInterval(uint16_t value) {
-  if (value != getUpTimeSendInterval()) {
-    EEPROM_int_write(280, value);
-  }
-}
-
 uint32_t getIdleTime() {
   uint32_t time = EEPROMread(4) * 60 * 1000UL;
   return time;

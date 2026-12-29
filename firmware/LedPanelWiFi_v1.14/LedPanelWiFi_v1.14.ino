@@ -428,6 +428,9 @@ void setup() {
   #endif
 
   if (spiffs_ok) {
+    // AI: удалить временные файлы загрузки (*.part), оставшиеся после перезагрузки или обрыва питания
+    uint16_t uploadParts = cleanupUploadPartFiles();
+    if (uploadParts) { DEBUG(F("Удалено временных файлов загрузки: ")); DEBUGLN(uploadParts); }
     #if defined(ESP32)
       spiffs_total_bytes = LittleFS.totalBytes();
       spiffs_used_bytes  = LittleFS.usedBytes();
@@ -908,88 +911,12 @@ void setup() {
     [](AsyncWebServerRequest * request)
     {
       // Вызывается после окончания загрузки - здесь отправляется ответ клиенту.
-      // _tempObject задан только при успехе, память освободит сама библиотека
-      if (request->_tempObject) {
-        request->send(200, MIMETYPE_HTML, "File upload completed!");
-      } else {
-        request->send(400, MIMETYPE_HTML, "File save error!");
-      }
+      // Код ответа задан в uploadSetResult() и передан через request->_tempObject (память освободит сама библиотека)
+      UploadResult * result = (UploadResult *)request->_tempObject;
+      uint16_t code = (result && result->code) ? result->code : 400;
+      request->send(code, MIMETYPE_HTML, uploadMessage(code));
     },
-    [](AsyncWebServerRequest * request, String filename, size_t index, uint8_t *data, size_t len, bool final)
-    {
-      static unsigned long startTimer;
-      static File file;
-      static bool error;
-
-      if (!index) {
-        startTimer = millis();
-        if (file) file.close();
-
-        error = filename.indexOf('/') >= 0 || filename.indexOf("..") >= 0;
-        if (!error) {
-          String fileName('/'); fileName += filename;
-          if (LittleFS.exists(fileName)) LittleFS.remove(fileName);
-          file = LittleFS.open(fileName, "w");
-          error = !file;
-        }
-        if (error) {
-          DEBUGLOG(printf_P, PSTR("Ошибка загрузки файла: '%s'\n"), filename.c_str());
-        }
-      }
-
-      if (!error) {
-        DEBUGLOG(printf_P, PSTR("файл: '%s' получено %i байт\tвсего: %i\n"), filename.c_str(), len, index + len);
-        if (file) {
-          size_t wlen = file.write(data, len);
-          error = wlen != len;
-          if (error) {
-            DEBUGLOG(printf_P, PSTR("файл: '%s'. Ошибка записи.\n"), filename.c_str());
-            file.close();
-          }
-        }
-
-        if (final) {
-          if (!error && file) {
-            file.close();
-            // Загруженное имя файла передается от сервера. Стандартное имя 'eeprom_0xXX.hex' могло быть переименовано,
-            // чтобы было понятно от какого устройства бэкап. Например dev_lamp.hex. Под этим же именем оно и загрузилось в корень FS
-            String srcFile('/'); srcFile += filename;
-            String dstFile(FS_BACK_STORAGE);
-            if (!dstFile.endsWith("/")) dstFile += '/';
-            if (srcFile.endsWith(".hex")) {
-              // Реальное имя файла сохраненных настроек должно быть 'eeprom_0xXX.hex', где XX - значение константы версия EEPROM_OK
-              // и файл с настройками должен быть размещен в папке '/web/a'.
-              dstFile += F("eeprom_0x"); dstFile += IntToHex(EEPROM_OK, 2); dstFile += ".hex";
-            } else {
-              dstFile += filename;
-            }
-
-            // Если файл со старыми настройками есть в папке назначения - удалить его
-            if (LittleFS.exists(dstFile)) {
-              error = !LittleFS.remove(dstFile);
-            }
-            // Теперь переносим только что загруженный файл в место постоянного размещения и с новым имененм
-            if (!error) {
-              error = !LittleFS.rename(srcFile, dstFile);
-            }
-          }
-          if (error) {
-            // Если была ошибка - сообщаем о неудачном завершении операци
-            DEBUGLOG(printf_P, PSTR("файл: '%s'. Ошибка записи.\n"), filename.c_str());
-          } else {
-            // Если всё прошло ок - отмечаем успешное завершение операции
-            request->_tempObject = malloc(1);
-            uint32_t elapsed = millis() - startTimer;
-            if (elapsed == 0) elapsed = 1;
-            DEBUGLOG(printf_P, PSTR("Загрузка выполнена: %i байт за %.2f сек ( %.2f КБ/сек ).\n"), index + len, elapsed / 1000.0, 1.0 * (index + len) / elapsed);
-            if (filename.endsWith(".hex")) {
-              eeprom_backup = checkEepromBackup();
-              addKeyToChanged("EE");
-            }
-          }
-        }
-      }
-    });
+    uploadChunk);
 
   DefaultHeaders::Instance().addHeader("Access-Control-Allow-Origin", "*");
 

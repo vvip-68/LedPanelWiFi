@@ -412,6 +412,29 @@ bool     web_ok = false;                    // Флаг - папка web най�
 int8_t   web_client_count = 0;              // Количество подключенных Web-клиентов;
 uint32_t  last_web_client_id;                // id последнего подключившегося клиента
 
+// AI: загрузка файлов через POST / (обработчик - LedPanelWiFi_v1.14.ino, хелперы - web.ino)
+struct UploadResult {                        // Результат запроса загрузки: кладется в request->_tempObject,
+  uint16_t code;                             // память освобождает библиотека (free в ~AsyncWebServerRequest).
+};                                           // code: 200 - успех; 400/409/507 - ошибка (см. uploadMessage)
+
+struct UploadState {                         // Состояние активной загрузки. Параллельные загрузки не поддерживаются -
+  File     file;                             // второй запрос получает 409, данные чужих запросов не принимаются.
+  String   partName;                         // Временный файл /<имя>.part - цель до успеха не меняется
+  AsyncWebServerRequest *owner = nullptr;    // Запрос-владелец загрузки
+  unsigned long startTimer = 0;              // Время начала загрузки (для лога скорости)
+  size_t   total = 0;                        // Принято байт (для лога)
+  bool     busy = false;                     // true - загрузка идет
+};
+UploadState upload_state;                    // Состояние активной загрузки файла
+
+#define UPLOAD_NAME_MAX   63                 // Максимальная длина имени загружаемого файла
+#define UPLOAD_PART_EXT   ".part"            // Расширение временного файла загрузки
+#if defined(ESP8266)
+  #define UPLOAD_FS_RESERVE 16384UL          // Запас свободного места LittleFS: 2 блока по 8 КБ на ESP8266
+#else
+  #define UPLOAD_FS_RESERVE 8192UL           // Запас свободного места LittleFS: 2 блока по 4 КБ на ESP32
+#endif
+
 // AI: контроль живости WebSocket-клиентов (web.ino): период отправки ping и таймаут «мёртвого» клиента
 #define  WS_PING_PERIOD_MS  30000UL         // период отправки ping WebSocket-клиентам (и keep-alive библиотеки, сек = /1000)
 #define  WS_PING_TIMEOUT_MS 90000UL         // клиент без данных и pong дольше этого времени считается отключённым (3 периода ping)

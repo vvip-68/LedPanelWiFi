@@ -625,3 +625,226 @@ void setupWebStaticHandler() {
       .setCacheControl(WEB_CACHE_REVALIDATE);
   }
 }
+
+// ============================ Загрузка файлов (POST /) ==============================
+
+// AI: сведения о файловой системе LittleFS (всего/занято байт), true - успешно получены
+bool fsGetUsage(size_t & total, size_t & used) {
+  total = 0; used = 0;
+  #if defined(ESP32)
+    total = LittleFS.totalBytes();
+    used  = LittleFS.usedBytes();
+    return true;
+  #else
+    FSInfo fs_info;
+    if (!LittleFS.info(fs_info)) return false;
+    total = fs_info.totalBytes;
+    used  = fs_info.usedBytes;
+    return true;
+  #endif
+}
+
+// AI: свободное место в LittleFS (байт)
+size_t fsFreeBytes() {
+  size_t total, used;
+  if (!fsGetUsage(total, used)) return 0;
+  return (total > used) ? (total - used) : 0;
+}
+
+// AI: допустимо ли имя загружаемого файла: только имя в корне FS, без путей и служебного расширения .part
+bool uploadNameValid(const String & name) {
+  if (name.length() == 0 || name.length() > UPLOAD_NAME_MAX) return false;
+  if (name.indexOf('/') >= 0 || name.indexOf('\\') >= 0 || name.indexOf(':') >= 0) return false;
+  if (name.indexOf("..") >= 0) return false;
+  if (name.endsWith(UPLOAD_PART_EXT)) return false;
+  for (size_t i = 0; i < name.length(); i++) {
+    if ((uint8_t)name[i] < 0x20) return false;
+  }
+  return true;
+}
+
+// AI: текст ответа на запрос загрузки по HTTP-коду
+const char* uploadMessage(uint16_t code) {
+  switch (code) {
+    case 200: return "File upload completed!";
+    case 409: return "Upload already in progress!";
+    case 507: return "Not enough space in file system!";
+    default:  return "File save error!";
+  }
+}
+
+// AI: запомнить код ответа для onRequest (память освободит библиотека вместе с запросом)
+void uploadSetResult(AsyncWebServerRequest * request, uint16_t code) {
+  if (request->_tempObject) return;            // результат уже задан
+  UploadResult * result = (UploadResult *)malloc(sizeof(UploadResult));
+  if (result) {
+    result->code = code;
+    request->_tempObject = result;
+  }
+}
+
+// AI: прервать активную загрузку: закрыть временный файл, удалить его, освободить состояние
+void uploadAbort() {
+  if (!upload_state.busy) return;
+  upload_state.file.close();
+  if (upload_state.partName.length()) LittleFS.remove(upload_state.partName);
+  upload_state.partName = "";
+  upload_state.total = 0;
+  upload_state.owner = nullptr;
+  upload_state.busy = false;
+}
+
+// AI: обработчик данных загружаемого файла - коллбэк тела запроса для server.on("/", HTTP_POST).
+// Библиотека вызывает его на каждый принятый кусок тела запроса; ответ клиенту отправляет onRequest после окончания загрузки.
+void uploadChunk(AsyncWebServerRequest * request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
+  // Начало загрузки файла (первый кусок данных)
+  if (!index) {
+    if (upload_state.busy) {
+      // Параллельные загрузки не поддерживаются
+      if (upload_state.owner == request) {
+        // Второй файл в одном запросе - тоже (Web-интерфейс отправляет файлы по одному)
+        DEBUGLN(F("Загрузка отклонена: несколько файлов в одном запросе"));
+        uploadAbort();
+        uploadSetResult(request, 400);
+      } else {
+        DEBUGLOG(printf_P, PSTR("Загрузка файла '%s' отклонена: предыдущая загрузка еще не завершена\n"), filename.c_str());
+        uploadSetResult(request, 409);
+      }
+      return;
+    }
+
+    if (!uploadNameValid(filename)) {
+      DEBUGLOG(printf_P, PSTR("Загрузка файла отклонена: недопустимое имя '%s'\n"), filename.c_str());
+      uploadSetResult(request, 400);
+      return;
+    }
+
+    // Проверка свободного места по размеру тела запроса (файл + обвязка multipart).
+    // Для запроса без Content-Length размер неизвестен - сработает контроль ошибки записи.
+    size_t need = request->contentLength();
+    size_t freeBytes = fsFreeBytes();
+    if (need > 0 && freeBytes < need + UPLOAD_FS_RESERVE) {
+      DEBUGLOG(printf_P, PSTR("Загрузка файла '%s' отклонена: нужно %u байт, свободно %u байт\n"), filename.c_str(), (unsigned int)need, (unsigned int)freeBytes);
+      uploadSetResult(request, 507);
+      return;
+    }
+
+    // Данные пишем во временный файл - целевой файл до успешного завершения не трогаем
+    upload_state.partName = "/"; upload_state.partName += filename; upload_state.partName += UPLOAD_PART_EXT;
+    upload_state.file = LittleFS.open(upload_state.partName, "w");
+    if (!upload_state.file) {
+      DEBUGLOG(printf_P, PSTR("Ошибка загрузки файла: '%s' - не удалось открыть '%s'\n"), filename.c_str(), upload_state.partName.c_str());
+      upload_state.partName = "";
+      uploadSetResult(request, 400);
+      return;
+    }
+
+    upload_state.owner = request;
+    upload_state.startTimer = millis();
+    upload_state.total = 0;
+    upload_state.busy = true;
+
+    // Обрыв соединения клиентом - закрыть и удалить недописанный файл
+    request->onDisconnect(uploadAbort);
+
+    DEBUGLOG(printf_P, PSTR("файл: '%s' - загрузка начата\n"), filename.c_str());
+  }
+
+  // Принимаем данные только от запроса-владельца загрузки (отклоненные запросы приходят сюда же)
+  if (!upload_state.busy || upload_state.owner != request) return;
+
+  if (len) {
+    DEBUGLOG(printf_P, PSTR("файл: '%s' получено %i байт\tвсего: %i\n"), filename.c_str(), len, upload_state.total + len);
+    size_t wlen = upload_state.file.write(data, len);
+    upload_state.total += wlen;
+    if (wlen != len) {
+      // Место могло кончиться уже в процессе записи (запрос без Content-Length)
+      bool noSpace = fsFreeBytes() < UPLOAD_FS_RESERVE;
+      DEBUGLOG(printf_P, PSTR("файл: '%s'. Ошибка записи.\n"), filename.c_str());
+      uploadAbort();
+      uploadSetResult(request, noSpace ? 507 : 400);
+      return;
+    }
+  }
+
+  if (final) {
+    upload_state.file.close();
+
+    // Загруженное имя файла передается от сервера. Стандартное имя 'eeprom_0xXX.hex' могло быть переименовано,
+    // чтобы было понятно от какого устройства бэкап. Например dev_lamp.hex. Под этим же именем оно и загрузилось во временный файл
+    String dstFile(FS_BACK_STORAGE);
+    if (!dstFile.endsWith("/")) dstFile += '/';
+    if (filename.endsWith(".hex")) {
+      // Реальное имя файла сохраненных настроек должно быть 'eeprom_0xXX.hex', где XX - значение константы версия EEPROM_OK
+      // и файл с настройками должен быть размещен в папке '/web/a'.
+      dstFile += F("eeprom_0x"); dstFile += IntToHex(EEPROM_OK, 2); dstFile += ".hex";
+    } else {
+      dstFile += filename;
+    }
+
+    // Если файл со старыми настройками есть в папке назначения - удалить его
+    bool ok = true;
+    if (LittleFS.exists(dstFile)) {
+      ok = LittleFS.remove(dstFile);
+    }
+    // Теперь переносим только что загруженный файл в место постоянного размещения и с новым именем
+    if (ok) {
+      ok = LittleFS.rename(upload_state.partName, dstFile);
+    }
+
+    if (ok) {
+      // Всё прошло успешно - отмечаем успешное завершение операции
+      uint32_t elapsed = millis() - upload_state.startTimer;
+      if (elapsed == 0) elapsed = 1;
+      DEBUGLOG(printf_P, PSTR("Загрузка выполнена: %i байт за %.2f сек ( %.2f КБ/сек ).\n"), upload_state.total, elapsed / 1000.0, 1.0 * upload_state.total / elapsed);
+      upload_state.partName = "";
+      upload_state.total = 0;
+      upload_state.owner = nullptr;
+      upload_state.busy = false;
+      uploadSetResult(request, 200);
+      // Обновить сведения о занятом месте в файловой системе
+      size_t total, used;
+      if (fsGetUsage(total, used)) { spiffs_total_bytes = total; spiffs_used_bytes = used; }
+      if (filename.endsWith(".hex")) {
+        eeprom_backup = checkEepromBackup();
+        addKeyToChanged("EE");
+      }
+    } else {
+      // Ошибка переноса - удаляем временный файл; файл в папке назначения мог быть уже удален
+      DEBUGLOG(printf_P, PSTR("файл: '%s'. Ошибка записи.\n"), filename.c_str());
+      uploadAbort();
+      uploadSetResult(request, 400);
+    }
+  }
+}
+
+
+// AI: удалить осиротевшие временные файлы загрузки (*.part) в корне FS (после перезагрузки/обрыва питания)
+uint16_t cleanupUploadPartFiles() {
+  uint16_t removed = 0;
+  String name;
+  #if defined(ESP32)
+    File root = LittleFS.open("/");
+    if (!root) return 0;
+    File entry = root.openNextFile();
+    while (entry) {
+      name = entry.name();
+      bool isPart = !entry.isDirectory() && name.endsWith(UPLOAD_PART_EXT);
+      entry.close();
+      if (isPart) {
+        if (!name.startsWith("/")) name = String("/") + name;
+        if (LittleFS.remove(name)) removed++;
+      }
+      entry = root.openNextFile();
+    }
+    root.close();
+  #else
+    Dir dir = LittleFS.openDir("/");
+    while (dir.next()) {
+      if (dir.isDirectory()) continue;
+      name = dir.fileName();
+      if (name.endsWith(UPLOAD_PART_EXT) && LittleFS.remove(name)) removed++;
+    }
+  #endif
+  return removed;
+}
