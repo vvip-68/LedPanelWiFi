@@ -7,14 +7,13 @@
 // --------------------- ДЛЯ РАЗРАБОТЧИКОВ ----------------------
 #define ADD_COLOR 0x010101
 
-int8_t fig = 0, ang = 0, pos = pWIDTH / 2, height = pHEIGHT - 1;
+int8_t fig = 0, ang = 0, pos = 0, height = 0;   // AI: значения задаются в newGameTetris(), на этапе инициализации pWIDTH/pHEIGHT ещё 0
 int8_t prev_ang, prev_pos, prev_height;
 
 uint32_t colors[6] {0x0000EE, 0xEE0000, 0x00EE00, 0x00EEEE, 0xEE00EE, 0xEEEE00};
 uint32_t color = 0x000088;
 uint8_t  color_index;
 uint8_t  linesToClear;
-bool     down_flag = true;
 uint8_t  lineCleanCounter;
 uint8_t  left_offset, right_offset;
 
@@ -89,8 +88,8 @@ void tetrisRoutine() {
     // -----------------------------------
     // Рисуем стакан
     uint8_t center = pWIDTH / 2;
-    int8_t xl = center;
-    int8_t xr = center;
+    int16_t xl = center;   // AI: int16_t, иначе на матрицах шириной >= 128 xr переполняется и цикл не завершается
+    int16_t xr = center;
 
     CRGB color = 0x1E1E1E;
     while (xl >= left_offset || xr <= right_offset) {
@@ -301,7 +300,6 @@ void newGameTetris() {
     pos = random(left_offset+2, right_offset - 1);
   }
 
-  down_flag = false;  // разрешаем ускорять кнопкой "вниз"
   delay(10);
 }
 

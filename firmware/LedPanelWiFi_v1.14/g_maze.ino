@@ -13,7 +13,6 @@
 uint8_t  MAZE_WIDTH, MAZE_HEIGHT;
 int8_t   playerPos[2];
 uint32_t labTimer;
-bool     mazeMode = false;
 bool     mazeStarted = false;
 uint16_t maxSolves;
 char    *maze;
@@ -29,7 +28,7 @@ void newGameMaze() {
   GenerateMaze(maze, MAZE_WIDTH, MAZE_HEIGHT);    // генерировать лабиринт обычным способом
   SolveMaze(maze, MAZE_WIDTH, MAZE_HEIGHT);       // найти путь
 
-  if (!(GAMEMODE || mazeMode)) {
+  if (!GAMEMODE) {
     for (uint8_t y = 0; y < MAZE_HEIGHT; y++) {
       for (uint8_t x = 0; x < MAZE_WIDTH; x++) {
         switch (maze[(y + SHIFT) * MAZE_WIDTH + (x + SHIFT)]) {
@@ -167,7 +166,7 @@ void movePlayer(int8_t nowX, int8_t nowY, int8_t prevX, int8_t prevY) {
     return;
   }
 
-  if (GAMEMODE || mazeMode) {
+  if (GAMEMODE) {
     for (int8_t y = nowY - FOV; y < nowY + FOV; y++) {
       for (int8_t x = nowX - FOV; x < nowX + FOV; x++) {
         if (x < 0 || x > pWIDTH - 1 || y < 0 || y > pHEIGHT - 1) continue;
@@ -188,81 +187,18 @@ void demoMaze() {
 }
 
 bool checkPath(int8_t x, int8_t y) {
+  // AI: проверка границ - игрок может стоять у самого края лабиринта (вход/выход),
+  //     и тогда шаг в стену выводил индекс за пределы массива maze
+  int16_t nx = (int16_t)playerPos[0] + x + SHIFT;
+  int16_t ny = (int16_t)playerPos[1] + y + SHIFT;
+  if (nx < 0 || nx >= (int16_t)MAZE_WIDTH || ny < 0 || ny >= (int16_t)MAZE_HEIGHT) return false;
+
   // если проверяемая клетка является путём к выходу
-  if ( (maze[(playerPos[1] + y + SHIFT) * MAZE_WIDTH + (playerPos[0] + x + SHIFT)]) == 2) {
+  if ( (maze[ny * MAZE_WIDTH + nx]) == 2) {
     maze[(playerPos[1] + SHIFT) * MAZE_WIDTH + (playerPos[0] + SHIFT)] = 4;   // убираем текущую клетку из пути (2 - метка пути, ставим любое число, например 4)
     return true;
   }
   else return false;
-}
-
-// функция, перегенерирующая лабиринт до тех пор,
-// пока он не будет соответствовать требованиям "интересности"
-void smartMaze() {
-  uint8_t sum = 0, line;
-  uint8_t attempt = 0;
-  while (sum < MIN_PATH) {                          // пока длина пути меньше заданной
-    attempt++;
-    if (attempt > 200) break;                       // если совершено более 200 попыток, завершить алгоритм (если зависнет)
-
-    //randomSeed(millis());                         // зерно для генератора псевдослучайных чисел
-    GenerateMaze(maze, MAZE_WIDTH, MAZE_HEIGHT);    // генерировать лабиринт
-    SolveMaze(maze, MAZE_WIDTH, MAZE_HEIGHT);       // найти путь
-
-    // подсчёт длины пути
-    sum = 0;
-    for (uint8_t y = 0; y < MAZE_HEIGHT; y++) {        // перебор всех пикселей (элементов массива maze)
-      for (uint8_t x = 0; x < MAZE_WIDTH; x++) {
-        if (maze[y * MAZE_WIDTH + x] == 2) sum++;   // в массиве maze пиксель "правильного пути" имеет значение 2
-      }
-    }
-    if (MAX_STRAIGHT > 0) {
-      // подсчёт длины путей у краёв
-      // если сумма превышает настройку, обнулить sum, таким образом цикл начнётся по новой
-      line = 0;
-      for (uint8_t y = 0; y < MAZE_HEIGHT; y++)
-        if (maze[y * MAZE_WIDTH + MAZE_WIDTH - 2] == 2) line++;
-      if (line > MAX_STRAIGHT) sum = 0;
-
-      line = 0;
-      for (uint8_t x = 0; x < MAZE_WIDTH; x++)
-        if (maze[MAZE_WIDTH + x] == 2) line++;
-      if (line > MAX_STRAIGHT) sum = 0;
-    }
-    yield();
-  }
-}
-
-// функция, делающая отверстия в стенках для "неидеальности" лабиринта
-void makeHoles() {
-  uint8_t holes = 0;
-  uint8_t attempt = 0;
-  while (holes < HOLES) {                           // пока текущее число дыр меньше заданного
-    attempt++;                                      // прибавляем число попыток
-    if (attempt > 200) break;                       // если совершено более 200 попыток, завершить алгоритм (если зависнет)
-
-    // берём случайные координаты внутри лабиринта
-    uint8_t x = random(1, MAZE_WIDTH - 1);
-    uint8_t y = random(1, MAZE_HEIGHT - 1);
-
-    // итак, элемент массива maze, имеющий значение 1, является "стенкой" лабиринта. Погнали:
-    if (maze[y * MAZE_WIDTH + x] == 1                   // если текущий пиксель является стенкой
-        && maze[y * MAZE_WIDTH + (x - 1)] == 1          // и если рядом с ним по оси Х есть сосед
-        && maze[y * MAZE_WIDTH + (x + 1)] == 1          // и с другой стороны тоже есть
-        && maze[(y - 1) * MAZE_WIDTH + x] != 1          // а по оси У нет ни одного соседа
-        && maze[(y + 1) * MAZE_WIDTH + x] != 1) {       // (это чтобы не дырявить угловые стенки)
-      maze[y * MAZE_WIDTH + x] = 0;                     // сделать стенку проходом (пробить дыру)
-      holes++;                                          // увеличить счётчик число дыр в стенах
-    } else if (maze[y * MAZE_WIDTH + x] == 1            // если нет, проверим ещё раз
-               && maze[(y - 1) * MAZE_WIDTH + x] == 1   // и если рядом с ним по оси У есть сосед
-               && maze[(y + 1) * MAZE_WIDTH + x] == 1   // и с другой стороны тоже есть
-               && maze[y * MAZE_WIDTH + (x - 1)] != 1   // а по оси X нет ни одного соседа
-               && maze[y * MAZE_WIDTH + (x + 1)] != 1) {
-      maze[y * MAZE_WIDTH + x] = 0;                     // сделать стенку проходом (пробить дыру)
-      holes++;                                          // увеличить счётчик число дыр в стенах
-    }
-    yield();
-  }
 }
 
 // копаем лабиринт

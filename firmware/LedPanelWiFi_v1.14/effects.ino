@@ -309,7 +309,6 @@ void swirlRoutine() {
 
 int16_t coordB[2];
 int8_t  vectorB[2];
-int8_t  ballSize;
 CRGB    ballColor;
 
 void ballRoutine() {
@@ -326,7 +325,8 @@ void ballRoutine() {
     loadingFlag = false;
   }
 
-  ballSize = map8(getEffectScaleParamValue(MC_BALL),2, max(minDim / 3, 2));
+  // AI: ballSize - локальная переменная (раньше глобальная, использовалась только здесь)
+  int8_t ballSize = map8(getEffectScaleParamValue(MC_BALL), 2, max(minDim / 3, 2));
 
   for (uint8_t i = 0; i < 2; i++) {
     coordB[i] += vectorB[i];
@@ -366,9 +366,8 @@ void ballRoutine() {
 
 // ***************************** РАДУГА *****************************
 
-uint8_t rainbow_type = 0;
-
 void rainbowRoutine() {
+  static uint8_t rainbow_type = 0;   // AI: локальная static (раньше глобальная, использовалась только здесь)
   if (loadingFlag) {
     loadingFlag = false;
     // modeCode = MC_RAINBOW;
@@ -586,7 +585,6 @@ void cyclonRoutine() {
 
 uint8_t matrixValue[8][16];
 uint8_t *line = NULL;
-uint8_t pcnt = 0;
 
 //these values are substracetd from the generated values to give a shape to the animation
 const uint8_t valueMask[8][16] PROGMEM = {
@@ -614,6 +612,7 @@ const uint8_t hueMask[8][16] PROGMEM = {
 };
 
 void fireRoutine() {
+  static uint8_t pcnt = 0;   // AI: локальная static (раньше глобальная, использовалась только здесь)
   if (loadingFlag) {
     // modeCode = MC_FIRE;
     FastLED.clear();
@@ -772,9 +771,9 @@ uint8_t *traficLColors = NULL;    // Цвета линий трафика лев
 int16_t *traficLIndex = NULL;     // Позиция "головы" дорожки левой части матрицы
 uint8_t *traficRColors = NULL;    // Цвета линий трафика правой части матрицы
 int16_t *traficRIndex = NULL;     // Позиция "головы" дорожки правой части матрицы
-bool     isColored;
 
 void trafficRoutine() {
+  static bool isColored;   // AI: локальная static (раньше глобальная, использовалась только здесь)
   if (loadingFlag) {
     loadingFlag = false;
     // modeCode = MC_TRAFFIC;
@@ -1130,7 +1129,7 @@ void lightersRoutine() {
 
     if (lightersPos == NULL || lightersSpeed == NULL || lightersColor == NULL) {
       // Если недостаточно памяти под эффект - перейти к другому эффекту;
-      lighters2RoutineRelease();
+      lightersRoutineRelease();
       setRandomMode();
       return;
     }
@@ -1149,9 +1148,12 @@ void lightersRoutine() {
 
   if (++loopCounter > 20) loopCounter = 0;
 
-   for (int i =0; i < map8(getEffectScaleParamValue(MC_LIGHTERS),5,100); i++) {
+   // AI: количество точек вынесено из условия цикла (map8 и getEffectScaleParamValue вызывались на каждой итерации)
+   uint8_t lightersCount = map8(getEffectScaleParamValue(MC_LIGHTERS), 5, 100);
+   for (int i = 0; i < lightersCount; i++) {
     if (loopCounter == 0) {     // меняем скорость каждые 20 отрисовок
-      while (lightersSpeed[i] == 0 && lightersSpeed[LIGHTERS_AM + i] == 0) {
+      // AI: || вместо && - иначе нулевая скорость по одной из осей так и оставалась
+      while (lightersSpeed[i] == 0 || lightersSpeed[LIGHTERS_AM + i] == 0) {
         lightersSpeed[i] += random8(0, 4) - 2;                                               // [0][i]
         lightersSpeed[LIGHTERS_AM + i] += random8(0, 4) - 2;                                 // [1][i]
         lightersSpeed[i] = constrain(lightersSpeed[i], -5, 5);                               // [0][i]
@@ -1177,7 +1179,7 @@ void lightersRoutine() {
   }
 }
 
-void lighters2RoutineRelease() {
+void lightersRoutineRelease() {
   if (lightersPos   != NULL) { free(lightersPos);   lightersPos   = NULL; }
   if (lightersSpeed != NULL) { free(lightersSpeed); lightersSpeed = NULL; }
   if (lightersColor != NULL) { free(lightersColor); lightersColor = NULL; }
@@ -1185,30 +1187,32 @@ void lighters2RoutineRelease() {
 
 // ******************* МЕРЦАНИЕ ********************
 
-uint32_t xf,yf,v_time,hue_time,hxy;
-
-// Play with the values of the variables below and see what kinds of effects they
-// have!  More octaves will make things slower.
-
-// how many octaves to use for the brightness and hue functions
-uint8_t  octaves=3;
-uint8_t  hue_octaves=1;
-
-// the 'distance' between points on the x and y axis
-int32_t  xscale=57771;
-int32_t  yscale=57771;
-
-// the 'distance' between x/y points for the hue noise
-int32_t  hue_scale=1;
-
-// how fast we move through time & hue noise
-int32_t  time_speed=1111;
-uint8_t  hue_speed=10;
-
-// adjust these values to move along the x or y axis between frames
-uint16_t x_speed, y_speed;
-
 void flickerRoutine() {
+  // AI: настройки и рабочие переменные эффекта перенесены внутрь функции (использовались только здесь),
+  //     неизменяемые - const (раньше занимали RAM)
+  // Play with the values of the variables below and see what kinds of effects they
+  // have!  More octaves will make things slower.
+
+  // how many octaves to use for the brightness and hue functions
+  static const uint8_t  octaves = 3;
+  static const uint8_t  hue_octaves = 1;
+
+  // the 'distance' between points on the x and y axis
+  static const int32_t  xscale = 57771;
+  static const int32_t  yscale = 57771;
+
+  // the 'distance' between x/y points for the hue noise
+  static const int32_t  hue_scale = 1;
+
+  // how fast we move through time & hue noise
+  static const int32_t  time_speed = 1111;
+  static uint8_t hue_speed = 10;
+
+  // adjust these values to move along the x or y axis between frames
+  static uint16_t x_speed, y_speed;
+
+  static uint32_t xf, yf, v_time, hue_time, hxy;
+
   if (loadingFlag) {
 
     if (NUM_LEDS > 8192) {
@@ -1389,6 +1393,13 @@ void stars2Routine() {
     hue = 0;
     loopCounter = 0;
 
+    // AI: на матрицах меньше 4x4 звёзд нет - random16(0, 0) делил бы на ноль
+    if (numStars == 0) {
+      stars2RoutineRelease();
+      setRandomMode();
+      return;
+    }
+
     if (starState  == NULL) { starState  = (int8_t*)malloc(numStars); }
     if (starBright == NULL) { starBright = (uint8_t*)malloc(numStars); }
 
@@ -1510,15 +1521,12 @@ uint8_t  step_cnt;                 // Номер шага эффекта, что
 // Яркость меняется по таймеру - на каждое срабатывание таймера - +1 к яркости.
 // Диапазон изменения яркости - от MIN_DAWN_BRIGHT до MAX_DAWN_BRIGHT (количество шагов)
 // Цветовой тон матрицы меняется каждые 16 шагов яркости 255 / 16 -> дает 16 индексов в массиве цветов
-// Время таймера увеличения яркости - время рассвета DAWN_NINUTES на количество шагов приращения яркости
-uint8_t dawnColorHue[16]  PROGMEM = {0, 16, 28, 36, 44, 52, 57, 62, 64, 66, 66, 64, 62, 60, 128, 128};              // Цвет заполнения - HUE змейки 1
-uint8_t dawnColorSat[16]  PROGMEM = {255, 250, 245, 235, 225, 210, 200, 185, 170, 155, 130, 105, 80, 50, 25, 80};   // Цвет заполнения - SAT змейки 1
-uint8_t dawnColorHue2[16] PROGMEM = {0, 16, 28, 36, 44, 52, 57, 62, 64, 66, 66, 64, 62, 60, 128, 128};              // Цвет заполнения - HUE змейки 2
-uint8_t dawnColorSat2[16] PROGMEM = {255, 250, 245, 235, 225, 210, 200, 185, 170, 155, 130, 105, 80, 50, 25, 80};   // Цвет заполнения - SAT змейки 2
+// Время таймера увеличения яркости - время рассвета (realDawnDuration/dawnDuration) на количество шагов приращения яркости
+uint8_t dawnColorHue[16]  PROGMEM = {0, 16, 28, 36, 44, 52, 57, 62, 64, 66, 66, 64, 62, 60, 128, 128};              // Цвет заполнения - HUE змейки
+uint8_t dawnColorSat[16]  PROGMEM = {255, 250, 245, 235, 225, 210, 200, 185, 170, 155, 130, 105, 80, 50, 25, 80};   // Цвет заполнения - SAT змейки
 
 #define MIN_DAWN_BRIGHT   2        // Минимальное значение яркости будильника (с чего начинается)
 #define MAX_DAWN_BRIGHT   255      // Максимальное значение яркости будильника (чем заканчивается)
-uint8_t DAWN_NINUTES = 20;            // Продолжительность рассвета в минутах
 
 void dawnProcedure() {
 
@@ -1595,9 +1603,10 @@ void dawnLampSpiral() {
       if (firstRowFlag) break;
     }
 
-    uint8_t idx = y > row ? dawnColorPrevIdx : dawnColorIdx;
-    uint8_t dawnHue = pgm_read_byte(&(dawnColorHue[idx]));
-    uint8_t dawnSat = pgm_read_byte(&(dawnColorSat[idx]));
+    // AI: локальная переменная переименована - раньше затеняла глобальный idx
+    uint8_t dawnIdx = y > row ? dawnColorPrevIdx : dawnColorIdx;
+    uint8_t dawnHue = pgm_read_byte(&(dawnColorHue[dawnIdx]));
+    uint8_t dawnSat = pgm_read_byte(&(dawnColorSat[dawnIdx]));
 
     tailColor = CHSV(dawnHue, dawnSat, 255 - i * tailBrightnessStep);
     drawPixelXY(x,y, tailColor);
@@ -1659,15 +1668,14 @@ void dawnLampSquare() {
   tail[0]  = (((uint16_t)(uint8_t)x)  << 8) | (uint8_t)y;
   tail2[0] = (((uint16_t)(uint8_t)x2) << 8) | (uint8_t)y2;
 
+  // AI: вторая змейка использует те же цвета - прежние дубли dawnColorHue2/dawnColorSat2 удалены
   uint8_t dawnHue  = pgm_read_byte(&(dawnColorHue[dawnColorIdx]));
   uint8_t dawnSat  = pgm_read_byte(&(dawnColorSat[dawnColorIdx]));
-  uint8_t dawnHue2 = pgm_read_byte(&(dawnColorHue2[dawnColorIdx]));
-  uint8_t dawnSat2 = pgm_read_byte(&(dawnColorSat2[dawnColorIdx]));
 
   for (uint8_t i=0; i < 8; i++) {
 
     tailColor  = CHSV(dawnHue, dawnSat, 255 - i * tailBrightnessStep);
-    tailColor2 = CHSV(dawnHue2, dawnSat2, 255 - i * tailBrightnessStep);
+    tailColor2 = CHSV(dawnHue, dawnSat, 255 - i * tailBrightnessStep);
 
     if (i<=step_cnt) {
       x  =  tail[i] >>8;
@@ -2149,16 +2157,10 @@ void paletteRoutineRelease() {
 #define FALL_DELAY 50     // скорость падения точек максимума (задержка, миллисекунды)
 #define FALL_PAUSE 700    // пауза перед падением точек максимума, миллисекунды
 
-uint32_t gainTimer, fallTimer;
-uint8_t  maxValue;
-bool     fallFlag;
-
 uint32_t *timeLevel = NULL;
 uint8_t  *posOffset = NULL;       // Массив данных для отображения на матрице
 int16_t  *maxLevel = NULL;
 uint8_t  *posLevel_old = NULL;
-
-uint8_t  st = 0;
 
 // -------------------------------------------------------------------------------------
 
@@ -2166,6 +2168,10 @@ void analyzerRoutine() {
 
   static int16_t MAX_LEVEL = (pHEIGHT + pHEIGHT / 4);
   static uint8_t SIN_WIDTH = (pWIDTH / 8);
+  // AI: рабочие переменные эффекта перенесены внутрь функции (использовались только здесь)
+  static uint32_t fallTimer = 0;
+  static uint8_t  st = 0;
+  static bool     fallFlag = false;
 
   if (loadingFlag) {
     // modeCode = MC_ANALYZER;
@@ -2233,7 +2239,7 @@ void analyzerRoutine() {
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
-  maxValue = 0;
+  uint8_t maxValue = 0;
   FastLED.clear();  // очистить матрицу
 
   for (uint8_t pos = 0; pos < pWIDTH; pos++) {    // для каждого столбца матрицы
@@ -2257,7 +2263,8 @@ void analyzerRoutine() {
         if      (j < map( 5, 0,16, 0,pHEIGHT)) color = CHSV(COLOR1, 255, effectBrightness);
         else if (j < map(10, 0,16, 0,pHEIGHT)) color = CHSV(COLOR2, 255, effectBrightness);
         else if (j < map(13, 0,16, 0,pHEIGHT)) color = CHSV(COLOR3, 255, effectBrightness);
-        else if (j < map(15, 0,16, 0,pHEIGHT)) color = CHSV(COLOR4, 255, effectBrightness);
+        // AI: else вместо "else if (j < 15/16)" - иначе на 8-строчной матрице верхний пиксель столбика (j=7) получал неинициализированный цвет
+        else                                   color = CHSV(COLOR4, 255, effectBrightness);
 
         drawPixelXY(pos, j, color);
       }
@@ -2333,14 +2340,14 @@ void prizmataRoutine() {
 // (с) проект Aurora "Munch"
 // adopted/updated by kostyamat
 
-int8_t  count = 0;
-uint8_t flip = 0;
-uint8_t generation = 0;
-uint8_t rnd = 4; //1-8
-uint8_t mic[2];
-uint8_t minDimLocal = 0;   // размер квадратного сегмента; рассчитывается в munchRoutine() по актуальным размерам матрицы
-
 void munchRoutine() {
+  // AI: рабочие и настраивающие переменные эффекта перенесены внутрь функции (использовались только здесь)
+  static int8_t  count = 0;
+  static uint8_t flip = 0;
+  static uint8_t generation = 0;
+  static uint8_t minDimLocal = 0;   // размер квадратного сегмента; рассчитывается в munchRoutine() по актуальным размерам матрицы
+  const uint8_t  rnd = 4;           // 1-8
+
   if (loadingFlag) {
     loadingFlag = false;
     //modeCode = MC_MUNCH;
@@ -2350,7 +2357,6 @@ void munchRoutine() {
     flip = 0;
     // Размер сегмента зависит от текущих размеров матрицы (maxDim обновляется в calcMatrixSizes())
     minDimLocal = maxDim > 32 ? 32 : 16;
-    mic[0] = mic[1] = minDimLocal;
     FastLED.clear();
   }
 
@@ -2368,12 +2374,12 @@ void munchRoutine() {
 
   count += dir;
 
-  if (count <= 0 || count >= mic[0]) {
+  // AI: mic[0]/mic[1] всегда были равны minDimLocal - заменены на minDimLocal
+  if (count <= 0 || count >= minDimLocal) {
     dir = -dir;
     if (count <= 0) {
-      mic[0] = mic[1];
       if (flip == 0)
-        flip = mic[1] - 1;
+        flip = minDimLocal - 1;
       else
         flip = 0;
     }
@@ -2384,12 +2390,13 @@ void munchRoutine() {
 
 // *************************** ДОЖДЬ **************************
 
-CRGB rainColor = CRGB(60,80,90);
-CRGB lightningColor = CRGB(72,72,80);
+// AI: константы эффекта - static const (раньше были глобальными переменными в RAM)
+static const CRGB rainColor = CRGB(60,80,90);
+static const CRGB lightningColor = CRGB(72,72,80);
 CRGBPalette16 rain_p( CRGB::Black, rainColor);
 CRGBPalette16 rainClouds_p( CRGB::Black, CRGB(15,24,24), CRGB(9,15,15), CRGB::Black );
 
-uint8_t cloudHeight = pHEIGHT / 5 + 1;
+uint8_t cloudHeight = 0;   // AI: рассчитывается в rainRoutine() по актуальным размерам матрицы
 uint8_t *noise3d = NULL;
 uint8_t *cloud = NULL;
 uint8_t *lightning = NULL;
@@ -2428,7 +2435,6 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
 
     // Step 4. Add splash if called for
     if (splashes) {
-      // FIXME, this is broken
       uint8_t j = line[x];
       uint8_t v = noise3d[x]; // [x][0]
 
@@ -2442,45 +2448,6 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
         leds[XY(wrapX(x-1),1, pWIDTH, pHEIGHT)] = ColorFromPalette(rain_p, v/2, effectBrightness);
         leds[XY(wrapX(x+1),1, pWIDTH, pHEIGHT)] = ColorFromPalette(rain_p, v/2, effectBrightness);
         line[x] = v; // Prep splash for next frame
-      }
-    }
-
-    // Step 5. Add lightning if called for
-    if (storm && random16() < 72) {
-
-      if (lightning != NULL) {
-        memset(lightning, 0, pWIDTH * pHEIGHT); // AI:  очищаем переиспользуемый буфер перед генерацией разряда
-        lightning[scale8(random8(), pWIDTH-1) + (pHEIGHT-1) * pWIDTH] = 255;  // Random starting location
-        for(uint8_t ly = pHEIGHT-1; ly > 1; ly--) {
-          for (uint8_t lx = 1; lx < pWIDTH-1; lx++) {
-            if (lightning[lx + ly * pWIDTH] == 255) {
-              lightning[lx + ly * pWIDTH] = 0;
-              uint8_t dir = random8(4);
-              switch (dir) {
-                case 0:
-                  leds[XY(lx+1,ly-1, pWIDTH, pHEIGHT)] = lightningColor;
-                  lightning[(lx+1) + (ly-1) * pWIDTH] = 255; // move down and right
-                break;
-                case 1:
-                  leds[XY(lx,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);     // я без понятия, почему у верхней молнии один оттенок, а у остальных - другой
-                  lightning[lx + (ly-1) * pWIDTH] = 255;     // move down
-                break;
-                case 2:
-                  leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
-                  lightning[(lx-1) + (ly-1) * pWIDTH] = 255; // move down and left
-                break;
-                case 3:
-                  leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
-                  lightning[(lx-1) + (ly-1) * pWIDTH] = 255; // fork down and left
-                  leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
-                  lightning[(lx+1) + (ly-1) * pWIDTH] = 255; // fork down and right
-                break;
-              }
-            }
-          }
-        }
-      } else {
-        DEBUGLN("lightning malloc failed");
       }
     }
 
@@ -2504,6 +2471,47 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
       noiseZ++;
     }
   }
+
+  // Step 5. Add lightning if called for
+  // AI: разряд генерируется и рисуется один раз за кадр - раньше блок стоял внутри цикла по x и повторялся до pWIDTH раз
+  if (storm && random16() < 72) {
+    if (lightning != NULL) {
+      memset(lightning, 0, pWIDTH * pHEIGHT); // AI:  очищаем переиспользуемый буфер перед генерацией разряда
+      lightning[scale8(random8(), pWIDTH-1) + (pHEIGHT-1) * pWIDTH] = 255;  // Random starting location
+      for(uint8_t ly = pHEIGHT-1; ly > 1; ly--) {
+        for (uint8_t lx = 1; lx < pWIDTH-1; lx++) {
+          if (lightning[lx + ly * pWIDTH] == 255) {
+            lightning[lx + ly * pWIDTH] = 0;
+            // AI: локальная переменная переименована - раньше затеняла глобальный dir (направление змейки рассвета)
+            uint8_t ldir = random8(4);
+            switch (ldir) {
+              case 0:
+                leds[XY(lx+1,ly-1, pWIDTH, pHEIGHT)] = lightningColor;
+                lightning[(lx+1) + (ly-1) * pWIDTH] = 255; // move down and right
+              break;
+              case 1:
+                leds[XY(lx,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);     // я без понятия, почему у верхней молнии один оттенок, а у остальных - другой
+                lightning[lx + (ly-1) * pWIDTH] = 255;     // move down
+              break;
+              case 2:
+                leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
+                lightning[(lx-1) + (ly-1) * pWIDTH] = 255; // move down and left
+              break;
+              case 3:
+                leds[XY(lx-1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
+                lightning[(lx-1) + (ly-1) * pWIDTH] = 255; // fork down and left
+                // AI: раньше здесь повторялась правая ветка (lx-1), т.е. "fork down and right" не рисовался
+                leds[XY(lx+1,ly-1, pWIDTH, pHEIGHT)] = CRGB(128,128,128);
+                lightning[(lx+1) + (ly-1) * pWIDTH] = 255; // fork down and right
+              break;
+            }
+          }
+        }
+      }
+    } else {
+      DEBUGLN("lightning malloc failed");
+    }
+  }
 }
 
 void rainRoutine() {
@@ -2523,6 +2531,12 @@ void rainRoutine() {
       setRandomMode();
       return;
     }
+
+    // AI: буферы обнуляются при старте эффекта - раньше line/noise3d/cloud в первом кадре содержали мусор
+    //     (line заполнялся только в fireRoutine, а здесь читается в Step 4 до записи)
+    memset(noise3d, 0, pWIDTH * pHEIGHT);
+    memset(line, 0, pWIDTH);
+    memset(cloud, 0, pWIDTH * cloudHeight);
   }
 
   uint8_t intensity = beatsin8(map8(getEffectScaleParamValue(MC_RAIN),2,6), 4, 60);
@@ -2556,6 +2570,7 @@ void fire2Routine() {
       setRandomMode();
       return;
     }
+    memset(noise3d, 0, pWIDTH * pHEIGHT);  // AI: обнуление при старте эффекта - в первом кадре буфер содержал мусор
   }
 
   static uint8_t FIRE_BASE = pHEIGHT/6 > 6 ? 6 : pHEIGHT/6+1;
@@ -2623,7 +2638,15 @@ uint8_t  arrow_mode, arrow_mode_orig;// 0 - по очереди все вари�
 bool     arrow_complete, arrow_change_mode;
 uint8_t  arrow_hue[4];
 uint8_t  arrow_play_mode_count[6];        // Сколько раз проигрывать полностью каждый режим если вариант 0 - текущий счетчик
-uint8_t  arrow_play_mode_count_orig[6];   // Сколько раз проигрывать полностью каждый режим если вариант 0 - исходные настройки
+// AI: исходные значения вынесены в const-таблицу (раньше заполнялись в loadingFlag)
+const uint8_t arrow_play_mode_count_orig[6] = {
+  0,  // 0 - по очереди все варианты (значение не используется)
+  4,  // 1 - 4 фазы - все стрелки показаны по кругу один раз - переходить к следующему ->
+  4,  // 2 - 2 фазы - гориз к центру (1), затем верт к центру (2) - обе фазы повторить по 2 раза -> 4
+  4,  // 3 - 1 фаза - все к центру (1) повторить по 4 раза -> 4
+  4,  // 4 - 2 фазы - гориз к центру (1), затем верт к центру (2) - обе фазы повторить по 2 раза -> 4
+  4   // 5 - 1 фаза - все сразу (1) повторить по 4 раза -> 4
+};
 
 void arrowsRoutine() {
   if (loadingFlag) {
@@ -2634,12 +2657,6 @@ void arrowsRoutine() {
     arrow_mode_orig = (specialTextEffectParam >= 0) ? specialTextEffectParam : getEffectScaleParamValue2(MC_ARROWS);
 
     arrow_mode = (arrow_mode_orig == 0 || arrow_mode_orig > 5) ? random8(1,5) : arrow_mode_orig;
-    arrow_play_mode_count_orig[0] = 0;
-    arrow_play_mode_count_orig[1] = 4;  // 4 фазы - все стрелки показаны по кругу один раз - переходить к следующему ->
-    arrow_play_mode_count_orig[2] = 4;  // 2 фазы - гориз к центру (1), затем верт к центру (2) - обе фазы повторить по 2 раза -> 4
-    arrow_play_mode_count_orig[3] = 4;  // 1 фаза - все к центру (1) повторить по 4 раза -> 4
-    arrow_play_mode_count_orig[4] = 4;  // 2 фазы - гориз к центру (1), затем верт к центру (2) - обе фазы повторить по 2 раза -> 4
-    arrow_play_mode_count_orig[5] = 4;  // 1 фаза - все сразу (1) повторить по 4 раза -> 4
     for (uint8_t i=0; i<6; i++) {
       arrow_play_mode_count[i] = arrow_play_mode_count_orig[i];
     }
@@ -2975,12 +2992,6 @@ void arrowSetup_mode4() {
 
 // ***************************** КУБИК РУБИКА *****************************
 
-/*
- *  Эти переменные объявлены для эффекта PALETTE
- *
-uint8_t num_x, num_y, off_x, off_y;
-*/
-
 uint8_t*  cube_h   = NULL;  // Цвет плашек поля эффекта
 uint16_t* order_h  = NULL;  // Порядок вывода плашек на поле
 int16_t*  order_mt = NULL;  // Для варианта "Спираль" - массив задержек движения полос
@@ -3024,9 +3035,10 @@ void rubikRoutine() {
 
     if (old_RBS != RUBIK_BLOCK_SIZE || cube_h == NULL) {
       if (cube_h != NULL) {
-        delete [] order_mt;
-        delete [] order_h;
-        delete [] cube_h;
+        // AI: буферы выделены malloc - освобождаем free (раньше был delete[], в Release это тот же free)
+        free(order_mt); order_mt = NULL;
+        free(order_h);  order_h  = NULL;
+        free(cube_h);   cube_h   = NULL;
       }
       cube_h   = (uint8_t*)malloc(cube_size * sizeof(uint8_t));         if (cube_h  != NULL) { for (uint16_t i = 0; i < cube_size; i++) { cube_h[i]  = hue; hue += step; }}
       order_h  = (uint16_t*)malloc(cube_size * sizeof(uint16_t));       if (order_h != NULL) { for (uint16_t i = 0; i < cube_size; i++) { order_h[i] = i; }}
@@ -3159,7 +3171,7 @@ void rubikRoutine() {
 
         uint8_t stp = RUBIK_BLOCK_SIZE + RUBIK_BLOCK_SIZE / 2;
         uint8_t mcnt = cube_vh == 0 ? num_x : num_y;
-        int8_t low = -1 * stp * (mcnt - 1);
+        int16_t low = -1 * stp * (mcnt - 1);   // AI: int16_t - int8_t переполнялся на больших матрицах (stp * (mcnt - 1) > 127)
         for (uint8_t i = 0; i < mcnt; i++) order_mt[i] = low + (cube_mt == 0 ? i : mcnt - i - 1) * stp;
       } else
 
@@ -3209,7 +3221,7 @@ void rubikRoutine() {
       uint8_t maxx = mcnt * RUBIK_BLOCK_SIZE;      // Максимальное уол-во шагов сдвига полосы - по количеству светодиодов
       bool processed = false;
       for (uint8_t i = 0; i < mcnt; i++) {
-        int8_t cnt = order_mt[i] + 1;
+        int16_t cnt = order_mt[i] + 1;   // AI: int16_t - int8_t переполнялся при num_x/num_y >= 128
         order_mt[i] = cnt;
         if (cnt > 0 && cnt <= maxx) {
           processed = true;
@@ -3269,9 +3281,10 @@ void rubikRoutine() {
 }
 
 void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness) {
-  CHSV cubeColorFrom;
-  uint8_t  hue;
-  uint16_t idx, idx1, idx2;
+  // AI: локальные переменные переименованы - раньше затеняли глобальные cubeColorFrom, hue и idx
+  CHSV     laneColor;
+  uint8_t  laneHue;
+  uint16_t laneIdx, laneIdx1, laneIdx2;
   uint32_t color;
 
   if (cube_vh == 0 && cube_rl == 0) {
@@ -3284,10 +3297,10 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       }
     }
     // Поскольку сдвиг вниз -  заполнить освободившуюся верхнюю строку цветом нижней плашки
-    idx = (num_y - 1) * num_x + px;
-    cubeColorFrom = CHSV(cube_h[idx], 255, effectBrightness);
+    laneIdx = (num_y - 1) * num_x + px;
+    laneColor = CHSV(cube_h[laneIdx], 255, effectBrightness);
     for (uint8_t x = 0; x < RUBIK_BLOCK_SIZE; x++) {
-      drawPixelXY(ppx + x, off_y, cubeColorFrom);
+      drawPixelXY(ppx + x, off_y, laneColor);
     }
   } else
 
@@ -3301,10 +3314,10 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       }
     }
     // Поскольку сдвиг вверх - заполнить освободившуюся нижнюю строку цветом верхней плашки
-    idx = px;
-    cubeColorFrom = CHSV(cube_h[idx], 255, effectBrightness);
+    laneIdx = px;
+    laneColor = CHSV(cube_h[laneIdx], 255, effectBrightness);
     for (uint8_t x = 0; x < RUBIK_BLOCK_SIZE; x++) {
-      drawPixelXY(ppx + x, num_y * RUBIK_BLOCK_SIZE + off_y - 1, cubeColorFrom);
+      drawPixelXY(ppx + x, num_y * RUBIK_BLOCK_SIZE + off_y - 1, laneColor);
     }
   } else
 
@@ -3318,10 +3331,10 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
       }
     }
     // Поскольку сдвиг влeво -  заполнить освободившуюся правую колонку цветом левой плашки
-    idx = py *  num_x;
-    cubeColorFrom = CHSV(cube_h[idx], 255, effectBrightness);
+    laneIdx = py *  num_x;
+    laneColor = CHSV(cube_h[laneIdx], 255, effectBrightness);
     for (uint8_t y = 0; y < RUBIK_BLOCK_SIZE; y++) {
-      drawPixelXY(num_x * RUBIK_BLOCK_SIZE + off_x - 1 , ppy + y, cubeColorFrom);
+      drawPixelXY(num_x * RUBIK_BLOCK_SIZE + off_x - 1 , ppy + y, laneColor);
     }
   } else
 
@@ -3329,16 +3342,16 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
     // Горизонтально. Сдвиг строки вправо
     ppy = off_y + py * RUBIK_BLOCK_SIZE;
     for (uint8_t i = num_x  * RUBIK_BLOCK_SIZE + off_x - 1; i > off_x; i--) {
-      uint32_t color = getPixColorXY(i - 1, ppy);
+      color = getPixColorXY(i - 1, ppy);   // AI: без повторного объявления - используется color, объявленная в начале функции
       for (uint8_t y = 0; y < RUBIK_BLOCK_SIZE; y++) {
         drawPixelXY(i, ppy + y, color);
       }
     }
     // Поскольку сдвиг вправо -  заполнить освободившуюся левую колонку цветом правой плашки
-    idx = py * num_x + num_x - 1;
-    cubeColorFrom = CHSV(cube_h[idx], 255, effectBrightness);
+    laneIdx = py * num_x + num_x - 1;
+    laneColor = CHSV(cube_h[laneIdx], 255, effectBrightness);
     for (uint8_t y = 0; y < RUBIK_BLOCK_SIZE; y++) {
-      drawPixelXY(off_x, ppy + y, cubeColorFrom);
+      drawPixelXY(off_x, ppy + y, laneColor);
     }
   }
 
@@ -3347,54 +3360,54 @@ void rubikMoveLane(uint8_t px, uint8_t py, bool isEdge, uint8_t effectBrightness
     // Сместить индексы цветов в таблице текущих цветов плашек
     if (cube_vh == 0 && cube_rl == 0) {
       // Вертикально. Сдвиг колонки вниз
-      idx = (num_y - 1) * num_x + px; // цвет последней строки
-      hue = cube_h[idx];
+      laneIdx = (num_y - 1) * num_x + px; // цвет последней строки
+      laneHue = cube_h[laneIdx];
       for (uint8_t i = num_y - 1; i > 0; i--){
-        idx1 = (i - 1) * num_x + px;
-        idx2 = i * num_x + px;
-        cube_h[idx2] = cube_h[idx1];
+        laneIdx1 = (i - 1) * num_x + px;
+        laneIdx2 = i * num_x + px;
+        cube_h[laneIdx2] = cube_h[laneIdx1];
       }
-      idx = px; // Индекс первой строки - поместить туда цвет, который был вытеснен из последней строки при сдвиге плашек вниз
-      cube_h[idx] = hue;
+      laneIdx = px; // Индекс первой строки - поместить туда цвет, который был вытеснен из последней строки при сдвиге плашек вниз
+      cube_h[laneIdx] = laneHue;
     } else
 
     if (cube_vh == 0 && cube_rl == 1) {
       // Вертикально. Сдвиг колонки вверх
-      idx = px; // цвет первой строки
-      hue = cube_h[idx];
+      laneIdx = px; // цвет первой строки
+      laneHue = cube_h[laneIdx];
       for (uint8_t i = 0; i < num_y - 1; i++) { // AI:  num_y - 1, чтобы i + 1 не выходил за границу cube_h
-        idx1 = (i + 1) * num_x + px;
-        idx2 = i * num_x + px;
-        cube_h[idx2] = cube_h[idx1];
+        laneIdx1 = (i + 1) * num_x + px;
+        laneIdx2 = i * num_x + px;
+        cube_h[laneIdx2] = cube_h[laneIdx1];
       }
-      idx = (num_y - 1) * num_x + px; // Индекс последней строки - поместить туда цвет, который был вытеснен из первой строки при сдвиге плашек вверх
-      cube_h[idx] = hue;
+      laneIdx = (num_y - 1) * num_x + px; // Индекс последней строки - поместить туда цвет, который был вытеснен из первой строки при сдвиге плашек вверх
+      cube_h[laneIdx] = laneHue;
     } else
 
     if (cube_vh == 1 && cube_rl == 0) {
       // Горизонтально. Сдвиг строки влево
-      idx = py * num_x; // цвет первой колонки в строке
-      hue = cube_h[idx];
+      laneIdx = py * num_x; // цвет первой колонки в строке
+      laneHue = cube_h[laneIdx];
       for (uint8_t i = 0; i < num_x - 1; i++) { // AI:  num_x - 1, чтобы i + 1 не выходил за границу cube_h
-        idx1 = py * num_x + i + 1;
-        idx2 = py * num_x + i;
-        cube_h[idx2] = cube_h[idx1];
+        laneIdx1 = py * num_x + i + 1;
+        laneIdx2 = py * num_x + i;
+        cube_h[laneIdx2] = cube_h[laneIdx1];
       }
-      idx = py * num_x + num_x - 1; // Индекс последней колонки в строке - поместить туда цвет, который был вытеснен из первой колонки при сдвиге плашек влево
-      cube_h[idx] = hue;
+      laneIdx = py * num_x + num_x - 1; // Индекс последней колонки в строке - поместить туда цвет, который был вытеснен из первой колонки при сдвиге плашек влево
+      cube_h[laneIdx] = laneHue;
     } else
 
     if (cube_vh == 1 && cube_rl == 1) {
       // Горизонтально. Сдвиг строки вправо
-      idx = py * num_x + num_x - 1; // цвет последней колонки в строке
-      hue = cube_h[idx];
+      laneIdx = py * num_x + num_x - 1; // цвет последней колонки в строке
+      laneHue = cube_h[laneIdx];
       for (uint8_t i = num_x - 1; i > 0; i--){
-        idx1 = py * num_x + i - 1 ;
-        idx2 = py * num_x + i;
-        cube_h[idx2] = cube_h[idx1];
+        laneIdx1 = py * num_x + i - 1 ;
+        laneIdx2 = py * num_x + i;
+        cube_h[laneIdx2] = cube_h[laneIdx1];
       }
-      idx = py * num_x; // Индекс первой колонки в строкн - поместить туда цвет, который был вытеснен из последней колонки при сдвиге плашек вправр
-      cube_h[idx] = hue;
+      laneIdx = py * num_x; // Индекс первой колонки в строкн - поместить туда цвет, который был вытеснен из последней колонки при сдвиге плашек вправр
+      cube_h[laneIdx] = laneHue;
     }
   }
 }

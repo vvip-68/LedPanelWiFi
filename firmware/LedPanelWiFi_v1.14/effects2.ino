@@ -82,17 +82,6 @@ void chooseNextPalette(uint8_t aType) {
     }
 }
 
-void prizmata2RoutineRelease() {
-  streamRoutineRelease();
-}
-
-void shadows2RoutineRelease() {
-  streamRoutineRelease();
-}
-
-void streamRoutineRelease() {
-}
-
 // ********************* Фейерверк ******************
 
 // Предложено пользователем Zordog

@@ -9,7 +9,7 @@ int8_t  headX, headY, buttX, buttY;
 int8_t  appleX, appleY;
 int8_t  buttVector[MAX_LENGTH];
 uint8_t snakeLength;
-bool    butt_flag, pizdetc, missDelete = false;
+bool    pizdetc, missDelete = false;
 volatile bool apple_flag;
 
 void snakeRoutine() {

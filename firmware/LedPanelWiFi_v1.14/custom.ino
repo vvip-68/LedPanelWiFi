@@ -763,7 +763,7 @@ void releaseEffectResources(uint8_t aMode) {
     case MC_FLICKER:             break;
     case MC_PACIFICA:            break;
     case MC_SHADOWS:             break;
-    case MC_SHADOWS2:            shadows2RoutineRelease(); break;
+    case MC_SHADOWS2:            break;
     case MC_MATRIX:              break;
     case MC_STARFALL:            break;
     case MC_BALL:                break;
@@ -772,7 +772,7 @@ void releaseEffectResources(uint8_t aMode) {
     case MC_FIRE:                fireRoutineRelease(); break;
     case MC_FILL_COLOR:          break;
     case MC_COLORS:              break;
-    case MC_LIGHTERS:            lighters2RoutineRelease(); break;
+    case MC_LIGHTERS:            lightersRoutineRelease(); break;
     case MC_SWIRL:               break;
     case MC_MAZE:                mazeRoutineRelease(); break;
     case MC_SNAKE:               break;
@@ -782,7 +782,7 @@ void releaseEffectResources(uint8_t aMode) {
     case MC_MUNCH:               break;
     case MC_ANALYZER:            analyzerRoutineRelease(); break;
     case MC_PRIZMATA:            break;
-    case MC_PRIZMATA2:           prizmata2RoutineRelease(); break;
+    case MC_PRIZMATA2:           break;
     case MC_RAIN:                rainRoutineRelease(); break;
     case MC_FIRE2:               fire2RoutineRelease(); break;
     case MC_ARROWS:              break;
