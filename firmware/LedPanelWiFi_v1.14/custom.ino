@@ -484,10 +484,9 @@ void doEffectWithOverlay(uint8_t aMode) {
           shiftClockPosition(clockOffsetX + shiftXc, clockOffsetY + shiftY);       CLOCK_X += (clockOffsetX + shiftXc);
           shiftTemperaturePosition(clockOffsetX + shiftXt, clockOffsetY - shiftY); TEMP_X  += (clockOffsetX + shiftXt);
           // Иногда при некоторых сочетаниях значений часов и температуры - температура оказывается не дотянута до правого края часов
-          // Снли позиция правого края часов и температуры не совпадают - сдвинуть часы еще на позицию вправо
+          // Если позиция правого края часов и температуры не совпадают - сдвинуть часы еще на позицию вправо
           while (clockX + clockW > temperatureX + temperatureW) shiftTemperaturePosition(1, 0);
           while (clockX + clockW < temperatureX + temperatureW) shiftClockPosition(1, 0);
-
         } else {
 
           // Температура одновременно с часами, температура СПРАВА ОТ ЧАСОВ

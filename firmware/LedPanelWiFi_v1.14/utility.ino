@@ -105,12 +105,13 @@ void displayScore(uint16_t score) {
   }
 
   if (score_size == 0) {
-    score_width = str_len * 3 + (str_len - 1) - num_one * 2;   // кол-во цифр 3x5 плюс пробелы между цифрами минус коррекция ширины '1'
-    while (score_width > pWIDTH) {
+    score_width = str_len * 3 + (str_len - 1) - num_one * 2;    // кол-во цифр 3x5 плюс пробелы между цифрами минус коррекция ширины '1'
+    while (score_width > pWIDTH && str_len > 0) {
       // Ширина цифр счета не вмещается в матрицу - удалить левую цифру счета
+      if (str[0] == '1' && num_one > 0) num_one--;              // Fix: уменьшаем счётчик узких цифр '1' при удалении левого символа
       str = str.substring(1);
       str_len = str.length();
-      score_width = str_len * 3 + (str_len - 1) - num_one * 2;   // кол-во цифр 3x5 плюс пробелы между цифрами минус коррекция ширины '1'
+      score_width = (str_len == 0) ? 0 : (str_len * 3 + (str_len - 1) - num_one * 2); // Fix: без заворота uint8_t при str_len == 0
     }
 
     // Позиция начала вывода счета на матрицу
@@ -587,6 +588,11 @@ uint32_t HEXtoInt(const String& sValue) {
   if (hexValue.startsWith("0X")) {
     hexValue.replace("0X"," ");
     hexValue.trim();
+  }
+
+  uint8_t len = hexValue.length();
+  if (len < 6) {
+    hexValue = String(F("000000")).substring(len) + hexValue;
   }
 
   uint8_t tens, ones, number1, number2, number3;

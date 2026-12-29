@@ -453,7 +453,7 @@ bool drawLetter(uint8_t index, uint8_t letter, uint8_t modif, int16_t offset, ui
         int8_t y = offset_y + j;
         if (y >= 0 && y < pHEIGHT) {
           pn = getPixelNumber(offset + i, offset_y + j);
-          if (pn < NUM_LEDS) {
+          if (pn >= 0 && pn < NUM_LEDS) {
             leds[pn] = letterColor;
           }
         }
@@ -1006,8 +1006,9 @@ int8_t getNextLine(int8_t currentIdx) {
         // здесь 'c' - char - индекс, выдернутый из указанной последовательности в очередной позиции
         nextLineIdx = getTextIndex(c);
         uint8_t c_idx = sequenceIdx;
-        while (!found) {
-          // Проверить - доступен ли текст в указанной строке к отображению?
+        uint16_t checked = 0;
+        uint16_t maxCheck = textIndecies.length();         // Проверить - доступен ли текст в указанной строке к отображению?
+        while (!found && checked++ < maxCheck) {           // Fix: явный счётчик вместо сравнения uint8_t c_idx с int16_t sequenceIdx (мог стать -1)
           String text(getTextByIndex(nextLineIdx));
           // Строка должна быть не пустая,
           // Не отключена - в первом символе или наличие макроса {-}?
