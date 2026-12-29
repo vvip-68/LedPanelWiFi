@@ -40,14 +40,14 @@
         }
 
         @for (pin of getAllPins(); track pin) {
-          <div [class]="'mark ' + pin.alias + ' ' + (hasPinWarn(pin) ? 'warn' : 'ok')" [ngStyle]="getPinMarkStyle(pin)" [matTooltip]="getPinTooltip(pin)" matTooltipPosition="before">
+          <div [class]="'mark ' + pin.alias + ' ' + (hasPinWarn(pin) ? 'warn' : 'ok')" [matTooltip]="getPinTooltip(pin)" matTooltipPosition="before">
             <mat-icon>{{hasPinWarn(pin) ? 'priority_high' : 'done' }}</mat-icon>
           </div>
-          <div [class]="'markp ' + pin.alias" [ngStyle]="getPinLabelStyle(pin)" [ngClass]="{'set': getUsage(pin.alias)}">
+          <div [class]="'markp ' + pin.alias" [ngClass]="{'set': getUsage(pin.alias)}">
             {{pin.name}}
           </div>
           @if (getUsage(pin.alias)) {
-            <div [class]="'markc ' + pin.alias" [ngStyle]="getPinUsageStyle(pin)">{{ getUsageName(pin.alias) }}</div>
+            <div [class]="'markc ' + pin.alias">{{ getUsageName(pin.alias) }}</div>
           }
         }
 

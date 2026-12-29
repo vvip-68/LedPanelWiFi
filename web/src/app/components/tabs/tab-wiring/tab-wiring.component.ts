@@ -17,7 +17,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import {NgClass, NgOptimizedImage, NgStyle} from '@angular/common';
+import {NgClass, NgOptimizedImage} from '@angular/common';
 import {Base} from "../../base.class";
 
 interface LineParameters {
@@ -44,42 +44,6 @@ interface Assignment {
   name: string     // Имя назначения
 }
 
-// Координаты меток пинов на изображениях плат ESP32-C5 / ESP32-C6 (top - от верха изображения платы,
-// side: 'l' - левая колонка пинов, 'r' - правая). Для остальных плат метки позиционируются в SCSS
-const BOARD_PIN_LAYOUT: {[controller: string]: {[alias: string]: {top: number, side: string}}} = {
-  'ESP32 C5': {
-    g2: {top: 56, side: 'l'}, g3: {top: 73, side: 'l'}, g0: {top: 90, side: 'l'}, g1: {top: 107, side: 'l'},
-    g6: {top: 124, side: 'l'}, g7: {top: 141, side: 'l'}, g8: {top: 158, side: 'l'}, g9: {top: 175, side: 'l'},
-    g10: {top: 192, side: 'l'}, g26: {top: 209, side: 'l'}, g25: {top: 226, side: 'l'}, tx: {top: 39, side: 'r'},
-    rx: {top: 56, side: 'r'}, g24: {top: 73, side: 'r'}, g23: {top: 90, side: 'r'}, g27: {top: 124, side: 'r'},
-    g4: {top: 141, side: 'r'}, g5: {top: 158, side: 'r'}, g28: {top: 192, side: 'r'}, g14: {top: 226, side: 'r'},
-    g13: {top: 243, side: 'r'}
-  },
-  'ESP32 C5 mini': {
-    g0: {top: 36, side: 'l'}, g1: {top: 53, side: 'l'}, g2: {top: 70, side: 'l'}, g3: {top: 87, side: 'l'},
-    g4: {top: 104, side: 'l'}, g5: {top: 121, side: 'l'}, g6: {top: 138, side: 'l'}, g7: {top: 155, side: 'l'},
-    g8: {top: 172, side: 'l'}, g9: {top: 189, side: 'l'}, g10: {top: 206, side: 'l'}, tx: {top: 104, side: 'r'},
-    rx: {top: 121, side: 'r'}, g23: {top: 138, side: 'r'}, g24: {top: 155, side: 'r'}, g25: {top: 172, side: 'r'},
-    g26: {top: 189, side: 'r'}, g27: {top: 206, side: 'r'}, g28: {top: 223, side: 'r'}
-  },
-  'ESP32 C6': {
-    g4: {top: 56, side: 'l'}, g5: {top: 73, side: 'l'}, g6: {top: 90, side: 'l'}, g7: {top: 107, side: 'l'},
-    g0: {top: 124, side: 'l'}, g1: {top: 141, side: 'l'}, g8: {top: 158, side: 'l'}, g10: {top: 175, side: 'l'},
-    g11: {top: 192, side: 'l'}, g2: {top: 209, side: 'l'}, g3: {top: 226, side: 'l'}, tx: {top: 39, side: 'r'},
-    rx: {top: 56, side: 'r'}, g15: {top: 73, side: 'r'}, g23: {top: 90, side: 'r'}, g22: {top: 107, side: 'r'},
-    g21: {top: 124, side: 'r'}, g20: {top: 141, side: 'r'}, g19: {top: 158, side: 'r'}, g18: {top: 175, side: 'r'},
-    g9: {top: 192, side: 'r'}, g13: {top: 226, side: 'r'}, g12: {top: 243, side: 'r'}
-  },
-  'ESP32 C6 mini': {
-    tx: {top: 28, side: 'l'}, rx: {top: 45, side: 'l'}, g0: {top: 62, side: 'l'}, g1: {top: 79, side: 'l'},
-    g2: {top: 96, side: 'l'}, g3: {top: 113, side: 'l'}, g4: {top: 130, side: 'l'}, g5: {top: 147, side: 'l'},
-    g6: {top: 164, side: 'l'}, g7: {top: 181, side: 'l'}, g21: {top: 198, side: 'l'}, g22: {top: 215, side: 'l'},
-    g23: {top: 232, side: 'l'}, g20: {top: 96, side: 'r'}, g19: {top: 113, side: 'r'}, g18: {top: 130, side: 'r'},
-    g15: {top: 147, side: 'r'}, g14: {top: 164, side: 'r'}, g9: {top: 181, side: 'r'}, g8: {top: 198, side: 'r'},
-    g12: {top: 215, side: 'r'}, g13: {top: 232, side: 'r'}
-  }
-};
-
 @Component({
     selector: 'app-tab-wiring',
     templateUrl: './tab-wiring.component.html',
@@ -98,7 +62,6 @@ const BOARD_PIN_LAYOUT: {[controller: string]: {[alias: string]: {top: number, s
     MatInputModule,
     ReactiveFormsModule,
     MatButtonModule,
-    NgStyle,
     NgOptimizedImage,
     NgOptimizedImage,
     NgOptimizedImage,
@@ -206,9 +169,6 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
   sd_clk_pin_list:      Pin[] = [];
 
   lines: LineParameters[] = [];
-
-  // Координаты меток пинов на изображении платы (только для плат ESP32-C5/C6, см. BOARD_PIN_LAYOUT)
-  pinLayout: {[alias: string]: {top: number, side: string}} = {};
 
   line1_pin_list: Pin[] = [];
   line2_pin_list: Pin[] = [];
@@ -445,7 +405,6 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
       this.controller_type = 0;
       this.isMcuKnown = false;
       this.pins_free = [];
-      this.pinLayout = {};
       return;
     }
 
@@ -840,39 +799,9 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     this.controller = controller;
     this.controller_type = controller_type;
 
-    // Координаты меток пинов на изображении платы (для плат ESP32-C5/C6; у остальных плат позиции заданы в SCSS)
-    this.pinLayout = isNullOrUndefined(BOARD_PIN_LAYOUT[controller]) ? {} : BOARD_PIN_LAYOUT[controller];
-
     this.isMcuKnown = true;
     this.buildLines();
     this.rebuildFreePinsByTimer();
-  }
-
-  // Положение метки-индикатора пина (inline-стили; только для плат ESP32-C5/C6 - см. BOARD_PIN_LAYOUT)
-  getPinMarkStyle(pin: Pin): {[key: string]: string} | null {
-    const pos = this.pinLayout[pin.alias];
-    if (isNullOrUndefined(pos)) return null;
-    return pos.side === 'l'
-      ? { top: `${pos.top}px`, left: '0' }
-      : { top: `${pos.top}px`, right: '0' };
-  }
-
-  // Положение подписи пина (имя GPIO)
-  getPinLabelStyle(pin: Pin): {[key: string]: string} | null {
-    const pos = this.pinLayout[pin.alias];
-    if (isNullOrUndefined(pos)) return null;
-    return pos.side === 'l'
-      ? { top: `${pos.top}px`, right: 'calc(100% + 4px)' }
-      : { top: `${pos.top}px`, left: 'calc(100% + 4px)' };
-  }
-
-  // Положение подписи назначения пина (LED 1, BUTTON и т.п.)
-  getPinUsageStyle(pin: Pin): {[key: string]: string} | null {
-    const pos = this.pinLayout[pin.alias];
-    if (isNullOrUndefined(pos)) return null;
-    return pos.side === 'l'
-      ? { top: `${pos.top}px`, right: 'calc(100% + 48px)' }
-      : { top: `${pos.top}px`, left: 'calc(100% + 48px)' };
   }
 
   // Количество линий вывода сигнала на матрицу.

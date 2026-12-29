@@ -1,0 +1,457 @@
+// AI: Координаты меток (.mark), подписей пинов (.markp) и назначений (.markc) на изображениях плат
+// AI: таба «Подключение» (tab-wiring). Вынесено из tab-wiring.component.scss в глобальные стили:
+// AI: Angular считает размер стилей компонента по бюджету anyComponentStyle, а таблица координат
+// AI: (13 плат) - самый большой блок файла. Селекторы ограничены классом .mcu (есть только в tab-wiring).
+// AI: Система отсчёта у всех 13 плат одна - блок платы (position: relative; img - block, задано в
+// AI: tab-wiring.component.scss): left/top считаются от левого верхнего угла изображения платы,
+// AI: right - от его правого края (у C5/C6 - left/right: calc(100% + Npx), то есть за краем изображения).
+// AI: Позиции сгруппированы через :is() (Baseline: Chrome 88, Firefox 78, Safari 14): одинаковые
+// AI: значения top/left/right задаются одним правилом для нескольких пинов и для метки с подписями.
+// AI: width подписей .tx/.rx осталась в стилях компонента (глобальные правила слабее компонентных).
+
+.mcu {
+  .wemos {
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &:is(.d0, .d1) { top: 78px; }
+      &:is(.d5, .d2) { top: 95px; }
+      &:is(.d6, .d3) { top: 112px; }
+      &:is(.d7, .d4) { top: 129px; }
+      &.d8 { top: 147px; }
+      &.tx { top: 44px; }
+      &.rx { top: 61px; }
+    }
+    .mark {
+      &:is(.d0, .d5, .d6, .d7, .d8) { left: -21px; }
+      &:is(.tx, .rx, .d1, .d2, .d3, .d4) { left: 173px; }
+    }
+    .markp {
+      &:is(.d0, .d5, .d6, .d7, .d8) { left: -49px; }
+      &:is(.tx, .rx, .d1, .d2, .d3, .d4) { left: 193px; }
+    }
+    .markc {
+      &:is(.d0, .d5, .d6, .d7, .d8) { right: 219px; }
+      &:is(.tx, .rx) { left: 233px; }
+      &:is(.d1, .d2, .d3, .d4) { left: 219px; }
+    }
+  }
+  .nodemcu {
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.d0 { top: 33px; }
+      &.d5 { top: 151px; }
+      &.d6 { top: 168px; }
+      &.d7 { top: 185px; }
+      &.d8 { top: 202px; }
+      &.tx { top: 236px; }
+      &.rx { top: 219px; }
+      &.d1 { top: 50px; }
+      &.d2 { top: 67px; }
+      &.d3 { top: 84px; }
+      &.d4 { top: 101px; }
+    }
+    .mark {
+      &:is(.d0, .d5, .d6, .d7, .d8, .tx, .rx, .d1, .d2, .d3, .d4) { left: 177px; }
+    }
+    .markp {
+      &:is(.d0, .d5, .d6, .d7, .d8, .tx, .rx, .d1, .d2, .d3, .d4) { left: 197px; }
+    }
+    .markc {
+      &:is(.d0, .d5, .d6, .d7, .d8, .d1, .d2, .d3, .d4) { left: 223px; }
+      &:is(.tx, .rx) { left: 237px; }
+    }
+  }
+  .esp32 {
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.tx { top: 71px; }
+      &.rx { top: 90px; }
+      &:is(.g2, .g12) { top: 239px; }
+      &:is(.g4, .g14) { top: 220px; }
+      &.g5 { top: 165px; }
+      &:is(.g13, .g15) { top: 258px; }
+      &.g16 { top: 202px; }
+      &.g17 { top: 184px; }
+      &.g18 { top: 147px; }
+      &:is(.g19, .g32) { top: 128px; }
+      &.g21 { top: 109px; }
+      &.g22 { top: 52px; }
+      &.g23 { top: 33px; }
+      &.g25 { top: 164px; }
+      &.g26 { top: 183px; }
+      &.g33 { top: 146px; }
+    }
+    .mark {
+      &.g27 { top: 202px; }
+      &:is(.tx, .rx, .g2, .g4, .g5, .g15, .g16, .g17, .g18, .g19, .g21, .g22, .g23) { left: 175.5px; }
+      &:is(.g12, .g13, .g14, .g25, .g26, .g27, .g32, .g33) { left: -20.5px; }
+    }
+    .markp {
+      &.g27 { top: 201px; }
+      &:is(.tx, .rx, .g2, .g4, .g5, .g15, .g16, .g17, .g18, .g19, .g21, .g22, .g23) { left: 195.5px; }
+      &:is(.g12, .g13, .g14, .g25, .g26, .g27, .g32, .g33) { left: -48.5px; }
+    }
+    .markc {
+      &.g27 { top: 201px; }
+      &:is(.tx, .rx) { left: 235.5px; }
+      &:is(.g2, .g4, .g5, .g15, .g16, .g17, .g18, .g19, .g21, .g22, .g23) { left: 221.5px; }
+      &:is(.g12, .g13, .g14, .g25, .g26, .g27, .g32, .g33) { right: 223.5px; }
+    }
+  }
+  .esp32s2 {
+    // 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,33,34,35,36,37,38,39,40,41,42,43(tx),44(rx)
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.rx { top: 99px; }
+      &:is(.tx, .g4) { top: 114px; }
+      &.g42 { top: 129px; }
+      &:is(.g41, .g6) { top: 144px; }
+      &:is(.g40, .g7) { top: 159px; }
+      &:is(.g39, .g8) { top: 174px; }
+      &:is(.g38, .g9) { top: 188px; }
+      &:is(.g37, .g10) { top: 203px; }
+      &:is(.g36, .g11) { top: 218px; }
+      &:is(.g35, .g12) { top: 233px; }
+      &:is(.g34, .g13) { top: 248px; }
+      &:is(.g33, .g14) { top: 262px; }
+      &:is(.g21, .g16) { top: 292px; }
+      &:is(.g20, .g17) { top: 307px; }
+      &.g19 { top: 322px; }
+      &.g18 { top: 337px; }
+      &.g1 { top: 70px; }
+      &.g2 { top: 84px; }
+      &.g3 { top: 100px; }
+      &.g5 { top: 130px; }
+      &.g15 { top: 277px; }
+    }
+    .mark {
+      &:is(.rx, .tx, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g34, .g33, .g21, .g20, .g19, .g18) { left: 175.5px; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { left: -20.5px; }
+    }
+    .markp {
+      &:is(.rx, .tx, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g34, .g33, .g21, .g20, .g19, .g18) { left: 193.5px; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { left: -48.5px; }
+    }
+    .markc {
+      &:is(.rx, .tx) { left: 233.5px; }
+      &:is(.g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g34, .g33, .g21, .g20, .g19, .g18) { left: 221.5px; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { right: 221.5px; }
+    }
+  }
+  .esp32s2mini {
+    // 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,33,34,35,36,37,38,39,40
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.g12 { top: 150px; }
+    }
+    .mark {
+      &:is(.tx, .g40, .g1) { top: 47px; }
+      &:is(.rx, .g38, .g2, .g3) { top: 64px; }
+      &:is(.g35, .g36, .g4, .g5) { top: 81px; }
+      &:is(.g33, .g34, .g6, .g7) { top: 98px; }
+      &:is(.g18, .g21, .g8, .g9) { top: 115px; }
+      &:is(.g16, .g17, .g10, .g11) { top: 133px; }
+      &:is(.g15, .g14) { top: 167px; }
+      &.g13 { top: 150px; }
+      &:is(.tx, .rx, .g35, .g33, .g18, .g16) { left: 155.5px; }
+      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { left: 138.5px; }
+      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 18.5px; }
+      &:is(.g3, .g5, .g7, .g9, .g11, .g12) { left: 2.5px; }
+    }
+    .markp {
+      &:is(.tx, .g40, .g1) { top: 46px; }
+      &:is(.rx, .g38, .g2, .g3) { top: 63px; }
+      &:is(.g35, .g36, .g4, .g5) { top: 80px; }
+      &:is(.g33, .g34, .g6, .g7) { top: 97px; }
+      &:is(.g18, .g21, .g8, .g9) { top: 114px; }
+      &:is(.g16, .g17, .g10, .g11) { top: 132px; }
+      &:is(.g15, .g14) { top: 166px; }
+      &.g13 { top: 149px; }
+      &:is(.tx, .rx, .g35, .g33, .g18, .g16) { left: 173.5px; }
+      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { left: 117.5px; }
+      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 31.5px; }
+      &:is(.g3, .g5, .g7, .g9, .g11, .g12) { left: -23.5px; }
+    }
+    .markc {
+      &:is(.tx, .g40, .g1) { top: 46px; }
+      &:is(.rx, .g38, .g2, .g3) { top: 63px; }
+      &:is(.g35, .g36, .g4, .g5) { top: 80px; }
+      &:is(.g33, .g34, .g6, .g7) { top: 97px; }
+      &:is(.g18, .g21, .g8, .g9) { top: 114px; }
+      &:is(.g16, .g17, .g10, .g11) { top: 132px; }
+      &:is(.g15, .g14) { top: 166px; }
+      &.g13 { top: 149px; }
+      &:is(.tx, .rx) { left: 212.5px; }
+      &:is(.g35, .g33, .g18, .g16) { left: 196.5px; }
+      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { right: 62.5px; }
+      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 52.5px; }
+      &:is(.g3, .g5, .g7, .g9, .g11, .g12) { right: 204.5px; }
+    }
+  }
+  .esp32s3 {
+    //1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,35,36,37,38,39,40,41,42,43,44
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.tx { top: 59px; }
+      &.rx { top: 75px; }
+      &:is(.g1, .g4) { top: 91px; }
+      &:is(.g2, .g5) { top: 107px; }
+      &:is(.g42, .g6) { top: 123px; }
+      &:is(.g41, .g7) { top: 139px; }
+      &:is(.g40, .g15) { top: 155px; }
+      &:is(.g39, .g16) { top: 171px; }
+      &:is(.g38, .g17) { top: 187px; }
+      &:is(.g37, .g18) { top: 203px; }
+      &:is(.g36, .g8) { top: 219px; }
+      &:is(.g35, .g3) { top: 235px; }
+      &:is(.g21, .g12) { top: 316px; }
+      &:is(.g20, .g13) { top: 332px; }
+      &:is(.g19, .g14) { top: 348px; }
+      &.g9 { top: 268px; }
+      &.g10 { top: 284px; }
+      &.g11 { top: 300px; }
+    }
+    .mark {
+      &:is(.tx, .rx, .g1, .g2, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g21, .g20, .g19) { left: 175.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { left: -20.5px; }
+    }
+    .markp {
+      &:is(.tx, .rx, .g1, .g2, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g21, .g20, .g19) { left: 193.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { left: -48.5px; }
+    }
+    .markc {
+      &:is(.tx, .rx) { left: 233.5px; }
+      &:is(.g1, .g2, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g21, .g20, .g19) { left: 221.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { right: 220.5px; }
+    }
+  }
+  .esp32s3mini {
+    // 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,33,34,35,36,37,38,43,44
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &:is(.g37, .rx, .g2, .g3) { top: 64px; }
+      &:is(.g17, .g16, .g11, .g8) { top: 133px; }
+    }
+    .mark {
+      &:is(.g33, .tx, .g1) { top: 49px; }
+      &:is(.g38, .g36, .g4, .g5) { top: 82px; }
+      &:is(.g34, .g35, .g12, .g6) { top: 99px; }
+      &:is(.g21, .g18, .g13, .g7) { top: 116px; }
+      &:is(.g15, .g14) { top: 169px; }
+      &:is(.g10, .g9) { top: 151px; }
+      &:is(.g33, .g37, .g38, .g34, .g21, .g17, .g15) { left: 140.5px; }
+      &:is(.tx, .rx, .g36, .g35, .g18, .g16) { left: 157.5px; }
+      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { left: 19.5px; }
+      &:is(.g2, .g4, .g12, .g13, .g11, .g10) { left: 1.5px; }
+    }
+    .markp {
+      &:is(.g33, .tx, .g1) { top: 48px; }
+      &:is(.g38, .g36, .g4, .g5) { top: 81px; }
+      &:is(.g34, .g35, .g12, .g6) { top: 98px; }
+      &:is(.g21, .g18, .g13, .g7) { top: 115px; }
+      &:is(.g15, .g14) { top: 168px; }
+      &:is(.g10, .g9) { top: 150px; }
+      &:is(.g33, .g37, .g38, .g34, .g21, .g17, .g15) { right: 40.5px; }
+      &:is(.tx, .rx, .g36, .g35, .g18, .g16) { left: 176.5px; }
+      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { right: 126.5px; }
+      &:is(.g2, .g4, .g12, .g13, .g11, .g10) { left: -24.5px; }
+    }
+    .markc {
+      &:is(.g33, .tx, .g1) { top: 48px; }
+      &:is(.g38, .g36, .g4, .g5) { top: 81px; }
+      &:is(.g34, .g35, .g12, .g6) { top: 98px; }
+      &:is(.g21, .g18, .g13, .g7) { top: 115px; }
+      &:is(.g15, .g14) { top: 168px; }
+      &:is(.g10, .g9) { top: 150px; }
+      &:is(.g33, .g37, .g38, .g34, .g21, .g17, .g15) { right: 61.5px; }
+      &:is(.tx, .rx) { left: 213.5px; }
+      &:is(.g36, .g35, .g18, .g16) { left: 201.5px; }
+      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { left: 53.5px; }
+      &:is(.g2, .g4, .g12, .g13, .g11, .g10) { right: 205.5px; }
+    }
+  }
+  .esp32c3 {
+    // 0,1,2,3,4,5,6,7,8,9,10,(18,19,20),(21)
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.tx { top: 195px; }
+      &.rx { top: 178px; }
+      &.g0 { top: 60px; }
+      &.g1 { top: 78px; }
+      &.g2 { top: 95px; }
+      &.g3 { top: 112px; }
+      &:is(.g10, .g5) { top: 145px; }
+      &.g18 { top: 229px; }
+      &.g19 { top: 246px; }
+      &.g4 { top: 128px; }
+      &.g6 { top: 162px; }
+      &.g7 { top: 179px; }
+      &.g8 { top: 213px; }
+      &.g9 { top: 230px; }
+    }
+    .mark {
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g10, .g18, .g19) { left: 175.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { left: -21.5px; }
+    }
+    .markp {
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g10, .g18, .g19) { left: 195.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { left: -48.5px; }
+    }
+    .markc {
+      &:is(.tx, .rx) { left: 235.5px; }
+      &:is(.g0, .g1, .g2, .g3, .g10, .g18, .g19) { left: 223.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { right: 221.5px; }
+    }
+  }
+  .esp32c3mini {
+    // 0,1,2,3,4,5,6,7,8,9,10,20,21
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &:is(.tx, .g0) { top: 197px; }
+      &:is(.rx, .g1) { top: 173px; }
+      &:is(.g10, .g2) { top: 148px; }
+      &:is(.g9, .g3) { top: 124px; }
+      &:is(.g8, .g4) { top: 99px; }
+      &.g7 { top: 75px; }
+      &.g6 { top: 51px; }
+      &.g5 { top: 25px; }
+    }
+    .mark {
+      &:is(.tx, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { left: -20.5px; }
+      &:is(.g0, .g1, .g2, .g3, .g4) { left: 175.5px; }
+    }
+    .markp {
+      &:is(.tx, .rx) { left: -58.5px; }
+      &:is(.g10, .g9, .g8, .g7, .g6, .g5) { left: -47.5px; }
+      &:is(.g0, .g1, .g2, .g3, .g4) { left: 195.5px; }
+    }
+    .markc {
+      &:is(.tx, .rx) { right: 230.5px; }
+      &:is(.g10, .g9, .g8, .g7, .g6, .g5) { right: 219.5px; }
+      &:is(.g0, .g1, .g2, .g3, .g4) { left: 222.5px; }
+    }
+  }
+  .esp32c5 {
+    // AI: левый ряд: 2,3,0,1,6,7,8,9,10,26,25; правый ряд: TX, RX, 24,23,27,4,5,28,14,13
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &:is(.g2, .rx) { top: 56px; }
+      &:is(.g3, .g24) { top: 73px; }
+      &:is(.g0, .g23) { top: 90px; }
+      &.g1 { top: 107px; }
+      &:is(.g6, .g27) { top: 124px; }
+      &:is(.g7, .g4) { top: 141px; }
+      &:is(.g8, .g5) { top: 158px; }
+      &.g9 { top: 175px; }
+      &:is(.g10, .g28) { top: 192px; }
+      &.g26 { top: 209px; }
+      &:is(.g25, .g14) { top: 226px; }
+      &.tx { top: 39px; }
+      &.g13 { top: 243px; }
+    }
+    .mark {
+      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { left: 0; }
+      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { right: 0; }
+    }
+    .markp {
+      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { right: calc(100% + 4px); }
+      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { right: calc(100% + 48px); }
+      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { left: calc(100% + 48px); }
+    }
+  }
+  .esp32c5mini {
+    // AI: левый ряд: 0,1,2,3,4,5,6,7,8,9,10; правый ряд: TX, RX, 23,24,25,26,27,28
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.g0 { top: 36px; }
+      &.g1 { top: 53px; }
+      &.g2 { top: 70px; }
+      &.g3 { top: 87px; }
+      &:is(.g4, .tx) { top: 104px; }
+      &:is(.g5, .rx) { top: 121px; }
+      &:is(.g6, .g23) { top: 138px; }
+      &:is(.g7, .g24) { top: 155px; }
+      &:is(.g8, .g25) { top: 172px; }
+      &:is(.g9, .g26) { top: 189px; }
+      &:is(.g10, .g27) { top: 206px; }
+      &.g28 { top: 223px; }
+    }
+    .mark {
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10) { left: 0; }
+      &:is(.tx, .rx, .g23, .g24, .g25, .g26, .g27, .g28) { right: 0; }
+    }
+    .markp {
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10) { right: calc(100% + 4px); }
+      &:is(.tx, .rx, .g23, .g24, .g25, .g26, .g27, .g28) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10) { right: calc(100% + 48px); }
+      &:is(.tx, .rx, .g23, .g24, .g25, .g26, .g27, .g28) { left: calc(100% + 48px); }
+    }
+  }
+  .esp32c6 {
+    // AI: левый ряд: 4,5,6,7,0,1,8,10,11,2,3; правый ряд: TX, RX, 15,23,22,21,20,19,18,9,13,12
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &:is(.g4, .rx) { top: 56px; }
+      &:is(.g5, .g15) { top: 73px; }
+      &:is(.g6, .g23) { top: 90px; }
+      &:is(.g7, .g22) { top: 107px; }
+      &:is(.g0, .g21) { top: 124px; }
+      &:is(.g1, .g20) { top: 141px; }
+      &:is(.g8, .g19) { top: 158px; }
+      &:is(.g10, .g18) { top: 175px; }
+      &:is(.g11, .g9) { top: 192px; }
+      &.g2 { top: 209px; }
+      &:is(.g3, .g13) { top: 226px; }
+      &.tx { top: 39px; }
+      &.g12 { top: 243px; }
+    }
+    .mark {
+      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { left: 0; }
+      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { right: 0; }
+    }
+    .markp {
+      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { right: calc(100% + 4px); }
+      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { right: calc(100% + 48px); }
+      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { left: calc(100% + 48px); }
+    }
+  }
+  .esp32c6mini {
+    // AI: левый ряд: TX, RX, 0,1,2,3,4,5,6,7,21,22,23; правый ряд: 20,19,18,15,14,9,8,12,13
+    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    :is(.mark, .markp, .markc) {
+      &.tx { top: 28px; }
+      &.rx { top: 45px; }
+      &.g0 { top: 62px; }
+      &.g1 { top: 79px; }
+      &:is(.g2, .g20) { top: 96px; }
+      &:is(.g3, .g19) { top: 113px; }
+      &:is(.g4, .g18) { top: 130px; }
+      &:is(.g5, .g15) { top: 147px; }
+      &:is(.g6, .g14) { top: 164px; }
+      &:is(.g7, .g9) { top: 181px; }
+      &:is(.g21, .g8) { top: 198px; }
+      &:is(.g22, .g12) { top: 215px; }
+      &:is(.g23, .g13) { top: 232px; }
+    }
+    .mark {
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g21, .g22, .g23) { left: 0; }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8, .g12, .g13) { right: 0; }
+    }
+    .markp {
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g21, .g22, .g23) { right: calc(100% + 4px); }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8, .g12, .g13) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g21, .g22, .g23) { right: calc(100% + 48px); }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8, .g12, .g13) { left: calc(100% + 48px); }
+    }
+  }
+}
