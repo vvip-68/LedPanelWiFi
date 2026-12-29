@@ -98,12 +98,13 @@ typedef struct  {
   uint16_t the_figPos;
 } Firework;
 
-CRGBPalette16 myRainbow_p = my_rainbow_with_white_gp;
 uint8_t  the_figCount = 0; // количество фигур в вейерверке - от 4 до (pWIDTH / 4) * (pHEIGHT / 4)
 
 Firework *firework = NULL;
 
 void fireworksRoutine() {
+
+  static CRGBPalette16 myRainbow_p = my_rainbow_with_white_gp;   // AI: локальная static (раньше глобальная, используется только здесь)
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(MC_FIREWORKS));
   uint8_t the_sizeMax = 0;

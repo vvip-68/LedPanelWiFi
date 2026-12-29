@@ -594,7 +594,14 @@ uint32_t HEXtoInt(const String& sValue) {
     hexValue.trim();
   }
 
-  uint8_t len = hexValue.length();
+  // AI: только hex-цифры до первого постороннего символа (раньше не-hex давали мусор в младших разрядах:
+  // AI: 'G' -> 16, пробел -> 240); HEXtoIntWeb() обрезает строку так же до вызова
+  uint8_t len = 0;
+  while (len < hexValue.length() && len < 8 && isxdigit((unsigned char)hexValue[len])) {
+    len++;
+  }
+  hexValue = hexValue.substring(0, len);
+
   if (len < 6) {
     hexValue = String(F("000000")).substring(len) + hexValue;
   }

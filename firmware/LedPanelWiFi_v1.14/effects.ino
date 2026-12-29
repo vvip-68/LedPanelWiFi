@@ -583,7 +583,8 @@ void cyclonRoutine() {
 
 #define SPARKLES 1        // вылетающие угольки вкл выкл
 
-uint8_t matrixValue[8][16];
+// AI: matrixValue[] - локальная static в fireRoutine() (раньше глобальная, передаётся в shiftFireUp()/drawFrame() параметром);
+// AI: line - общий для огня (массив на pWIDTH) и дождя (брызги), поэтому остаётся глобальным
 uint8_t *line = NULL;
 
 //these values are substracetd from the generated values to give a shape to the animation
@@ -613,6 +614,7 @@ const uint8_t hueMask[8][16] PROGMEM = {
 
 void fireRoutine() {
   static uint8_t pcnt = 0;   // AI: локальная static (раньше глобальная, использовалась только здесь)
+  static uint8_t matrixValue[8][16];   // AI: локальная static (раньше глобальная, используется только в этом эффекте)
   if (loadingFlag) {
     // modeCode = MC_FIRE;
     FastLED.clear();
@@ -629,12 +631,12 @@ void fireRoutine() {
   }
 
   if (pcnt >= 100) {
-    shiftFireUp();
+    shiftFireUp(&matrixValue[0][0]);
     generateLine();
     pcnt = 0;
   }
 
-  drawFrame(pcnt);
+  drawFrame(&matrixValue[0][0], pcnt);
 
   pcnt += 30;
 }
@@ -652,27 +654,29 @@ void generateLine() {
 
 //shift all values in the matrix up one row
 
-void shiftFireUp() {
+// AI: mv - матрица 8x16 (matrixValue из fireRoutine()), индекс y * 16 + x
+void shiftFireUp(uint8_t *mv) {
   for (uint8_t y = pHEIGHT - 1; y > 0; y--) {
     for (uint8_t x = 0; x < pWIDTH; x++) {
       uint8_t newX = x;
       if (x > 15) newX = x%16;
       if (y > 7) continue;
-      matrixValue[y][newX] = matrixValue[y - 1][newX];
+      mv[y * 16 + newX] = mv[(y - 1) * 16 + newX];
     }
   }
 
   for (uint8_t x = 0; x < pWIDTH; x++) {
     uint8_t newX = x;
     if (x > 15) newX = x%16;
-    matrixValue[0][newX] = line[newX];
+    mv[newX] = line[newX];
   }
 }
 
 // draw a frame, interpolating between 2 "key frames"
 // @param pcnt percentage of interpolation
 
-void drawFrame(uint8_t pcnt) {
+// AI: mv - матрица 8x16 (matrixValue из fireRoutine()), индекс y * 16 + x
+void drawFrame(uint8_t *mv, uint8_t pcnt) {
   int nextv;
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
@@ -684,8 +688,8 @@ void drawFrame(uint8_t pcnt) {
       if (x > 15) newX = x%16;
       if (y < 8) {
         nextv =
-          (((100 - pcnt) * matrixValue[y][newX]
-            + pcnt * matrixValue[y - 1][newX]) / 100)
+          (((100 - pcnt) * mv[y * 16 + newX]
+            + pcnt * mv[(y - 1) * 16 + newX]) / 100)
             - pgm_read_byte(&(valueMask[y][newX]));
 
         CRGB color = CHSV(
@@ -722,7 +726,7 @@ void drawFrame(uint8_t pcnt) {
     CRGB color = CHSV(
                    map8(getEffectScaleParamValue(MC_FIRE),0,230) + pgm_read_byte(&(hueMask[0][newX])), // H
                    255,           // S
-                   (uint8_t)(((100 - pcnt) * matrixValue[0][newX] + pcnt * line[newX]) / 100) // V
+                   (uint8_t)(((100 - pcnt) * mv[newX] + pcnt * line[newX]) / 100) // V
                  );
     CRGB color2 = color.nscale8_video(effectBrightness);
 
@@ -1827,18 +1831,19 @@ void fillColorProcedure() {
 // These three custom blue-green color palettes were inspired by the colors found in
 // the waters off the southern coast of California, https://goo.gl/maps/QQgd97jjHesHZVxQ7
 //
-CRGBPalette16 pacifica_palette_1 =
-    { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117,
-      0x000019, 0x00001C, 0x000026, 0x000031, 0x00003B, 0x000046, 0x14554B, 0x28AA50 };
-CRGBPalette16 pacifica_palette_2 =
-    { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117,
-      0x000019, 0x00001C, 0x000026, 0x000031, 0x00003B, 0x000046, 0x0C5F52, 0x19BE5F };
-CRGBPalette16 pacifica_palette_3 =
-    { 0x000208, 0x00030E, 0x000514, 0x00061A, 0x000820, 0x000927, 0x000B2D, 0x000C33,
-      0x000E39, 0x001040, 0x001450, 0x001860, 0x001C70, 0x002080, 0x1040BF, 0x2060FF };
-
 void pacificaRoutine()
 {
+  // AI: палитры локальные static (раньше глобальные, используются только здесь)
+  static CRGBPalette16 pacifica_palette_1 =
+      { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117,
+        0x000019, 0x00001C, 0x000026, 0x000031, 0x00003B, 0x000046, 0x14554B, 0x28AA50 };
+  static CRGBPalette16 pacifica_palette_2 =
+      { 0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117,
+        0x000019, 0x00001C, 0x000026, 0x000031, 0x00003B, 0x000046, 0x0C5F52, 0x19BE5F };
+  static CRGBPalette16 pacifica_palette_3 =
+      { 0x000208, 0x00030E, 0x000514, 0x00061A, 0x000820, 0x000927, 0x000B2D, 0x000C33,
+        0x000E39, 0x001040, 0x001450, 0x001860, 0x001C70, 0x002080, 0x1040BF, 0x2060FF };
+
   if (loadingFlag) {
     // modeCode = MC_PACIFICA;
     loadingFlag = false;
@@ -2393,8 +2398,6 @@ void munchRoutine() {
 // AI: константы эффекта - static const (раньше были глобальными переменными в RAM)
 static const CRGB rainColor = CRGB(60,80,90);
 static const CRGB lightningColor = CRGB(72,72,80);
-CRGBPalette16 rain_p( CRGB::Black, rainColor);
-CRGBPalette16 rainClouds_p( CRGB::Black, CRGB(15,24,24), CRGB(9,15,15), CRGB::Black );
 
 uint8_t cloudHeight = 0;   // AI: рассчитывается в rainRoutine() по актуальным размерам матрицы
 uint8_t *noise3d = NULL;
@@ -2406,6 +2409,9 @@ void rain(uint8_t backgroundDepth, uint8_t spawnFreq, uint8_t tailLength, bool s
   static uint16_t noiseX = random16();
   static uint16_t noiseY = random16();
   static uint16_t noiseZ = random16();
+  // AI: палитры локальные static (раньше глобальные, используются только здесь)
+  static CRGBPalette16 rain_p( CRGB::Black, rainColor);
+  static CRGBPalette16 rainClouds_p( CRGB::Black, CRGB(15,24,24), CRGB(9,15,15), CRGB::Black );
 
   uint8_t effectBrightness = getBrightnessCalculated(deviceBrightness, getEffectContrastValue(thisMode));
 
