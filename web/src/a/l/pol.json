@@ -630,5 +630,10 @@
  "от 1 до 12":"od 1 do 12",
  "от 1900 до 2100":"od 1900 do 2100",
  "Общие правила": "Zasady ogólne",
- "Макросы": "Makrodefinicja"
+ "Макросы": "Makrodefinicja",
+ "Диапазон WiFi":"Pasmo WiFi",
+ "5 ГГц":"5 GHz",
+ "2.4 ГГц":"2.4 GHz",
+ "Авто (2.4 + 5 ГГц)":"Auto (2.4 + 5 GHz)",
+ "при недоступности сети точка доступа на 2.4 ГГц":"jeśli sieć jest niedostępna, punkt dostępu działa na 2.4 GHz"
 }

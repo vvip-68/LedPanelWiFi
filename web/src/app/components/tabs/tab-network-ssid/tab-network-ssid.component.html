@@ -75,6 +75,19 @@
       <span class="ipc-value">{{this.managementService.state.ipc}}</span>
     </div>
 
+    @if (isC5) {
+      <div class="field-container">
+        <mat-form-field class="wifi-band" [hintLabel]="L.$('при недоступности сети точка доступа на 2.4 ГГц')" floatLabel="always">
+          <mat-label>{{ L.$('Диапазон WiFi') }}</mat-label>
+          <mat-select panelClass="app-select-panel" [formControl]="wifiBandFormControl" [disableControl]="isDisabled()">
+            <mat-option [value]="2">{{ L.$('5 ГГц') }}</mat-option>
+            <mat-option [value]="1">{{ L.$('2.4 ГГц') }}</mat-option>
+            <mat-option [value]="3">{{ L.$('Авто (2.4 + 5 ГГц)') }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    }
+
     <div class="field-container">
       <div class="action-button">
         <button mat-raised-button color="primary" (click)="applyNetwork($event)" [disabled]="isDisabled() || !isNetworkValid()">{{L.$('Применить')}}</button>

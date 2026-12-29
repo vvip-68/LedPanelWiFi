@@ -73,12 +73,20 @@
           width: var(--field-ip-width);
         }
 
+        &.wifi-band {
+          --label-width: 130px;
+        }
+
         .mdc-floating-label {
           background-color: var(--app-background-color);
           width: var(--label-width);
         }
 
         .mat-mdc-input-element {
+          padding-left: calc(var(--label-width) + 4px);
+        }
+
+        .mat-mdc-select {
           padding-left: calc(var(--label-width) + 4px);
         }
 

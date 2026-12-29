@@ -1081,6 +1081,54 @@ void loop() {
 
 // -----------------------------------------
 
+// AI: диапазон WiFi - только платы с поддержкой 5 ГГц (ESP32-C5, в ядре esp32 4.0.0 - WiFi.setBandMode()).
+// На остальных платах диапазон не переключается (всегда 2.4 ГГц)
+#if (CONFIG_SOC_WIFI_SUPPORT_5G)
+
+// AI: действующий диапазон WiFi: из EEPROM (ячейка 16, команда $21 4 X; / Web-ключ WB), если не задан - WIFI_BAND профиля.
+// Значения совпадают с wifi_band_mode_t: 1 - только 2.4 ГГц, 2 - только 5 ГГц, 3 - авто (2.4 + 5 ГГц)
+uint8_t wifiBandEffective() {
+  uint8_t band = getWifiBand();
+  if (band == 0) band = WIFI_BAND;
+  return constrain(band, 1, 3);
+}
+
+// AI: применить диапазон WiFi. Флаг started() в ядре выставляется асинхронно (события WIFI_EVENT_STA_START/AP_START),
+// поэтому после WiFi.mode() ждём готовности STA или AP (до 1000 мс - как waitStatusBits() в WiFiSTA::begin()) -
+// иначе setBandMode() пишет "You need to start WiFi first".
+// Смена диапазона перезапускает WiFi (текущее подключение к сети может прерваться).
+void applyWifiBand(uint8_t band) {
+  band = constrain(band, 1, 3);
+  uint32_t t0 = millis();
+  while (!WiFi.STA.started() && !WiFi.AP.started() && millis() - t0 < 1000) {
+    delay(1);
+  }
+  if (!WiFi.STA.started() && !WiFi.AP.started()) {
+    DEBUGLN(F("WiFi не запущен - диапазон не применён"));
+    return;
+  }
+  DEBUG(F("Диапазон WiFi: "));
+  if (WiFi.setBandMode((wifi_band_mode_t)band)) {
+    if (band == WIFI_BAND_MODE_2G_ONLY) DEBUGLN(F("только 2.4 ГГц"));
+    else if (band == WIFI_BAND_MODE_5G_ONLY) DEBUGLN(F("только 5 ГГц"));
+    else DEBUGLN(F("авто (2.4 + 5 ГГц)"));
+  } else {
+    DEBUGLN(F("ошибка установки"));
+  }
+}
+
+#else
+
+uint8_t wifiBandEffective() {
+  return 1;    // AI: 2.4 ГГц - плата без поддержки 5 ГГц
+}
+
+void applyWifiBand(uint8_t band) {
+  (void)band;  // AI: на платах без 5 ГГц диапазон не переключается
+}
+
+#endif
+
 void startWiFi(uint32_t waitTime) {
 
   WiFi.disconnect(true);
@@ -1092,6 +1140,9 @@ void startWiFi(uint32_t waitTime) {
   WiFi.setHostname(host_name.c_str());
   // Переключение в режим WIFI_STA закрывает точку доступа - сбросить флаг её состояния
   ap_connected = false;
+
+  // AI: диапазон WiFi (только ESP32-C5) - из EEPROM/профиля, до WiFi.begin()
+  applyWifiBand(wifiBandEffective());
 
   // Пытаемся соединиться с роутером в сети
   String ssid(getSsid());
@@ -1168,7 +1219,15 @@ void startWiFi(uint32_t waitTime) {
           DEBUG(F(", MAC: "));
           DEBUG(WiFi.macAddress());
           DEBUG(F(", hostname: "));
-          DEBUGLN(WiFi.getHostname());
+          DEBUG(WiFi.getHostname());
+          DEBUG(F(", канал: "));
+          DEBUG(WiFi.channel());
+          #if (CONFIG_SOC_WIFI_SUPPORT_5G)
+            DEBUG(F(", диапазон: "));
+            DEBUGLN(WiFi.getBand() == WIFI_BAND_5G ? F("5 ГГц") : F("2.4 ГГц"));
+          #else
+            DEBUGLN();
+          #endif
           startMDNS();
           break;
         }
@@ -1246,6 +1305,29 @@ void startSoftAP() {
   // Если к сети подключены - AP+STA (STA продолжает работать), иначе - только AP
   stopMDNS();
   WiFi.mode(wifi_connected ? WIFI_AP_STA : WIFI_AP);
+
+  // AI: диапазон и канал точки доступа (ESP32-C5, платы с 5 ГГц):
+  //   - есть подключение к сети - STA+AP в одном диапазоне: диапазон не меняем, AP в диапазоне STA (канал - канал STA);
+  //   - подключения нет (в т.ч. не удалось подключиться в 5 ГГц) - точка доступа всегда в 2.4 ГГц (fallback), канал 1.
+  // Диапазон применяется до softAPdisconnect()/softAP(): AP_START после WiFi.mode() уже пришёл (applyWifiBand ждёт его),
+  // а канал точки доступа передаётся в softAP() явно - без канала ядро берёт 1, т.е. только 2.4 ГГц.
+  // На платах без 5 ГГц - канал 1 (как было).
+  uint8_t apChannel = 1;
+  #if (CONFIG_SOC_WIFI_SUPPORT_5G)
+    if (wifi_connected) {
+      int32_t ch = WiFi.channel();
+      if (ch > 0) apChannel = (uint8_t)ch;
+      // Режим "только 5 ГГц": канал меньше 36 недопустим в 5 ГГц - иначе softAP() не поднимется
+      if (WiFi.getBandMode() == WIFI_BAND_MODE_5G_ONLY && apChannel < 36) apChannel = 36;
+      DEBUG(F("Точка доступа в диапазоне STA, канал "));
+      DEBUGLN(apChannel);
+    } else {
+      applyWifiBand(WIFI_BAND_MODE_2G_ONLY);   // Fallback: сеть недоступна - AP в диапазоне 2.4 ГГц
+      apChannel = 1;
+      DEBUGLN(F("Точка доступа в диапазоне 2.4 ГГц (нет подключения к сети)"));
+    }
+  #endif
+
   WiFi.softAPdisconnect(true);
   ap_connected = false;
 
@@ -1260,7 +1342,7 @@ void startSoftAP() {
   IPAddress gateway(192, 168, 4, 1);
   IPAddress subnet(255, 255, 255, 0);
 
-  ap_connected = WiFi.softAP(apName.c_str(), apPass.c_str());
+  ap_connected = WiFi.softAP(apName.c_str(), apPass.c_str(), apChannel);
 
   // При неудаче - повторить попытку, предварительно сбросив AP. Раньше было 10 попыток с delay(500)
   // и WiFi.enableAP(false) - при отказе устройства блокировалось на ~5 секунд
@@ -1276,7 +1358,7 @@ void startSoftAP() {
     #endif
 
     DEBUG('.');
-    ap_connected = WiFi.softAP(apName.c_str(), apPass.c_str());
+    ap_connected = WiFi.softAP(apName.c_str(), apPass.c_str(), apChannel);
   }
   DEBUGLN();
 

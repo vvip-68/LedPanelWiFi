@@ -38,6 +38,7 @@ export interface IStateModel {
   apName: string;                  // AN - имя точки доступа
   apPass: string;                  // AB - пароль подключения к точке доступа
   useAP: boolean;                  // AU - создавать точку доступа даже при подключении к сети
+  wifi_band: number;               // WB - диапазон WiFi (только ESP32-C5): 1 - 2.4 ГГц, 2 - 5 ГГц, 3 - авто
   e131_mode: number;               // E1 - режим - 0 - автономный, 1 - вещатель, 2 - слушатель
   e131_type: number;               // E2 - тип потока 0 - физический; 1 - логический, 2 - команды
   e131_group: number;              // E3 - номер группы синхронизации
@@ -230,6 +231,7 @@ export class StateModel implements IStateModel {
   public apName = '';
   public apPass = '';
   public useAP = false;
+  public wifi_band = 3;
   public e131_mode = 0;
   public e131_type = 0;
   public e131_group = 0;
@@ -436,6 +438,7 @@ export class StateModel implements IStateModel {
       case 'AN':   return this.apName;
       case 'AB':   return this.apPass;
       case 'AU':   return this.useAP;
+      case 'WB':   return this.wifi_band;
       case 'E0':   return this.supportE131;
       case 'E1':   return this.e131_mode;
       case 'E2':   return this.e131_type;
@@ -606,6 +609,7 @@ export class StateModel implements IStateModel {
       case 'AN':   this.apName = '' + value;                                      break;
       case 'AB':   this.apPass = '' + value;                                      break;
       case 'AU':   this.useAP = Number(value) === 1;                              break;
+      case 'WB':   this.wifi_band = Number(value);                                break;
       case 'E0':   this.supportE131 = Number(value) === 1;                        break;
       case 'E1':   this.e131_mode = Number(value);                                break;
       case 'E2':   this.e131_type = Number(value);                                break;

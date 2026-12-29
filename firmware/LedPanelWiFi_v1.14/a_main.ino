@@ -2482,6 +2482,8 @@ void parsing() {
     //   $21 1 IP1 IP2 IP3 IP4; - установить статический IP адрес подключения к локальной WiFi сети, пример: $21 1 192 168 0 106;
     //   $21 2; Выполнить переподключение к сети WiFi
     //   $21 3 X; - Использовать DHCP X=0|1
+    //   $21 4 X; - Диапазон WiFi (только платы с 5 ГГц - ESP32-C5): X=0 - по умолчанию (WIFI_BAND), 1 - только 2.4 ГГц, 2 - только 5 ГГц, 3 - авто (2.4 + 5 ГГц)
+    //              Сохраняется в EEPROM, применяется при следующем подключении ($21 2;)
     // ----------------------------------------------------
 
     case 21:
@@ -2526,6 +2528,16 @@ void parsing() {
         case 3:
           // $21 3 X; - Использовать DHCP X=0|1
           set_useDHCP(intData[2] != 0);
+          break;
+        case 4:
+          // $21 4 X; - Диапазон WiFi (только платы с 5 ГГц - ESP32-C5): X=0 - по умолчанию (WIFI_BAND), 1 - только 2.4 ГГц, 2 - только 5 ГГц, 3 - авто (2.4 + 5 ГГц)
+          // Сохраняется в EEPROM, применяется при следующем подключении ($21 2;)
+          if (intData[2] >= 0 && intData[2] <= 3) {
+            set_wifiBand(intData[2]);
+          } else {
+            err = true;
+            notifyUnknownCommand(incomeBuffer);
+          }
           break;
         default:
           err = true;
@@ -2835,6 +2847,7 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // AN:текст    имя точки доступа
   // AT: DW HH MM  часы-минуты времени будильника для дня недели DW 1..7 -> например "AT:1 09 15"
   // AU:X        создавать точку доступа 0-нет, 1-да
+  // WB:число    диапазон WiFi (платы с 5 ГГц - ESP32-C5): 0 - по умолчанию (WIFI_BAND), 1 - только 2.4 ГГц, 2 - только 5 ГГц, 3 - авто (2.4 + 5 ГГц)
   // AW:число    битовая маска дней недели будильника b6..b0: b0 - пн .. b7 - вс
   // BE:число    контрастность эффекта
   // BF:текст    имя файла с резервной копией настроек
@@ -4268,6 +4281,18 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
     }
     String str("AB:");
     str += tmp;
+    return str;
+  }
+
+  // Диапазон WiFi (только для плат с 5 ГГц - ESP32-C5): 0 - по умолчанию (WIFI_BAND), 1 - 2.4 ГГц, 2 - 5 ГГц, 3 - авто
+  if (key == "WB") {
+    uint8_t band = getWifiBand();
+    if (band == 0) band = constrain(WIFI_BAND, 1, 3);   // в EEPROM не задан - действует значение из профиля
+    if (shrt) {
+      return String(band);
+    }
+    String str("WB:");
+    str += band;
     return str;
   }
 

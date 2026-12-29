@@ -782,6 +782,15 @@ void set_useDHCP(bool value) {
   addKeyToChanged("DH");
 }
 
+// WB - диапазон WiFi (только для плат с 5 ГГц - ESP32-C5): 0 - по умолчанию (WIFI_BAND), 1 - 2.4 ГГц, 2 - 5 ГГц, 3 - авто
+// Значение сохраняется в EEPROM и применяется при следующем подключении к сети (команда $21 2;)
+void set_wifiBand(uint8_t value) {
+  value = constrain(value, 0, 3);
+  if (getWifiBand() == value) return;
+  putWifiBand(value);
+  addKeyToChanged("WB");
+}
+
 // IP wifi_connected
 void set_wifi_connected(bool value) {
   if (wifi_connected == value) return;

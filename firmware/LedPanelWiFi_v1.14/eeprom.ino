@@ -43,7 +43,7 @@ void loadSettings() {
   //   13 - IP[3]                                                                                            // - " -                         // - " -
   //   14 - Использовать режим точки доступа                                                                 // getUseSoftAP()                // putUseSoftAP(useSoftAP)
   //   15 - ориентация часов горизонтально / вертикально                                                     // getClockOrientation()         // putClockOrientation(CLOCK_ORIENT)
-  // **16 - не используется
+  //   16 - диапазон WiFi (только для плат с 5 ГГц - ESP32-C5): 0 - по умолчанию (WIFI_BAND), 1 - 2.4 ГГц, 2 - 5 ГГц, 3 - авто   // getWifiBand()   // putWifiBand(band)
   //   17 - Интервал отображения часов фазы T1/T3                                                            // getClockCycleT1()             // putClockCycleT1(clock_cycle_T1)
   //   18 - Интервал отображения часов фазы T2/T4                                                            // getpClockCycleT2()            // putClockCycleT2(clock_cycle_T2)
   //   19 - тип часов горизонтальной ориентации 0-авто 1-малые 3х5 2 - большие 5х7                           // getClockSize()                // putClockSize(CLOCK_SIZE)
@@ -620,6 +620,7 @@ void saveDefaults() {
 
   putUseSoftAP(useSoftAP);
   putUseDHCP(false);
+  putWifiBand(0);                         // Диапазон WiFi - по умолчанию (WIFI_BAND профиля)
 
   #if (USE_E131 == 1)
     workMode = STANDALONE;                  // По умолчанию - самостоятельный режим работы
@@ -2631,6 +2632,21 @@ bool getUseDHCP() {
 void putUseDHCP(bool value) {
   if (value != getUseDHCP()) {
     EEPROMwrite(255, value ? 1 : 0);
+  }
+}
+
+// Диапазон WiFi (только для плат с 5 ГГц - ESP32-C5): 0 - не задан (использовать WIFI_BAND), 1 - 2.4 ГГц, 2 - 5 ГГц, 3 - авто
+uint8_t getWifiBand() {
+  uint8_t band = EEPROMread(16);
+  // Некорректное значение (например, 0xFF после очистки флеш-памяти) - считать незаданным
+  return (band <= 3) ? band : 0;
+}
+
+// Диапазон WiFi (только для плат с 5 ГГц - ESP32-C5): 0 - не задан (использовать WIFI_BAND), 1 - 2.4 ГГц, 2 - 5 ГГц, 3 - авто
+void putWifiBand(uint8_t band) {
+  band = constrain(band, 0, 3);
+  if (band != getWifiBand()) {
+    EEPROMwrite(16, band);
   }
 }
 
