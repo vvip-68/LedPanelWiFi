@@ -711,7 +711,8 @@ bool     sd_card_ok = false;
 // ---------------------------------------------------------------
 
 uint8_t  eeprom_id = 0;                     // Текущая версия EEPROM
-bool     isEEPROMInitialized = false;       // EEPROM мнициализирован и содержит корректные данные
+bool     isEEPROMInitialized = false;       // EEPROM инициализирована и содержит корректные данные
+bool     isEEPROMBeginOk = false;           // AI: результат EEPROM.begin() (см. initializeEEPROM())
 bool     eepromModified = false;            // флаг: EEPROM изменен, требует сохранения
 
 // ---------------------------------------------------------------

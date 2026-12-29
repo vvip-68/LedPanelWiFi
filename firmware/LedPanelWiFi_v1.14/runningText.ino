@@ -1470,7 +1470,7 @@ String processMacrosInText(const String& text) {
 
       // Преобразовать строку в число
       useSpecialBackColor = true;
-      specialBackColor = (uint32_t)HEXtoInt(tmp);
+      specialBackColor = (uint32_t)HEXtoIntWeb(tmp);
 
       // Есть еще вхождения макроса?
       idx = textLine.indexOf("{B");
@@ -2193,7 +2193,7 @@ String processColorMacros(const String& txt) {
     // Преобразовать строку цвета в число, сохранить позицию и цвет
     if (cnt < MAX_COLORS) {
       textColorPos[cnt] = idx;
-      textColor[cnt] = (uint32_t)HEXtoInt(tmp);
+      textColor[cnt] = (uint32_t)HEXtoIntWeb(tmp);
       cnt++;
     }
 

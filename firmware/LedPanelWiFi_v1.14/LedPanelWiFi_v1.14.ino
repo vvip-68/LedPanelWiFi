@@ -329,6 +329,7 @@ void setup() {
   if (vDEBUG_SERIAL) {
     Serial.begin(115200);
     delay(300);
+    if (!isEEPROMBeginOk) DEBUGLN(F("EEPROM: ошибка инициализации (EEPROM.begin)"));
   }
 
   bool isWireInitialized = getWiringInitialized();

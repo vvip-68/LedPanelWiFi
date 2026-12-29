@@ -150,7 +150,9 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
         if (this.isConnected) {
-          if (this.sentPing && !this.gotPong && (Date.now() - this.last_ping_time) > this.pingInterval / 1000) {
+          // AI: сравнение в миллисекундах (pingInterval - мс, не секунды): таймаут - два периода без ответа
+          // AI: (раньше pingInterval / 1000 сравнивался с миллисекундами - условие было истинно всегда)
+          if (this.sentPing && !this.gotPong && (Date.now() - this.last_ping_time) > this.pingInterval * 2) {
             // Сбросить флаги
             this.sentPing = false;
             this.last_ping_time = Date.now();
@@ -172,7 +174,12 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
     this.webSocketSubscription = this.websocket$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (message: IWsMessage<any>) => this.wsMessages$.next(message),
+        next: (message: IWsMessage<any>) => {
+          // AI: любое входящее сообщение - признак живого соединения (как wsClientTouch() в прошивке);
+          // AI: раньше pong() не вызывался нигде, gotPong оставался false и соединение рвалось по таймауту
+          this.pong();
+          this.wsMessages$.next(message);
+        },
         error: (error: Event) => {
           if (!this.websocket$) {
             // run reconnect if errors
@@ -184,6 +191,9 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
   }
 
   private disconnect(): void {
+    // AI: сброс ping-флагов, чтобы следующее соединение начиналось с чистого состояния
+    this.sentPing = false;
+    this.gotPong = false;
     this.webSocketSubscription.unsubscribe();
   }
 
@@ -216,10 +226,14 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
   * */
   private ping() {
     if (this.websocket$) {
-      this.websocket$?.next({e: 'cmd', d: '$6 7|FM|UP'});
-      this.sentPing = true;
-      this.gotPong = false;
-      this.last_ping_time = Date.now();
+      // AI: новый ping шлётся только если предыдущий получил ответ (или истёк таймаут в interval);
+      // AI: иначе last_ping_time перезаписывался на каждом тике и таймаут не истекал никогда
+      if (!this.sentPing) {
+        this.websocket$?.next({e: 'cmd', d: '$6 7|FM|UP'});
+        this.sentPing = true;
+        this.gotPong = false;
+        this.last_ping_time = Date.now();
+      }
     } else if (this.reconnection$ == null) {
       this.reconnect();
     }
@@ -229,8 +243,9 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
   * answer on ping received
   * */
   public pong() {
+    // AI: входящее сообщение получено - ответ на ping (раньше здесь же сбрасывался gotPong в false)
     this.sentPing = false;
-    this.gotPong = false;
+    this.gotPong = true;
     if (!this.isConnected) {
       this.connection$?.next(true);
     }

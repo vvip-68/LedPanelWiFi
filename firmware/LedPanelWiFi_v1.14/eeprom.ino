@@ -9,17 +9,24 @@ void initializeEEPROM() {
 
   // Инициализация EEPROM? подготовка к работе
 
-  EEPROM.begin(EEPROM_MAX);
-  delay(100);
+  // AI: на ESP32 EEPROM.begin() возвращает результат (выделение буфера в куче) - его проверяем; на ESP8266
+  // AI: begin() возвращает void (ядро 3.1.2) - считается успешным;
+  // AI: при отказе EEPROM считается неинициализированной, clearEEPROM() не вызывается
+  #if defined(ESP32)
+    isEEPROMBeginOk = EEPROM.begin(EEPROM_MAX);
+  #else
+    EEPROM.begin(EEPROM_MAX);
+    isEEPROMBeginOk = true;
+  #endif
 
-  eeprom_id = EEPROMread(0);
-  isEEPROMInitialized =  eeprom_id == EEPROM_OK;
+  eeprom_id = isEEPROMBeginOk ? EEPROMread(0) : (uint8_t)0;
+  isEEPROMInitialized = isEEPROMBeginOk && eeprom_id == EEPROM_OK;
 
-  if (!isEEPROMInitialized) {
-    clearEEPROM();
-    vDEBUG_SERIAL = DEBUG_SERIAL;
-  } else {
+  if (isEEPROMInitialized) {
     vDEBUG_SERIAL = getDebugSerialEnable();
+  } else {
+    if (isEEPROMBeginOk) clearEEPROM();
+    vDEBUG_SERIAL = DEBUG_SERIAL;
   }
 
 }

@@ -418,6 +418,10 @@ void calcMatrixSizes() {
   NUM_LEDS = (uint16_t)pWIDTH * pHEIGHT;
   maxDim   = max(pWIDTH, pHEIGHT);
   minDim   = min(pWIDTH, pHEIGHT);
+
+  // AI: xyMap (a_def_soft.h) создан при статической инициализации с заводскими pWIDTH/pHEIGHT -
+  // AI: пересоздаём после пересчёта геометрии, чтобы объект маппинга соответствовал текущей матрице
+  xyMap = XYMap::constructWithUserFunction(pWIDTH, pHEIGHT, XY, 0);
 }
 
 // AI: кэш готовых номеров пикселей (pWIDTH * pHEIGHT значений int16_t) - убирает расчёт маппинга
@@ -609,6 +613,41 @@ uint32_t HEXtoInt(const String& sValue) {
   number3 = (16 * tens) + ones;
 
   return ((uint32_t)number1 << 16 | (uint32_t)number2 << 8 | number3 << 0);
+}
+
+// AI: преобразование цвета, вводимого в Web-интерфейсе (поля/макросы/команды), - в отличие от HEXtoInt()
+// AI: разворачивает короткую запись CSS: '#RGB' -> '#RRGGBB', '#RGBA' -> '#RRGGBBAA' (альфа отбрасывается,
+// AI: как и у 8-значной формы); допускаются '#' / '0X' в начале, пробелы и завершающий мусор (';' в команде);
+// AI: остальные формы передаются в HEXtoInt() без изменений
+uint32_t HEXtoIntWeb(const String& sValue) {
+
+  String hexValue(sValue);
+  hexValue.trim();
+  if (hexValue.charAt(0) == '#') {
+    hexValue = hexValue.substring(1);
+  } else if (hexValue.startsWith("0X") || hexValue.startsWith("0x")) {
+    hexValue = hexValue.substring(2);
+  }
+  hexValue.trim();
+
+  // AI: только hex-цифры до первого постороннего символа (';' и т.п.)
+  uint8_t len = 0;
+  while (len < hexValue.length() && len < 8 && isxdigit((unsigned char)hexValue[len])) {
+    len++;
+  }
+  hexValue = hexValue.substring(0, len);
+
+  if (len == 3 || len == 4) {
+    String expanded;
+    expanded.reserve(len * 2);
+    for (uint8_t i = 0; i < len; i++) {
+      expanded += hexValue[i];
+      expanded += hexValue[i];
+    }
+    hexValue = expanded;
+  }
+
+  return HEXtoInt(hexValue);
 }
 
 // uint32_t to Hex string

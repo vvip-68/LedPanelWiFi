@@ -1312,7 +1312,7 @@ void parsing() {
       }
       if (intData[1] == 0) {
         // Установить активный цвет рисования - incomeBuffer = '$5 0 00FF00;'
-        set_drawColor(HEXtoInt(incomeBuffer.substring(5,11)));
+        set_drawColor(HEXtoIntWeb(incomeBuffer.substring(5)));
       } else
       if (intData[1] == 1) {
         // Очистка матрицы (заливка черным)
@@ -1544,7 +1544,7 @@ void parsing() {
             while (idx > 0 && pntX < pWIDTH) {
               str = pictureLine.substring(0, idx);
               pictureLine = pictureLine.substring(idx + 1);
-              pntColor = HEXtoInt(str);
+              pntColor = HEXtoIntWeb(str);
               drawPixelXY(pntX, pHEIGHT - pntY - 1, gammaCorrection(pntColor));
               pntX++;
               idx = pictureLine.indexOf(','); // AI:  обновляем позицию следующей запятой, иначе цикл разбирает строку неверно
@@ -1588,7 +1588,7 @@ void parsing() {
             while (idx > 0 && pntY < pHEIGHT) {
               str = pictureLine.substring(0, idx);
               pictureLine = pictureLine.substring(idx + 1);
-              pntColor = HEXtoInt(str);
+              pntColor = HEXtoIntWeb(str);
               drawPixelXY(pntX, pHEIGHT - pntY - 1, gammaCorrection(pntColor));
               pntY++;
               idx = pictureLine.indexOf(','); // AI:  обновляем позицию следующей запятой, иначе цикл разбирает строку неверно
@@ -2020,7 +2020,7 @@ void parsing() {
            break;
          case 15:               // $13 15 00FFAA;
            // В строке цвет - "$13 15 00FFAA;" - цвет часов текстовой строкой для режима "монохромный", сохраняемый в globalTextColor
-           set_globalTextColor((uint32_t)HEXtoInt(incomeBuffer.substring(7,13)));
+           set_globalTextColor((uint32_t)HEXtoIntWeb(incomeBuffer.substring(7)));
            SendWebInfo(MSG_OP_SUCCESS);
            break;
          case 16:               // $13 16; - имортировать файл со строками
@@ -2061,7 +2061,7 @@ void parsing() {
       } else {
         if (intData[1] == 2) {
            // Если в строке цвет - "$14 2 00FFAA;" - цвет лампы, сохраняемый в globalColor
-           set_globalColor((uint32_t)HEXtoInt(incomeBuffer.substring(6,12)));
+           set_globalColor((uint32_t)HEXtoIntWeb(incomeBuffer.substring(6)));
         }
         // AI: разбор кода команды: 0..5 - спец-режимы, 6 - команда "выключение ночных часов"
         applySpecialCommand(intData[1]);
@@ -2305,7 +2305,7 @@ void parsing() {
            break;
          case 14:               // $19 14 00FFAA;
            // В строке цвет - "$19 14 00FFAA;" - цвет часов оверлея, сохраняемый в globalClockColor
-           set_globalClockColor((uint32_t)HEXtoInt(incomeBuffer.substring(7,13)));
+           set_globalClockColor((uint32_t)HEXtoIntWeb(incomeBuffer.substring(7)));
            break;
          case 15:
            // $19 15 X;  - флаги выраснивани часов/календаря/температуры в области их отображения
@@ -5367,7 +5367,9 @@ void setSpecialMode(int8_t spc_mode) {
 
   // AI: в спец-режиме ручной режим ставится только в RAM: в EEPROM (autoplay, ячейка 2) должно остаться состояние
   // AI: "Автосмены" до спец-режима - оно восстанавливается при выключении спец-режима (restoreAfterSpecialMode)
-  setManualModeOnlyRam(true);
+  // AI: для "выключено" (SPEC_MODE_BLACK_SCREEN) RAM повторяет EEPROM - иначе Web-ключ DM (manualMode) расходится
+  // AI: с ячейкой 2 до следующего turnOn()/перезагрузки
+  setManualModeOnlyRam(spc_mode == SPEC_MODE_BLACK_SCREEN ? getAutoplay() : true);
   set_CurrentSpecialMode(spc_mode);
 }
 
@@ -5636,6 +5638,9 @@ void turnOff() {
     setSpecialMode(0);
     putCurrentManualMode(saveMode);
     putAutoplay(mm);
+    // AI: RAM-флаг manualMode синхронизируется с EEPROM (setSpecialMode(0) ставит в RAM getAutoplay(),
+    // AI: а сохранено mm - Web-ключ DM показывал бы значение, отличное от EEPROM, дефект 20)
+    setManualModeOnlyRam(mm);
 
     FastLED.clear();
     FastLEDshow();
