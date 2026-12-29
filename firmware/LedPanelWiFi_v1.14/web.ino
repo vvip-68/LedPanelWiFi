@@ -38,7 +38,7 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
   AwsFrameInfo *info = (AwsFrameInfo*)arg;
   if (info->final && info->index == 0 && info->len == len && info->opcode == WS_TEXT) {
 
-    WEB_LOCK();       // AI: docRx/docTx - общие объекты, доступ к ним сериализуется мьютексом
+    WEB_LOCK();       // AI: docRx - общий объект, доступ к нему сериализуется WEB_LOCK (docTx и отправка - под TX_LOCK, см. SendWebKey)
     docRx.clear();
     DeserializationError error = deserializeJson(docRx, (const char*)data, len);  // deserialize with deep-copy
     if (error) {
@@ -207,6 +207,7 @@ void wsPingTick() {
   uint8_t closeCount = 0;
 
   WEB_LOCK();
+  now = millis();       // AI: время берётся под мьютексом - lastSeen из wsClientTouch() (задача async_tcp) не окажется "в будущем"
   for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
     if (wsClients[i].id == 0) continue;
     if ((uint32_t)(now - wsClients[i].lastSeen) >= WS_PING_TIMEOUT_MS) {
@@ -348,11 +349,11 @@ static void SendWebKeyLocked(const String& key, const String& value) {
   }
 }
 
-// AI: обёртка с блокировкой - docTx общий для задач loop и async_tcp
+// AI: обёртка с блокировкой - docTx общий для задач loop и async_tcp (TX_LOCK, не WEB_LOCK: под WEB_LOCK вызов ws.* запрещён, см. a_def_soft.h)
 void SendWebKey(const String& key, const String& value) {
-  WEB_LOCK();
+  TX_LOCK();
   SendWebKeyLocked(key, value);
-  WEB_UNLOCK();
+  TX_UNLOCK();
 }
 
 bool isClosed = false;
@@ -457,11 +458,11 @@ static void prepareAndSendMessageLocked(const String& message, const String& top
   docTx.clear();
 }
 
-// AI: обёртка с блокировкой - docTx общий для задач loop и async_tcp
+// AI: обёртка с блокировкой - docTx общий для задач loop и async_tcp (TX_LOCK, не WEB_LOCK: под WEB_LOCK вызов ws.* запрещён, см. a_def_soft.h)
 void prepareAndSendMessage(const String& message, const String& topic) {
-  WEB_LOCK();
+  TX_LOCK();
   prepareAndSendMessageLocked(message, topic);
-  WEB_UNLOCK();
+  TX_UNLOCK();
 }
 
 /**

@@ -449,13 +449,23 @@ bool     isQueueInitialized = false;        // Массивы очереди в�
 
 String   changed_keys;                      // Строка, содержащая список измененных параметров, чье состояние требуется отправить серверу
 
+// AI: WEB_LOCK - docRx, очередь команд (cmdQueue) и таблица WS-клиентов (wsClients)
+// AI: TX_LOCK - docTx и отправка по WebSocket (SendWebKey/prepareAndSendMessage), отдельно от WEB_LOCK:
+// отправка берёт блокировку списка клиентов библиотеки (ws.count()/ws.textAll()), а библиотека вызывает
+// onEvent (wsClientTouch/wsClientRemove -> WEB_LOCK), уже удерживая ее - общий мьютекс давал бы
+// взаимную блокировку задач loop и async_tcp
 #if defined(ESP32)
   SemaphoreHandle_t webMutex = xSemaphoreCreateMutex();
+  SemaphoreHandle_t webTxMutex = xSemaphoreCreateMutex();
   #define WEB_LOCK()   xSemaphoreTake(webMutex, portMAX_DELAY)
   #define WEB_UNLOCK() xSemaphoreGive(webMutex)
+  #define TX_LOCK()   xSemaphoreTake(webTxMutex, portMAX_DELAY)
+  #define TX_UNLOCK() xSemaphoreGive(webTxMutex)
 #else
   #define WEB_LOCK()
   #define WEB_UNLOCK()
+  #define TX_LOCK()
+  #define TX_UNLOCK()
 #endif
 
 #define  TOPIC_ERR      "err"               // Топик - отправка уведомлений об ошибке клиенту
