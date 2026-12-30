@@ -700,8 +700,11 @@ void weatherRoutine() {
     if (useWeather > 0) {
       pos_x = (pWIDTH - image_desc.frame_width - temp_width) / 2 + 1;
       pos_y = (pHEIGHT - image_desc.frame_height - (big_font ? 7 : 5)) / 2 + (big_font ? 8 : 6);
-      while(pos_x < 0) pos_x++;
-      while(pos_y + image_desc.frame_height > pHEIGHT) pos_y--;
+      // AI: прямое ограничение вместо пошаговых while (while(pos_y + frame_height > pHEIGHT) pos_y--
+      // AI: на матрице ниже картинки уводил int8_t pos_y в переполнение - бесконечный цикл в weatherRoutine)
+      if (pos_x < 0) pos_x = 0;
+      if (pos_y + image_desc.frame_height > pHEIGHT)
+        pos_y = (int16_t)pHEIGHT - (int16_t)image_desc.frame_height;
       // Если знак градуса не обязателен к рисованию и он не влазит в ширину - уменьшить ширину текста температуры на знакоместо градуса
       // Исключение - если цифры температуры целиком ниже картинки - знак градуса можно оставить
       if (need_deg && big_font && th != 0 && ((image_desc.frame_width + temp_width) > pWIDTH) && ((image_desc.frame_height + 7) > pHEIGHT)) {
@@ -721,13 +724,15 @@ void weatherRoutine() {
       pos_x = (pWIDTH - image_desc.frame_width) / 2;
       pos_y = (pHEIGHT - image_desc.frame_height) / 2;
     }
-    while(pos_x < 0) pos_x++;
-    while(pos_y < 0) pos_y++;
+    if (pos_x < 0) pos_x = 0;
+    if (pos_y < 0) pos_y = 0;
     if (useWeather > 0) {
-      while(weather_text_x + temp_width - 1 > pWIDTH) weather_text_x--;
-      while(weather_text_y <= 0) {
-        weather_text_y++;
-        if (pos_y + image_desc.frame_height < pHEIGHT) pos_y++;
+      if (weather_text_x + temp_width - 1 > pWIDTH)
+        weather_text_x = (int16_t)pWIDTH - temp_width + 1;
+      if (weather_text_y <= 0) {
+        int16_t shift = 1 - weather_text_y;
+        weather_text_y = 1;
+        if (pos_y + image_desc.frame_height + shift <= pHEIGHT) pos_y += shift;
       }
     }
   #else

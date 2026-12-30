@@ -368,7 +368,6 @@ void fillString(const String& text) {
 
 // Вычислить прямоугольник в котором будет выводиться бегущая строка
 void calcTextRectangle() {
-
   // Левый нижний угол прямоугольника, высоту и ширину области вывода бегущей строки - ширина на всю матрицу,
   // высота - размер шрифта, с учетом диакритических символов под и над символом шрифта
   // с учетом позиции вывода текста по Y со смещением textOffcetY,
@@ -388,8 +387,8 @@ void calcTextRectangle() {
   #endif
 
   // Скорректировать если вышли за размеры матрицы по высоте
-  while (text_overlay_low < 0) text_overlay_low++;
-  while (text_overlay_high > pHEIGHT - 1) text_overlay_high--;
+  if (text_overlay_low < 0) text_overlay_low = 0;               // AI: прямое ограничение вместо пошагового while
+  if (text_overlay_high > pHEIGHT - 1) text_overlay_high = pHEIGHT - 1;
 }
 
 uint8_t getTextY() {
@@ -452,7 +451,7 @@ bool drawLetter(uint8_t index, uint8_t letter, uint8_t modif, int16_t offset, ui
       if (thisBit) {
         int8_t y = offset_y + j;
         if (y >= 0 && y < pHEIGHT) {
-          pn = getPixelNumber(offset + i, offset_y + j);
+          pn = getPixelNumber(offset + i, y);
           if (pn >= 0 && pn < NUM_LEDS) {
             leds[pn] = letterColor;
           }
@@ -982,7 +981,7 @@ int8_t getNextLine(int8_t currentIdx) {
         // textIndecies -> "##", sequenceIdx всегда 1; textIndecies.charAt(1) == '#';
         while (!found && att < cnt) {
           att++;
-          uint8_t idx = random8(1, cnt);
+          uint8_t idx = random8(0, cnt); // AI: textsNotEmpty индексируется с 0 (при cnt == 1 диапазон (1, 1) вырождался)
           char c_idx = textsNotEmpty[idx];
           int8_t t_idx = getTextIndex(c_idx);
           if (t_idx < 0) continue;
@@ -1005,10 +1004,9 @@ int8_t getNextLine(int8_t currentIdx) {
         // Последовательное отображение строк как указано в последовательности в textIndecies - '#12345'
         // здесь 'c' - char - индекс, выдернутый из указанной последовательности в очередной позиции
         nextLineIdx = getTextIndex(c);
-        uint8_t c_idx = sequenceIdx;
         uint16_t checked = 0;
         uint16_t maxCheck = textIndecies.length();         // Проверить - доступен ли текст в указанной строке к отображению?
-        while (!found && checked++ < maxCheck) {           // Fix: явный счётчик вместо сравнения uint8_t c_idx с int16_t sequenceIdx (мог стать -1)
+        while (!found && checked++ < maxCheck) {           // AI: явный счётчик проверок - строк, доступных к показу, в последовательности может не быть
           String text(getTextByIndex(nextLineIdx));
           // Строка должна быть не пустая,
           // Не отключена - в первом символе или наличие макроса {-}?
@@ -1025,9 +1023,12 @@ int8_t getNextLine(int8_t currentIdx) {
           sequenceIdx++;
           if (sequenceIdx >= (int16_t)textIndecies.length()) {
             // перемотать на начало последовательности
-            sequenceIdx = isFirstLineControl() ? 1 : -1;
+            if (!isFirstLineControl()) {
+              sequenceIdx = -1;
+              break;
+            }
+            sequenceIdx = 1;
           }
-          if (c_idx == sequenceIdx) break;
           // Если после перемотки вернулись в позицию с которой начали - строк доступных к показу нет
           c = textIndecies.charAt(sequenceIdx);
           nextLineIdx = getTextIndex(c);
@@ -1680,7 +1681,10 @@ String processDateMacrosInText(const String& text) {
   int8_t   wd = weekday();    // day of the week, Sunday is day 0
   if (wd == 0) wd = 7;        // Sunday is day 7, Monday is day 1;
 
+  uint8_t passes = 0;
   while (true) {
+    if (++passes > 40) return "";   // AI: защита от зацикливания ссылок между строками
+
     // {D} - отображать текущее время в формате 'HH:mm'
     idx = textLine.indexOf("{D}");
     if (idx >= 0) {
@@ -1820,8 +1824,7 @@ String processDateMacrosInText(const String& text) {
 
       //  MMM  - месяц прописью (янв..дек)
       str.clear();
-      str += substitureDateMacros(str);
-      str = getMonthShortString(amnth);
+      str += substitureDateMacros(getMonthShortString(amnth));
       sFmtProcess.replace("MMM", str);
 
       //  MM   - месяц от 01 до 12
@@ -2358,13 +2361,11 @@ void saveTextLine(char index, const String& text) {
   if (ok) {
     file = LittleFS.open(fileName, "w");
     if (file) {
-      size_t len = text.length()+1, lenw = 0;
-      if (len > 1024) len = 1024;
-      char buf[1024];
-      memset(buf, '\0', 1024);
-      text.toCharArray(buf, len);
-      lenw = file.write((uint8_t*)buf, len);
-      ok = lenw == len;
+      size_t str_len = utf8SafeCut(text, 1023);
+      size_t lenw = file.write(reinterpret_cast<const uint8_t*>(text.c_str()), str_len); // AI: пишем без 1 КБ буфера на стеке
+      uint8_t zero = 0;
+      lenw += file.write(&zero, 1);
+      ok = (lenw == str_len + 1);
       file.close();
     } else {
       ok = false;
@@ -2434,7 +2435,7 @@ void rescanTextEvents() {
   // Строка textWithEvents содержит индексы строк, в которых присутствует макрос {P}.
   // Не требуется просматриватьь и обрабатывать все строки - достаточно только строки с наличием макроса {P}
 
-  for (uint16_t i = 0; i < textWithEvents.length(); i++) {
+  for (uint16_t i = 0; i < textWithEvents.length() && moment_idx < MOMENTS_NUM; i++) { // AI: не пишем за пределы массива moments[]
 
     int16_t t_idx = getTextIndex(textWithEvents[i]);
     if (t_idx < 0) continue;
@@ -3115,7 +3116,7 @@ bool importTextLines() {
     while (file.available()) {
       text = readLine(file);
       text.trim();
-      if (text.length() == 0) continue;
+      if (text.length() < 2) continue;
       // Здесь считана строка из файла в формате 'A: текст', где 'A' - индекс строки, ':' разделитель, пробел за ним необязателен
       char ch = text.charAt(0);
       char dv = text.charAt(1);
@@ -3200,11 +3201,7 @@ bool exportTextLines() {
     String text(getTextByIndex(i));
 
     // Буфер должен вмещать строку, + 1 байт - индекс строки + 2 байта - ': ' + 2 байт терминальный символ \r\n
-    int16_t idx = text.indexOf('\n');
-    while (idx >= 0) {
-      text.replace('\n','|');
-      idx = text.indexOf('\n');
-    }
+    text.replace('\n', '|'); // AI: String::replace() заменяет все вхождения за один проход
 
     size_t len_text = text.length(), lenw = 0, lend = len_text + 5;
     // Если текущий буфер недостаточен для размещения строки - выделить новый

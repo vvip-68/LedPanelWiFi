@@ -477,6 +477,9 @@ void setup() {
     FastLED.setMaxPowerInVoltsAndMilliamps(5, CURRENT_LIMIT);
   }
 
+  // AI: построить кэш номеров пикселей для текущей геометрии (карта индексов загружена и sMATRIX_TYPE определён выше, до allocateLeds)
+  buildPixelMap();
+
   // Настройки ленты
   if (!allocateLeds()) {  // leds = new CRGB[NUM_LEDS + 1];
     DEBUGLN(F("ВНИМАНИЕ: массив LEDS не выделен или линии не добавлены - вывод на матрицу невозможен"));
@@ -779,9 +782,6 @@ void setup() {
   TimeProcessor::getInstance().attach_callback(ntpGotTimeCB);
   useNtp ? TimeProcessor::getInstance().enable() : TimeProcessor::getInstance().disable();
   DEBUGLN();
-
-  // AI: построить кэш номеров пикселей для текущей геометрии (карта индексов загружена и sMATRIX_TYPE определён выше, до allocateLeds)
-  buildPixelMap();
 
   #if (USE_POWER == 1)
     if (vPOWER_PIN >= 0) {
