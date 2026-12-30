@@ -9,8 +9,8 @@
     <div class="colors-right">
       <div class="color-view" #colorView></div>
       <div class="buttons">
-        <button class="select" mat-flat-button color="primary" [mat-dialog-close]="color">Выбрать</button>
-        <button class="cancel" mat-flat-button color="primary" (click)="cancel()">Отмена</button>
+        <button class="select" mat-flat-button color="primary" [mat-dialog-close]="color">{{L.$('Выбрать')}}</button>
+        <button class="cancel" mat-flat-button color="primary" (click)="cancel()">{{L.$('Отмена')}}</button>
       </div>
     </div>
   </div>

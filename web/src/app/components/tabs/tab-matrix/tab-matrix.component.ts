@@ -172,7 +172,10 @@ export class TabMatrixComponent extends Base implements OnInit, OnDestroy {
 
   getMatrixSize(): string {
     if (this.radio_idx == 0) {
-      return this.index_files.length == 0 ? '0 x 0' : `${this.index_files[this.index_file].displayText.replace('x', ' x ')}`;
+      // AI: index_file (state.map_idx) может быть ещё не получен или вне списка - раньше было
+      // AI: TypeError: Cannot read properties of undefined (reading 'displayText') в шаблоне
+      const item = this.index_files[this.index_file];
+      return !item ? '0 x 0' : `${item.displayText.replace('x', ' x ')}`;
     }
 
     const w = this.segWidthFormControl.value as number;

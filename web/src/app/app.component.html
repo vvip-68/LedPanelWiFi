@@ -31,7 +31,7 @@
     <div class="connect-wrapper">
       <div class="connect-message">
         <mat-icon class="wifi-sign">wifi</mat-icon>
-        <h1>{{socketService.firstConnect ? (L.loaded ? L.$('Подключение...') : '. . . . . . . . . . . .') : L.$('Соeдинение утеряно...')}}</h1>
+        <h1>{{socketService.firstConnect ? (L.loaded ? L.$('Подключение...') : '. . . . . . . . . . . .') : L.$('Соединение утеряно...')}}</h1>
       </div>
     </div>
   }
@@ -163,10 +163,10 @@
   }
 
   <div class="footer">
-    @if (managementService.state.power && commonService.error.length === 0 && commonService.info.length === 0 && socketService.isConnected && this.selectedTab != 7) {
+    @if (managementService.state.power && commonService.error.length === 0 && commonService.info.length === 0 && socketService.isConnected && !isSetupTabSelected()) {
       <div class="version" (click)="showEffectInformation(2000)">{{managementService.state.version}}</div>
     }
-    @if (managementService.state.power && commonService.error.length === 0 && commonService.info.length === 0 && socketService.isConnected && this.selectedTab == 7) {
+    @if (managementService.state.power && commonService.error.length === 0 && commonService.info.length === 0 && socketService.isConnected && isSetupTabSelected()) {
       <div class="stats">{{getUptimeAndMemoryUsage()}}</div>
     }
     @if (managementService.state.power && commonService.error.length === 0 && commonService.info.length === 0 && !socketService.isConnected) {

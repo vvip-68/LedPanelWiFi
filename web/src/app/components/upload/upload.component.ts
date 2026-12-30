@@ -51,6 +51,14 @@ export class UploadFileComponent extends Base implements OnInit {
     };
   }
 
+  override ngOnDestroy() {
+    // AI: uploader - общий экземпляр (FileUploaderWrapper, providedIn root), поэтому обработчик
+    // AI: снимается при закрытии диалога: иначе свойство остаётся и держит ссылку на уничтоженный компонент.
+    // AI: delete возвращает пустой метод прототипа FileUploader.onCompleteAll()
+    delete (this.uploader as Partial<FileUploader>).onCompleteAll;
+    super.ngOnDestroy();
+  }
+
   uploadFile() {
     this.uploader.onBuildItemForm = (fileItem: any, form: any) => {
       form.append('folder', this.folder);

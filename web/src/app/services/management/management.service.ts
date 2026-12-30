@@ -150,7 +150,8 @@ export class ManagementService extends Base implements OnDestroy {
 
     timer(this.checkInterval, this.checkInterval).pipe(takeUntil(this.destroy$)).subscribe(() => {
       // Повторно запросить неполученные ключи, если от устройства нет сообщений дольше интервала проверки (мс)
-      if (!isNullOrUndefinedOrEmpty(this.stateValues) && Date.now() - this.last_message_time > this.checkInterval) {
+      // AI: проверка была по Map (!isNullOrUndefinedOrEmpty всегда false - непустой объект), нужно size
+      if (this.stateValues.size > 0 && Date.now() - this.last_message_time > this.checkInterval) {
         let req = '';
         for (const key of this.stateValues.keys()) {
           if (!this.stateValues.get(key)) {
@@ -195,16 +196,14 @@ export class ManagementService extends Base implements OnDestroy {
         continue;
       } else
       if (args.startsWith('`>`')) {
-        let prev = this.parts.get(key) + args.substring(3);
+        // AI: без ?? '' к undefined приклеивалось "undefined" (продолжение пришло раньше начала)
+        const prev = (this.parts.get(key) ?? '') + args.substring(3);
         this.parts.set(key, prev);
         continue;
       } else
       if (args.startsWith('`#`')) {
-        args = this.parts.get(key) + args.substring(3);
+        args = (this.parts.get(key) ?? '') + args.substring(3);
         this.parts.delete(key);
-        console.log(`json="{${key}":"${args}"}`);
-      } else {
-        console.log('json=\'%s\'', data);
       }
 
       this.stateValues.set(key, true);
@@ -285,37 +284,11 @@ export class ManagementService extends Base implements OnDestroy {
         // --- Список звуков будильника в формате строки имен, разделенных запятыми
         case 'S1':
         case 'CRS1': {
-          let key2 = key;
-          // Если пришла контрольная сумма списка звуков будильника...
-          if (key2 === 'CRS1') {
-            // ... проверить что она не пустая и совпадает с сохраненной в localStorage
-            const crc = window.localStorage['CRS1'];
-            const list = window.localStorage['S1'];
-            if (isNullOrUndefinedOrEmpty(list) || isNullOrUndefinedOrEmpty(crc) || crc !== args) {
-              window.localStorage['CRS1'] = args;
-              this.getKeys('S1');
-              return;
-            } else {
-              args = list;
-              key2 = 'S1';
-            }
-          }
-
-          // Если пришел список звуков будильника или он был извлечен из хранилища localStorage...
-          if (key2 === 'S1') {
-            // Сохранить его в локальном хранилище
-            window.localStorage['S1'] = args;
-            // Разобрать список в массив
-            let idx = 0;
-            const parts = clearBraces(args).split(',');
-            this.alarm_sounds = [];
-            for (const part of parts) {
-              this.alarm_sounds.push(new ComboBoxItem(part, idx++));
-            }
-            this.alarm_sounds$.next(this.alarm_sounds);
-            this.stateKey$.next(cmd);
-          }
-
+          const items = this.processSoundList('S1', cmd, args);
+          if (!items) return;
+          this.alarm_sounds = items;
+          this.alarm_sounds$.next(this.alarm_sounds);
+          this.stateKey$.next(cmd);
           break;
         }
 
@@ -323,37 +296,11 @@ export class ManagementService extends Base implements OnDestroy {
         // --- Список звуков рассвета в формате строки имен, разделенных запятыми
         case 'S2':
         case 'CRS2': {
-          // Если пришла контрольная сумма списка звуков рассвета...
-          let key2 = key;
-          if (key2 === 'CRS2') {
-            // ... проверить что она не пустая и совпадает с сохраненной в localStorage
-            const crc = window.localStorage['CRS2'];
-            const list = window.localStorage['S2'];
-            if (isNullOrUndefinedOrEmpty(list) || isNullOrUndefinedOrEmpty(crc) || crc !== args) {
-              window.localStorage['CRS2'] = args;
-              this.getKeys('S2');
-              return;
-            } else {
-              args = list;
-              key2 = 'S2';
-            }
-          }
-
-          // Если пришел список звуков рассвета или он был извлечен из хранилища localStorage...
-          if (key2 === 'S2') {
-            // Сохранить его в локальном хранилище
-            window.localStorage['S2'] = args;
-            // Разобрать список в массив
-            let idx = 0;
-            const parts = clearBraces(args).split(',');
-            this.dawn_sounds = [];
-            for (const part of parts) {
-              this.dawn_sounds.push(new ComboBoxItem(part, idx++));
-            }
-            this.dawn_sounds$.next(this.dawn_sounds);
-            this.stateKey$.next(cmd);
-          }
-
+          const items = this.processSoundList('S2', cmd, args);
+          if (!items) return;
+          this.dawn_sounds = items;
+          this.dawn_sounds$.next(this.dawn_sounds);
+          this.stateKey$.next(cmd);
           break;
         }
 
@@ -361,49 +308,25 @@ export class ManagementService extends Base implements OnDestroy {
         // --- Список звуков нотификации в формате строки имен, разделенных запятыми
         case 'S3':
         case 'CRS3': {
-          // Если пришла контрольная сумма списка звуков рассвета...
-          let key2 = key;
-          if (key2 === 'CRS3') {
-            // ... проверить что она не пустая и совпадает с сохраненной в localStorage
-            const crc = window.localStorage['CRS3'];
-            const list = window.localStorage['S3'];
-            if (isNullOrUndefinedOrEmpty(list) || isNullOrUndefinedOrEmpty(crc) || crc !== args) {
-              window.localStorage['CRS3'] = args;
-              this.getKeys('S3');
-              return;
-            } else {
-              args = list;
-              key2 = 'S3';
-            }
-          }
-
-          // Если пришел список звуков рассвета или он был извлечен из хранилища localStorage...
-          if (key2 === 'S3') {
-            // Сохранить его в локальном хранилище
-            window.localStorage['S3'] = args;
-            // Разобрать список в массив
-            let idx = 0;
-            const parts = clearBraces(args).split(',');
-            this.notify_sounds = [];
-            for (const part of parts) {
-              this.notify_sounds.push(new ComboBoxItem(part, idx++));
-            }
-            this.notify_sounds$.next(this.notify_sounds);
-            this.stateKey$.next(cmd);
-          }
+          const items = this.processSoundList('S3', cmd, args);
+          if (!items) return;
+          this.notify_sounds = items;
+          this.notify_sounds$.next(this.notify_sounds);
+          this.stateKey$.next(cmd);
           break;
         }
 
         case 'TY': {
           // 12:C > text
-          let line_idx = -1;
           let line_text = '';
           let idx = args.indexOf(':');
           if (idx > 0) {
-            line_idx = Number(args.substring(0, idx));
-            if (line_idx >= 0) {
+            const line_idx = Number(args.substring(0, idx));
+            // AI: проверялась позиция '>' в строке (idx), а не индекс строки line_idx -
+            // AI: при line_idx >= text_lines.length запись уходила за пределы массива
+            if (line_idx >= 0 && line_idx < this.text_lines.length) {
               idx = args.indexOf('>');
-              if (idx > 0 && idx < this.text_lines.length) {
+              if (idx > 0) {
                 line_text = args.substring(idx + 1).trim();
                 this.text_lines[line_idx] = line_text;
                 this.state.text_edit = args;
@@ -467,6 +390,31 @@ export class ManagementService extends Base implements OnDestroy {
     }
   }
 
+  // AI: общий разбор пары "список звуков / его CRC" (S1/CRS1, S2/CRS2, S3/CRS3) вместо трёх копий блока.
+  // AI: возвращает null, если CRC не совпала с localStorage и список запрошен у устройства -
+  // AI: вызывающий код делает return (как и прежде: ключ не отмечается полученным и запрос повторится)
+  private processSoundList(listKey: string, cmd: string, args: string): Array<ComboBoxItem> | null {
+    if (cmd !== listKey) {
+      // Пришла контрольная сумма списка - проверить, что она не пустая и совпадает с сохраненной в localStorage
+      const crc = window.localStorage[cmd];
+      const list = window.localStorage[listKey];
+      if (isNullOrUndefinedOrEmpty(list) || isNullOrUndefinedOrEmpty(crc) || crc !== args) {
+        window.localStorage[cmd] = args;
+        this.getKeys(listKey);
+        return null;
+      }
+      args = list;
+    }
+    // Пришёл список или он был извлечён из localStorage - сохранить и разобрать в массив
+    window.localStorage[listKey] = args;
+    let idx = 0;
+    const items: Array<ComboBoxItem> = [];
+    for (const part of clearBraces(args).split(',')) {
+      items.push(new ComboBoxItem(part, idx++));
+    }
+    return items;
+  }
+
   private sortComboBoxItems(array: Array<ComboBoxItem>): Array<ComboBoxItem> {
     return  array.sort((a,b) => { return a.displayText > b.displayText ? 1 : (a.displayText === b.displayText ? 0 : -1)});
   }
@@ -477,8 +425,7 @@ export class ManagementService extends Base implements OnDestroy {
     let args = { };
     try { args = JSON.parse(data); } catch (e) { }
 
-    console.log(topic, data, args);
-
+    // AI: отладочный console.log(topic, data, args) убран - вызывался на каждое сообщение сокета
     switch (topic) {
       // уведомления об ошибке клиенту
       // {
@@ -494,7 +441,7 @@ export class ManagementService extends Base implements OnDestroy {
 
       // отправка запрошенных данных клиенту, в ответ на полученную команду, например '$6 7
       case WS.ON.DATA: {
-        console.log(data);
+        // AI: отладочный лог данных убран
         break;
       }
 

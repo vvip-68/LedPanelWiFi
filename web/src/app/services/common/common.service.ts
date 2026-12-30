@@ -28,7 +28,7 @@ export class CommonService extends Base implements OnDestroy {
     this.info = '';
     this.error = '';
 
-    if (type == MessageType.INFO) {
+    if (type === MessageType.INFO) {
       this.info = message ?? '';
     } else {
       this.error = message ?? '';
@@ -46,8 +46,8 @@ export class CommonService extends Base implements OnDestroy {
 // ---------------- Input checkers ----------------
 
   checkLength($event: KeyboardEvent, number: number) {
-    // @ts-ignore
-    const value = $event.target?.value;
+    // AI: каст вместо @ts-ignore и защита от отсутствующего target/value (было value.length на undefined)
+    const value = ($event.target as HTMLInputElement | null)?.value ?? '';
     const allow = $event.key === "ArrowRight" || $event.key === "ArrowLeft" || $event.key === "ArrowUp" || $event.key === "ArrowDown" || $event.key === "Backspace" || $event.key === "Delete" || $event.key === "Home" || $event.key === "End";
     if (value.length >= number && !allow) $event.preventDefault();
   }

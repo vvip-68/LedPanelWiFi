@@ -1,10 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
-import { MatDialogRef} from '@angular/material/dialog';
 import { MatSlideToggleChange, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { debounceTime, takeUntil } from 'rxjs';
 import { distinctUntilChanged } from 'rxjs/operators';
-import { ColorPickerComponent } from './components/color-picker/color-picker.component';
 import { CommonService, MessageType } from './services/common/common.service';
 import {getUptime, isNullOrUndefined, isNullOrUndefinedOrEmpty} from './services/helper';
 import { LanguagesService } from './services/languages/languages.service';
@@ -67,8 +65,6 @@ export class AppComponent extends Base implements OnInit, OnDestroy {
   private uptime: number = 0;
 
   private freeMemory: number = 0;
-
-  private colorDialogRef: MatDialogRef<ColorPickerComponent> | null = null;
 
   constructor(@Inject(DOCUMENT) private document: Document,
               public socketService: WebsocketService,
@@ -134,6 +130,17 @@ export class AppComponent extends Base implements OnInit, OnDestroy {
 
   isInitialized(): boolean {
     return !isNullOrUndefined(this.managementService.state.e131_streaming);
+  }
+
+  // AI: индекс вкладки "Настройки": 0 Эффекты, 1 Тексты, 2 Часы, 3 Будильник, 4 Режимы,
+  // AI: 5 и 6 - Рисование и Игры (видны только после инициализации и вне стрима E1.31), затем Настройки.
+  // AI: раньше в шаблоне сравнивалось с жёстким 7 - при скрытых вкладках футер "Настройки" показывал версию
+  get setupTabIndex(): number {
+    return 5 + (this.isInitialized() && !this.isStreaming() ? 2 : 0);
+  }
+
+  isSetupTabSelected(): boolean {
+    return this.selectedTab === this.setupTabIndex;
   }
 
   getUptimeAndMemoryUsage() {

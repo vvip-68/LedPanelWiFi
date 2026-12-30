@@ -20,7 +20,6 @@ import {MatSelectModule} from '@angular/material/select';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 import {HttpClient, HttpHeaders} from "@angular/common/http";
-import {stripComments} from "jsonc-parser";
 import {Base} from "../../base.class";
 
 @Component({
@@ -212,7 +211,8 @@ export class TabClockComponent extends Base implements OnInit, OnDestroy {
     const filePath = `a/tz-${this.L.lang}.json`;
     const headers = new HttpHeaders();
     this.httpClient.get(filePath, {headers, responseType: 'text'})
-      .pipe(map(response => JSON.parse(stripComments(<string>response))))
+      // AI: файлы a/tz-*.json без комментариев, stripComments (jsonc-parser) больше не нужен
+      .pipe(map(response => JSON.parse(<string>response)))
       .subscribe({
         next: (data) => {
           //  {

@@ -5,13 +5,12 @@ import {LanguagesService} from '../../../services/languages/languages.service';
 import {ManagementService} from '../../../services/management/management.service';
 import {WebsocketService} from '../../../services/websocket/websocket.service';
 import {FormControl, FormsModule, ReactiveFormsModule, Validators} from "@angular/forms";
-import {AppErrorStateMatcher, isNullOrUndefinedOrEmpty, rangeValidator, replaceAll} from "../../../services/helper";
+import {AppErrorStateMatcher, isNullOrUndefinedOrEmpty, isValidDate, rangeValidator, replaceAll} from "../../../services/helper";
 import {distinctUntilChanged} from "rxjs/operators";
 import {RGBA} from "ngx-color";
 import {ColorPickerComponent} from "../../color-picker/color-picker.component";
 import {MatDialog, MatDialogRef} from "@angular/material/dialog";
 import {ComboBoxItem} from "../../../models/combo-box.model";
-import {isValidDate} from "rxjs/internal/util/isDate";
 import {MatDatepickerModule} from '@angular/material/datepicker';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatIconModule} from '@angular/material/icon';
@@ -26,7 +25,8 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatSlideToggleModule} from '@angular/material/slide-toggle';
 import {Base} from "../../base.class";
 import {MatCheckbox} from '@angular/material/checkbox';
-import * as FileSaver from 'file-saver';
+import {provideNativeDateAdapter} from '@angular/material/core';
+import {saveAs} from 'file-saver';
 import {FileUploadModule} from "ng2-file-upload";
 import {FileUploaderWrapper} from "../../../services/file.uploader.wrapper";
 import {ConfirmationDialogComponent} from "../../confirmation-dialog/confirmation-dialog.component";
@@ -59,6 +59,9 @@ export class TextButtonItem {
     MatCheckbox,
     FileUploadModule,
   ],
+  // AI: адаптер дат для mat-datepicker раньше давал MatNativeDateModule из main.ts (грузился сразу);
+  // AI: теперь он подключается только вместе с этой вкладкой
+  providers: [provideNativeDateAdapter()],
 })
 export class TabTextsComponent extends Base implements OnInit, OnDestroy {
 
@@ -259,7 +262,7 @@ export class TabTextsComponent extends Base implements OnInit, OnDestroy {
                     .subscribe({
                       next: file_data => {
                           const file = new File([file_data], fileName, { type: 'application/x-www-form-urlencoded; charset=UTF-8' });
-                          FileSaver.saveAs(file);
+                          saveAs(file);
                       },
                       error: error => this.socketService.handleError(this, `Не удалось загрузить файл ${fileName}`, error)
                     });
@@ -558,11 +561,12 @@ export class TabTextsComponent extends Base implements OnInit, OnDestroy {
     if (!this.dateApplied) return;
     const dateS1 = new Date(this.dateS1.nativeElement.value);
     const dateS2 = new Date(this.dateS2.nativeElement.value);
-    if (isValidDate(dateS1) && isValidDate(dateS1)) {
+    // AI: проверялись обе даты по dateS1 - исправлена опечатка, вторая дата (dateS2) не проверялась
+    if (isValidDate(dateS1) && isValidDate(dateS2)) {
       // formatter:off
       this.putMacrosInText(`{S${dateS1.getDate().toString().padStart(2, '0')}.${(dateS1.getMonth() + 1).toString().padStart(2, '0')}.${dateS1.getFullYear().toString().padStart(4, '0')} 0:00#` +
         `${dateS2.getDate().toString().padStart(2, '0')}.${(dateS2.getMonth() + 1).toString().padStart(2, '0')}.${dateS2.getFullYear().toString().padStart(4, '0')} 23:59}`);
-      // formatter:oт
+      // formatter:on
     }
   }
 

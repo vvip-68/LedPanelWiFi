@@ -1,10 +1,10 @@
-<div class="card" #card
+<div class="card"
      [style.pointer-events]="disabled ? 'none' : 'auto'"
-     [ngClass]="{'disabled': disabled, 'active': isActive}"
+     [ngClass]="getCardClasses()"
      [matTooltip]="tooltip" matTooltipPosition="below"
      (click)="doSetCommand()">
   <mat-icon [ngClass]="getIconClass()">{{getIcon()}}</mat-icon>
   @if (config.mode === actionType.BRIGHT) {
-    <div #indicator [ngClass]="getIndicatorClass()"></div>
+    <div [ngClass]="getIndicatorClass()"></div>
   }
 </div>

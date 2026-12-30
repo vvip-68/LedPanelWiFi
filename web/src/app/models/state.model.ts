@@ -13,7 +13,7 @@ export interface IStateModel {
   supportE131: boolean;            // E0 - устройство поддерживает групповую синхронизацию по протоколу E1.31 - USE_E131
   supportSD: boolean;              // SZ - устройство поддерживает SD-карту - USE_SD
   supportButton: boolean;          // UB - устройство поддерживает кнопку USE_BUTTON
-  supportPower: boolean;           // PZ0 - устройство поддерживает управление питанием мaтрицы USE_POWER
+  supportPower: boolean;           // PZ0 - устройство поддерживает управление питанием матрицы USE_POWER
   supportAlarmPower: boolean;      // PZ1 - устройство поддерживает линию управления питанием по включению будильника USE_ALARM
   supportAuxPower: boolean;        // PZ2 - устройство поддерживает дополнительную линию управления питанием USE_AUX
   brightness: number;              // BR - Текущая яркость
@@ -93,7 +93,7 @@ export interface IStateModel {
   clock_allow_vertical: boolean;   // CV	- CV:X - доступны вертикальные часы allowVertical
   clock_use_overlay: boolean;      // CE	- CE:X - оверлей часов вкл/выкл, где Х = 0 - выкл; 1 - вкл (использовать часы в эффектах) "X" - недоступно (!(allowVertical || allowHorizontal))
   clock_orientation: number;       // CO	-	CO:X - ориентация часов: 0 - горизонтально, 1 - вертикально
-  clock_color_mode: number;        // CС	-	CС:X - режим цвета часов оверлея: 0,1,2
+  clock_color_mode: number;        // CC	-	CC:X - режим цвета часов оверлея: 0,1,2
   clock_size: number;              // CK	-	CK:X - размер горизонтальных часов, где Х = 0 - авто; 1 - малые 3x5; 2 - большие 5x7
   clock_show_variant: number;      // CSV - CSV:X - флаги варианта размещения часов/календаря/температуры на поле матрицы
   clock_show_alignment: number;    // CSA - CSA:X - флаги варианта выравнивания часов/календаря/температуры в области отображения
@@ -106,7 +106,7 @@ export interface IStateModel {
   clock_show_temp: boolean;        // DW	- DW:X - показывать температуру вместе с малыми часами 0-нет, 1-да
   clock_temp_color_day: boolean;   // WC	- WC:X - показывать цветную температуру днем 0-нет, 1-да
   clock_temp_color_night: boolean; // WN	- WN:X - показывать цветную температуру ночью 0-нет, 1-да
-  clock_night_color: number;       // NC	- NС:Х - цвет ночных часов, где Х = 0 - R; 1 - G; 2 - B; 3 - C; 4 - M; 5 - Y;
+  clock_night_color: number;       // NC	- NC:Х - цвет ночных часов, где Х = 0 - R; 1 - G; 2 - B; 3 - C; 4 - M; 5 - Y;
   clock_use_ntp: boolean;          // NP	- NP:Х - использовать NTP, где Х = 0 - выкл; 1 - вкл
   clock_ntp_server: string;        // NS	- NS:текст - сервер NTP
   clock_time_zone: string;         // NZ	- NZ:текст - правило часовой зоны
@@ -114,13 +114,13 @@ export interface IStateModel {
   clock_scroll_speed: number;      // SC	- SC:число - скорость смещения часов оверлея
   clock_dot_width: number;         // CD  - CD:число - ширина точки в больших часах 2 или 1
   clock_dot_space: number;         // CS  - CS:X - наличие пробела между разделительной точкой больших часов и окружающими цифрами 0-нет, 1-да
-  clock_offset_x: number;          // СX  - CX:число - смещение часов по оси X
-  clock_offset_y: number;          // СY  - CY:число - смещение часов по оси Y
-  temp_offset_x: number;           // СXT - СXT:число - смещение температуры по оси X
-  temp_offset_y: number;           // СYT - СYT:число - смещение температуры по оси Y
-  calendar_offset_x: number;       // СXC - СXC:число - смещение календаря по оси X
-  calendar_offset_y: number;       // СYC - СYC:число - смещение календаря по оси Y
-  text_offset_y: number;           // СYL - СYL:число - смещение бегущей строки по оси Y
+  clock_offset_x: number;          // CX  - CX:число - смещение часов по оси X
+  clock_offset_y: number;          // CY  - CY:число - смещение часов по оси Y
+  temp_offset_x: number;           // CXT - CXT:число - смещение температуры по оси X
+  temp_offset_y: number;           // CYT - CYT:число - смещение температуры по оси Y
+  calendar_offset_x: number;       // CXC - CXC:число - смещение календаря по оси X
+  calendar_offset_y: number;       // CYC - CYC:число - смещение календаря по оси Y
+  text_offset_y: number;           // CYL - CYL:число - смещение бегущей строки по оси Y
   text_color_mode: number;         // CT  - CT:X - режим цвета текстовой строки: 0 - монохром, 1 - радуга, 2 - каждая буква своим цветом
   text_use_overlay: boolean;       // TE  - TE:X - оверлей текста бегущей строки вкл/выкл, где Х = 0 - выкл; 1 - вкл (использовать бегущую строку в эффектах)
   text_interval: number;           // TI  - TI:число - интервал отображения текста бегущей строки
@@ -430,10 +430,12 @@ export class StateModel implements IStateModel {
       case 'FM':   return this.freeMemory;
       case 'CL':   return this.color;
       case 'NW':   return this.ssid;
-      case 'NA':   return this.password;
+      // AI: 'NA' - старое имя ключа пароля, 'NX' - текущее
+      case 'NA':
       case 'NX':   return this.password;
       case 'IP':   return this.ip;
-      case 'IPС':  return this.ipc;
+      // AI: здесь была кириллическая 'С' (U+0421), ключ 'IPC' с латинской C не находился
+      case 'IPC':  return this.ipc;
       case 'DH':   return this.useDHCP;
       case 'AN':   return this.apName;
       case 'AB':   return this.apPass;

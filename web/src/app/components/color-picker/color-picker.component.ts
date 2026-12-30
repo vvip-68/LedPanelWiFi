@@ -5,6 +5,7 @@ import {TinyColor} from "@ctrl/tinycolor";
 import { MatButtonModule } from '@angular/material/button';
 import { ColorHueModule } from 'ngx-color/hue';
 import { ColorChromeModule } from 'ngx-color/chrome';
+import {LanguagesService} from "../../services/languages/languages.service";
 
 @Component({
     selector: 'app-color-picker',
@@ -39,7 +40,8 @@ export class ColorPickerComponent implements OnInit {
   colorHSV!: HSVA;
 
   constructor(public dialogRef: MatDialogRef<ColorPickerComponent>,
-              @Inject(MAT_DIALOG_DATA) private data: any) {
+              @Inject(MAT_DIALOG_DATA) private data: any,
+              public L: LanguagesService) {
   }
 
   ngOnInit(): void {

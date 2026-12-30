@@ -35,7 +35,7 @@ export class PluggerComponent extends Base implements OnInit, OnDestroy {
   @Input()  direction: number = -1;
   @Output() directionChange = new EventEmitter<number>();
   @Input()  disabled: boolean = false;
-  // @formatter:oт
+  // @formatter:off
 
   constructor(public L: LanguagesService) {
     super();

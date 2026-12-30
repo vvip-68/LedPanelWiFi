@@ -422,9 +422,8 @@
   transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-.effect-list.cdk-drop-list-dragging .card-drop-item:not(.cdk-drag-placeholder) {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
+/* AI: удалено правило .effect-list.cdk-drop-list-dragging .card-drop-item - класса card-drop-item
+   AI: нет в шаблоне (у элементов cdkDrag другой класс) */
 
 /* Responsive Styles */
 @media screen and (max-width: 460px) {

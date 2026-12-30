@@ -17,17 +17,13 @@ export function isNullOrUndefinedOrEmpty(value: string | object): boolean {
   return isNullOrUndefined(value) || (value === '' || (Array.isArray(value) && value.length === 0));
 }
 
-export function replaceAll(value: string, search: string, replace: string): string {
-  return value.split(search).join(replace);
+// AI: локальная замена импорта из внутренностей rxjs (rxjs/internal/util/isDate)
+export function isValidDate(value: any): value is Date {
+  return value instanceof Date && !isNaN(value.getTime());
 }
 
-export function isEmptyObject(obj: object): boolean {
-  for (const key in obj) {
-    if (obj.hasOwnProperty(key)) {
-      return false;
-    }
-  }
-  return true;
+export function replaceAll(value: string, search: string, replace: string): string {
+  return value.split(search).join(replace);
 }
 
 export function clearBraces(value: string): string {
@@ -65,8 +61,10 @@ export function rangeValidator(min: number, max: number): ValidatorFn {
 
 export function lengthValidator(min: number, max: number): ValidatorFn {
   return (control: AbstractControl): { [key: string]: boolean } | null => {
+    // AI: пустое значение не валидируем - раньше value.toString() падал на null/undefined
+    if (isNullOrUndefined(control.value)) return null;
     const str = control.value.toString();
-    if (control.value !== undefined && (str.length < min || str.length > max)) {
+    if (str.length < min || str.length > max) {
       return {'length': true};
     }
     return null;
@@ -89,23 +87,13 @@ export function isValidIPv4(str: string) {
   return regExp.test(str);
 }
 
-export function makeid(length: number) {
-  let result = '';
-  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  const charactersLength = characters.length;
-  let counter = 0;
-  while (counter < length) {
-    result += characters.charAt(Math.floor(Math.random() * charactersLength));
-    counter += 1;
-  }
-  return result;
-}
-
 export function validateCharacters(message: string): ValidatorFn {
   return formControl => {
-    const obj = formControl.value;
+    // AI: пустое значение не валидируем - раньше obj.length падал на null/undefined
+    if (isNullOrUndefined(formControl.value)) return null;
+    const value = formControl.value.toString();
     const regExp = /^[\s\w?<>.,\\/|+=:;№'"`~!@#$%^&*(){}\[\]_-]+$/;
-    return !regExp.test(formControl.value) && obj.length > 0 ? { ['invalidChars']: message } : null;
+    return !regExp.test(value) && value.length > 0 ? { ['invalidChars']: message } : null;
   };
 }
 
@@ -117,8 +105,8 @@ export function convertTimeTo24(time: string): string {
   time = time.replace(' ', ':');
   const [hh, mm, pm] = time.split(':');
   const isPM = pm === 'PM';
-  let h = Number(hh) + (isPM ? 12 : 0);
-  if (h > 23) h -= 24;
+  // AI: 12:xx PM - полдень (12), 12:xx AM - полночь (0); раньше 12 PM давало 0, а 12 AM - 12
+  const h = Number(hh) % 12 + (isPM ? 12 : 0);
 
   return `${h}:${mm}`;
 }

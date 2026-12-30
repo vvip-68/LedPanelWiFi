@@ -16,27 +16,8 @@
     filter: drop-shadow(0px 0px 6px var(--card-box-shadow));
   }
 
-  &.card_ps {
-    height: 50px;
-    width: 50px;
-  }
-
-  &.card_br {
-    height: 50px;
-    width: 50px;
-  }
-
-  @media screen and (max-width: 460px) {
-    &.card_ps {
-      height: 44px;
-      width: 44px;
-    }
-
-    &.card_br {
-      height: 44px;
-      width: 44px;
-    }
-  }
+  // AI: удалены &.card_ps и &.card_br (с media-блоком) - классы card_ps/card_br не встречаются
+  // AI: ни в шаблонах, ни в коде (ни в приложении, ни в библиотеках)
 
   .power {
     width: 30px;

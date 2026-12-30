@@ -21,11 +21,17 @@
 // hue. Available color palettes: https://material.io/design/color/
 $light-primary: mat.m2-define-palette(mat.$m2-blue-palette, 700, 400, 900);
 $light-accent: mat.m2-define-palette(mat.$m2-teal-palette, 500, 300, 700);
-$light-warn: mat.m2-define-palette(mat.$m2-red-palette, 500, 300, 700);
 
 $dark-primary: mat.m2-define-palette(mat.$m2-indigo-palette, 700, 500, 900);
 $dark-accent: mat.m2-define-palette(mat.$m2-blue-palette, 400, 200, 700);
-$dark-warn: mat.m2-define-palette(mat.$m2-red-palette, 700, 400, 900);
+
+// AI: палитра warn в приложении не используется: у компонентов Material цвет по умолчанию - accent
+// AI: (checkbox, radio, button, slide-toggle) или primary, явных color="warn" нет ни в шаблонах, ни в
+// AI: ngx-mat-timepicker/ngx-color. warn приравнен к primary: правила .mat-warn тогда полностью
+// AI: повторяют .mat-primary и почти не увеличивают styles-*.css.gz (в data/web стили лежат в gzip).
+// AI: Понадобится отдельный warn - вернуть mat.m2-define-palette(mat.$m2-red-palette, ...).
+$light-warn: $light-primary;
+$dark-warn: $dark-primary;
 
 // Create the theme object. A theme consists of configurations for individual
 // theming systems such as "color" or "typography".
@@ -52,8 +58,8 @@ $dark-theme: mat.m2-define-dark-theme((
 :root {
   //@include mat.all-component-themes($light-theme);
 
-  @include mat.elevation-classes();
-  @include mat.app-background();
+  // AI: elevation-classes() и app-background() уже вызваны выше на верхнем уровне (:root/body),
+  // AI: внутри :root и .dark-theme они давали те же правила повторно
   @include mat.button-theme($light-theme);
   @include mat.toolbar-theme($light-theme);
   @include mat.tooltip-theme($light-theme);
@@ -73,15 +79,14 @@ $dark-theme: mat.m2-define-dark-theme((
 .dark-theme {
   //@include mat.all-component-colors($dark-theme);
 
-  @include mat.elevation-classes();
-  @include mat.app-background();
   @include mat.button-color($dark-theme);
   @include mat.toolbar-color($dark-theme);
   @include mat.tooltip-color($dark-theme);
   @include mat.slide-toggle-color($dark-theme);
   @include mat.slider-color($dark-theme);
   @include mat.checkbox-color($dark-theme);
-  @include mat.select-theme($dark-theme);
+  // AI: было select-theme() - в .dark-theme повторяло базовые (не зависящие от темы) токены select
+  @include mat.select-color($dark-theme);
   @include mat.input-color($dark-theme);
   @include mat.tabs-color($dark-theme);
   @include mat.radio-color($dark-theme);

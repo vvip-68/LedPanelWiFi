@@ -4,8 +4,6 @@
 // Styles for the docs app that are based on the current theme.
 @mixin theme($theme, $isDark: false) {
   $primary: map.get($theme, primary);
-  $accent: map.get($theme, accent);
-  $warn: map.get($theme, warn);
   $background: map.get($theme, background);
   $foreground: map.get($theme, foreground);
 
@@ -31,18 +29,9 @@
   --mdc-plain-tooltip-supporting-text-size: 13px;
   --mdc-fab-container-shape: 50%;
 
-  :root .mat-mdc-slider.mat-primary {
-    --mdc-slider-handle-color: #42a5f5;
-    --mdc-slider-focus-handle-color: #42a5f5;
-    --mdc-slider-hover-handle-color: #42a5f5;
-    --mdc-slider-active-track-color: #007af1;
-    --mdc-slider-inactive-track-color: #007af1;
-    --mdc-slider-with-tick-marks-active-container-color: #fff;
-    --mdc-slider-with-tick-marks-inactive-container-color: #42a5f5;
-    --mat-mdc-slider-ripple-color: #42a5f5;
-    --mat-mdc-slider-hover-ripple-color: rgba(25, 118, 210, 0);
-    --mat-mdc-slider-focus-ripple-color: rgba(25, 118, 210, 0);
-  }
+  // AI: блок ":root .mat-mdc-slider.mat-primary" удалён: этот mixin вызывается внутри :root{} и
+  // AI: .dark-theme{}, поэтому селектор получался ":root :root ..." / ".dark-theme :root ..." и не
+  // AI: применялся никогда. Цвета слайдера задают темы Material (styles.scss) и general.scss.
 
   @if $isDark {
     --card-border-color: #858585;
@@ -132,7 +121,7 @@
     --card-icon-disabled-color: rgba(0, 0, 0, 0.4);
     --card-icon-fill-color: rgba(0, 0, 0, 0.6);
     --card-icon-active-color: #ffa4a4;
-    --color-picker-background: #ааа;
+    --color-picker-background: #aaa;
     --color-picker-border: rgba(0, 0, 0, .2);
     --section-title-color: #1976d2;
     --power-ON: #00dcff;

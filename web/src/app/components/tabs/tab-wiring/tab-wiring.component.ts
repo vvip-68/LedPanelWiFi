@@ -63,14 +63,6 @@ interface Assignment {
     ReactiveFormsModule,
     MatButtonModule,
     NgOptimizedImage,
-    NgOptimizedImage,
-    NgOptimizedImage,
-    NgOptimizedImage,
-    NgOptimizedImage,
-    NgOptimizedImage,
-    NgOptimizedImage,
-    NgOptimizedImage,
-    NgOptimizedImage,
   ],
 })
 
@@ -83,7 +75,7 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
   // MZ	MZ:X	        прошивка поддерживает MP3 плеер 0-нет, 1-да
   // SZ SZ:X          поддержка прошивкой функционала SD карты в системе - USE_SD: Х = 0 - USE_SD = 0; USE_SD = 1
   // TM	TM:X	        в системе присутствует индикатор TM1637, где Х = 0 - нет; 1 - есть
-  // UB	UВ:X	        прошивка поддерживает кнопку USE_BUTTON == 1 - 0 - выключено; 1 - включено
+  // UB	UB:X	        прошивка поддерживает кнопку USE_BUTTON == 1 - 0 - выключено; 1 - включено
 
   // 2306:U P S L     подключение матрицы линии 1; U: 1/0 - вкл/выкл; P - GPIO пин; S - старт индекс; L - длина участка
   // 2307:U P S L     подключение матрицы линии 1; U: 1/0 - вкл/выкл; P - GPIO пин; S - старт индекс; L - длина участка
@@ -1187,7 +1179,7 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     //         Px - пин GPIO, на который назначен вывод сигнала на матрицу для линии х
     //         Sx - начальный индекс в цепочке светодиодов (в массиве leds) с которого начинается вывод на матрицу с линии x
     //         Lx - длина цепочки светодиодов, подключенной к линии x
-    //         Сx - порядок цвета светодиодов, подключенной к линии x
+    //         Cx - порядок цвета светодиодов, подключенной к линии x
     // Отправляются только линии из this.lines: у ESP32-C3/C5/C6 их 2 (линии 3 и 4 не поддерживаются)
     this.lines.forEach((line) => {
       const pin = line.pin.gpio;

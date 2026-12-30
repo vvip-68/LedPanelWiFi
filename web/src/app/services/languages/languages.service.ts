@@ -1,6 +1,5 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import {Injectable, OnDestroy, OnInit} from '@angular/core';
-import {stripComments} from 'jsonc-parser';
 import {map} from 'rxjs/operators';
 import {isNullOrUndefinedOrEmpty} from '../helper';
 
@@ -40,8 +39,11 @@ export class LanguagesService implements OnInit, OnDestroy {
     window.localStorage['lang'] = lang;
     const filePath = `a/l/${this.lang}.json`;
     const headers = new HttpHeaders();
+    // AI: файлы a/l/*.json без комментариев (stripComments/jsonc-parser не нужен);
+    // AI: прежние ключи очищаются, иначе строки, которых нет в новом языке, остались бы на старом
+    this.lmap.clear();
     this.httpClient.get(filePath, {headers, responseType: 'text'})
-      .pipe(map(response => JSON.parse(stripComments(<string>response))))
+      .pipe(map(response => JSON.parse(<string>response)))
       .subscribe({
         next: (data) => {
           const keys = Object.keys(data);

@@ -38,7 +38,6 @@
     --field-width: 158px;
     --label-width: 100px;
     --field-select-aux-width: 136px;
-    --field-select-aux2-width: 46px;
     --field-aux-width: 120px;
     --label-aux-width: 55px;
 
@@ -103,9 +102,7 @@
             width: var(--field-select-aux-width);
           }
 
-          &.select-aux {
-            width: var(--field-select-aux2-width);
-          }
+          // AI: удалён &.select-aux (и переменная --field-select-aux2-width) - класса нет в шаблонах
         }
       }
 

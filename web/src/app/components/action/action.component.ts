@@ -1,4 +1,4 @@
-import {Component, ElementRef, Input, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 import {takeUntil} from 'rxjs';
 import {ActionModel, ActionType} from '../../models/action.model';
 import {isNullOrUndefinedOrEmpty} from '../../services/helper';
@@ -19,9 +19,6 @@ import {Base} from "../base.class";
 export class ActionComponent extends Base implements OnInit, OnDestroy {
 
   actionType = ActionType;
-
-  @ViewChild('card', {static: true}) card!: ElementRef;
-  @ViewChild('indicator', {static: true}) indicator!: ElementRef;
 
   @Input() disabled: boolean = false;
   @Input() tooltip: string = '';
@@ -63,8 +60,6 @@ export class ActionComponent extends Base implements OnInit, OnDestroy {
   private updateValues() {
     if (this.config && this.config.mode !== ActionType.NONE) {
 
-      this.card.nativeElement.classList.add(`card_${this.config.key.toLowerCase()}`);
-
       if (this.config.mode === ActionType.POWER || this.config.mode === ActionType.BRIGHT) {
         if (typeof this.config.active === 'boolean') {
           this.isActive = this.managementService.state.power && this.config.active;
@@ -90,6 +85,16 @@ export class ActionComponent extends Base implements OnInit, OnDestroy {
         }
       }
     }
+  }
+
+  // AI: классы карточки задаются в шаблоне через ngClass (объект), а не через ViewChild в сеттере @Input():
+  // AI: сеттер вызывался до ngOnInit, и при static ViewChild элемент мог быть ещё не определён
+  getCardClasses(): { [key: string]: boolean } {
+    const classes: { [key: string]: boolean } = {'disabled': this.disabled, 'active': this.isActive};
+    if (this.config && this.config.mode !== ActionType.NONE) {
+      classes[`card_${this.config.key.toLowerCase()}`] = true;
+    }
+    return classes;
   }
 
   getIcon(): string {
