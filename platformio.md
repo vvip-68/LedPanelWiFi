@@ -105,6 +105,11 @@ PlatformIO — бесплатная экосистема сборки встра
 | `esp32c5_mini` | `esp32-c5-devkitc-1`                                            | mini          | ESP32-C5, профиль 10, `-DBOARD_MINI=1` (вариант пинов ядра у C5 один — пины те же)                   |
 | `esp32c6`      | `esp32-c6-devkitc-1`                                            | classic       | ESP32-C6, `CONFIG_IDF_TARGET_ESP32C6` — профиль 11 (`-DDEVICE_ID=11`); флеш занижен до 4 МБ          |
 | `esp32c6_mini` | `esp32-c6-devkitc-1` + вариант ядра `makergo_c6_supermini`      | supermini     | ESP32-C6, профиль 11, `-DBOARD_MINI=1`                                                               |
+| `esp32s3_zero` | `esp32-s3-devkitc-1` + вариант ядра `waveshare_esp32_s3_zero`   | zero          | ESP32-S3-Zero (Waveshare), профиль 8, `-DBOARD_ZERO=1`; флеш занижен до 4 МБ; SD — SPI2 через GPIO-матрицу |
+| `esp32c6_zero` | `esp32-c6-devkitc-1` + вариант ядра `waveshare_esp32_c6_zero`   | zero          | ESP32-C6-Zero (Waveshare), профиль 11, `-DBOARD_ZERO=1`; флеш занижен до 4 МБ                        |
+| `esp32c3_xiao` | `esp32-c3-devkitm-1` + вариант ядра `XIAO_ESP32C3`              | xiao          | Seeed XIAO ESP32-C3, профиль 9, `-DBOARD_MINI=0 -DBOARD_XIAO=1`; Serial — USB CDC; USE_SD=0           |
+| `esp32c5_xiao` | `esp32-c5-devkitc-1` + вариант ядра `XIAO_ESP32C5`              | xiao          | Seeed XIAO ESP32-C5, профиль 10, `-DBOARD_XIAO=1`; Serial — USB CDC; USE_SD=0                         |
+| `esp32c6_xiao` | `esp32-c6-devkitc-1` + вариант ядра `XIAO_ESP32C6`              | xiao          | Seeed XIAO ESP32-C6, профиль 11, `-DBOARD_XIAO=1`; флеш 4 МБ; Serial — USB CDC; USE_SD=0              |
 | `esp8266`      | `d1_mini`                                                       | —             | ESP8266, профиль 0 (`-DDEVICE_ID=0`)                                                                 |
 
 Пояснения к таблице:
@@ -197,6 +202,11 @@ pio run -e esp32c5           # ESP32-C5-DevKitC-1, профиль 10
 pio run -e esp32c5_mini      # ESP32-C5 mini/supermini, профиль 10
 pio run -e esp32c6           # ESP32-C6-DevKitC-1, профиль 11
 pio run -e esp32c6_mini      # ESP32-C6 Supermini (MakerGO), профиль 11
+pio run -e esp32s3_zero      # ESP32-S3-Zero (Waveshare), профиль 8
+pio run -e esp32c6_zero      # ESP32-C6-Zero (Waveshare), профиль 11
+pio run -e esp32c3_xiao      # XIAO ESP32-C3 (Seeed), профиль 9
+pio run -e esp32c5_xiao      # XIAO ESP32-C5 (Seeed), профиль 10
+pio run -e esp32c6_xiao      # XIAO ESP32-C6 (Seeed), профиль 11
 pio run -e esp8266           # ESP8266 (Wemos D1 mini), профиль 0
 pio run -e esp32 -t upload   # прошивка (аналогично для любого другого env)
 pio run -e esp32 -t uploadfs # загрузка файловой системы LittleFS из firmware/LedPanelWiFi_v1.14/data

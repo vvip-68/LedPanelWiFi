@@ -16,6 +16,11 @@ void InitializeSD() {
 
   #if (USE_SD == 1 && FS_AS_SD == 0)
     DEBUGLN(F("Инициализация SD-карты..."));
+    #if defined(SD_SCK_PIN) && defined(SD_MISO_PIN) && defined(SD_MOSI_PIN)
+      // AI: платы, у которых выводы SPI варианта ядра не разведены на разъёмы (ESP32-S3-Zero) - SPI2
+      // AI: переназначается на пины из a_def_devc.h через GPIO-матрицу
+      SPI.begin(SD_SCK_PIN, SD_MISO_PIN, SD_MOSI_PIN, SD_CS_PIN);
+    #endif
     sd_card_ok = SD.begin(SD_CS_PIN);
     set_isSdCardExist(sd_card_ok);
   #else

@@ -26,7 +26,12 @@
     .esp32c5,
     .esp32c5mini,
     .esp32c6,
-    .esp32c6mini {
+    .esp32c6mini,
+    .esp32s3zero,
+    .esp32c6zero,
+    .esp32c3xiao,
+    .esp32c5xiao,
+    .esp32c6xiao {
      margin: 0 0 0 4px;
     }
   }
@@ -43,6 +48,11 @@
     .esp32c5mini,
     .esp32c6,
     .esp32c6mini,
+    .esp32s3zero,
+    .esp32c6zero,
+    .esp32c3xiao,
+    .esp32c5xiao,
+    .esp32c6xiao,
     .nodemcu,
     .wemos {
       // AI: единая система координат для всех плат: блок платы - точка отсчёта для меток,
@@ -224,13 +234,18 @@
       }
     }
 
-    // AI: ESP32-C5 / ESP32-C6 - подписи пинов шире (40px), чем у остальных плат (24px);
-    // AI: в левом ряду марка у левого края изображения, подписи вынесены за его левый край,
+    // AI: ESP32-C5 / ESP32-C6 и их варианты (zero, xiao) - подписи пинов шире (40px), чем у остальных плат (24px);
+    // AI: в левом ряду метка у левого края изображения, подписи вынесены за его левый край,
     // AI: в правом ряду - зеркально. Координаты - в глобальных стилях src/styles/wiring-pins.scss
     .esp32c5,
     .esp32c5mini,
     .esp32c6,
-    .esp32c6mini {
+    .esp32c6mini,
+    .esp32s3zero,
+    .esp32c6zero,
+    .esp32c3xiao,
+    .esp32c5xiao,
+    .esp32c6xiao {
       .markp {
         width: 40px;
       }

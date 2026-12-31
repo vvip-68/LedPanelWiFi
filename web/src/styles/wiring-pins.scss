@@ -1,8 +1,8 @@
 // AI: Координаты меток (.mark), подписей пинов (.markp) и назначений (.markc) на изображениях плат
 // AI: таба «Подключение» (tab-wiring). Вынесено из tab-wiring.component.scss в глобальные стили:
 // AI: Angular считает размер стилей компонента по бюджету anyComponentStyle, а таблица координат
-// AI: (13 плат) - самый большой блок файла. Селекторы ограничены классом .mcu (есть только в tab-wiring).
-// AI: Система отсчёта у всех 13 плат одна - блок платы (position: relative; img - block, задано в
+// AI: (18 плат) - самый большой блок файла. Селекторы ограничены классом .mcu (есть только в tab-wiring).
+// AI: Система отсчёта у всех 18 плат одна - блок платы (position: relative; img - block, задано в
 // AI: tab-wiring.component.scss): left/top считаются от левого верхнего угла изображения платы,
 // AI: right - от его правого края (у C5/C6 - left/right: calc(100% + Npx), то есть за краем изображения).
 // AI: Позиции сгруппированы через :is() (Baseline: Chrome 88, Firefox 78, Safari 14): одинаковые
@@ -332,22 +332,30 @@
     }
   }
   .esp32c5 {
-    // AI: левый ряд: 2,3,0,1,6,7,8,9,10,26,25; правый ряд: TX, RX, 24,23,27,4,5,28,14,13
-    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    // AI: ESP32-C5-DevKitC-1 (32c5.png, 15 площадок в ряду). Левый ряд: 3V3, RST, 2, 3, 0, 1, 6, 7, 8, 9, 10, 26, 25, 5V, GND;
+    // AI: правый ряд: GND, TX, RX, 24, 23, NC/15, 27, 4, 5, NC, 28, GND, 14, 13, GND. GPIO15 в набор не входит (PSRAM)
     :is(.mark, .markp, .markc) {
-      &:is(.g2, .rx) { top: 56px; }
-      &:is(.g3, .g24) { top: 73px; }
-      &:is(.g0, .g23) { top: 90px; }
-      &.g1 { top: 107px; }
-      &:is(.g6, .g27) { top: 124px; }
-      &:is(.g7, .g4) { top: 141px; }
-      &:is(.g8, .g5) { top: 158px; }
-      &.g9 { top: 175px; }
-      &:is(.g10, .g28) { top: 192px; }
-      &.g26 { top: 209px; }
-      &:is(.g25, .g14) { top: 226px; }
-      &.tx { top: 39px; }
-      &.g13 { top: 243px; }
+      &.g2 { top: 79px; }
+      &.g3 { top: 97px; }
+      &.g0 { top: 114px; }
+      &.g1 { top: 132px; }
+      &.g6 { top: 150px; }
+      &.g7 { top: 168px; }
+      &.g8 { top: 185px; }
+      &.g9 { top: 203px; }
+      &.g10 { top: 220px; }
+      &.g26 { top: 238px; }
+      &.g25 { top: 256px; }
+      &.tx { top: 61px; }
+      &.rx { top: 79px; }
+      &.g24 { top: 97px; }
+      &.g23 { top: 114px; }
+      &.g27 { top: 149px; }
+      &.g4 { top: 167px; }
+      &.g5 { top: 185px; }
+      &.g28 { top: 221px; }
+      &.g14 { top: 256px; }
+      &.g13 { top: 274px; }
     }
     .mark {
       &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { left: 0; }
@@ -363,52 +371,64 @@
     }
   }
   .esp32c5mini {
-    // AI: левый ряд: 0,1,2,3,4,5,6,7,8,9,10; правый ряд: TX, RX, 23,24,25,26,27,28
-    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    // AI: ESP32-C5 Supermini (32c5m.png, 9 площадок в ряду). Левый ряд: 0,1,2,3,4, RST, 3V3, GND, 5V;
+    // AI: правый ряд: 15, 14, 12(RX), 10, 9, 8, 7, 6, 5. GPIO11 (TX) на разъёмы не выведен
     :is(.mark, .markp, .markc) {
-      &.g0 { top: 36px; }
-      &.g1 { top: 53px; }
-      &.g2 { top: 70px; }
-      &.g3 { top: 87px; }
-      &:is(.g4, .tx) { top: 104px; }
-      &:is(.g5, .rx) { top: 121px; }
-      &:is(.g6, .g23) { top: 138px; }
-      &:is(.g7, .g24) { top: 155px; }
-      &:is(.g8, .g25) { top: 172px; }
-      &:is(.g9, .g26) { top: 189px; }
-      &:is(.g10, .g27) { top: 206px; }
-      &.g28 { top: 223px; }
+      &.g0 { top: 47px; }
+      &.g1 { top: 72px; }
+      &.g2 { top: 96px; }
+      &.g3 { top: 120px; }
+      &.g4 { top: 145px; }
+      &.g15 { top: 47px; }
+      &.g14 { top: 72px; }
+      &.rx { top: 96px; }
+      &.g10 { top: 120px; }
+      &.g9 { top: 145px; }
+      &.g8 { top: 169px; }
+      &.g7 { top: 193px; }
+      &.g6 { top: 218px; }
+      &.g5 { top: 243px; }
     }
     .mark {
-      &:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10) { left: 0; }
-      &:is(.tx, .rx, .g23, .g24, .g25, .g26, .g27, .g28) { right: 0; }
+      &:is(.g0, .g1, .g2, .g3, .g4) { left: 0; }
+      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { right: 0; }
     }
     .markp {
-      &:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10) { right: calc(100% + 4px); }
-      &:is(.tx, .rx, .g23, .g24, .g25, .g26, .g27, .g28) { left: calc(100% + 4px); }
+      &:is(.g0, .g1, .g2, .g3, .g4) { right: calc(100% + 4px); }
+      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { left: calc(100% + 4px); }
     }
     .markc {
-      &:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10) { right: calc(100% + 48px); }
-      &:is(.tx, .rx, .g23, .g24, .g25, .g26, .g27, .g28) { left: calc(100% + 48px); }
+      &:is(.g0, .g1, .g2, .g3, .g4) { right: calc(100% + 48px); }
+      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { left: calc(100% + 48px); }
     }
   }
   .esp32c6 {
-    // AI: левый ряд: 4,5,6,7,0,1,8,10,11,2,3; правый ряд: TX, RX, 15,23,22,21,20,19,18,9,13,12
-    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    // AI: ESP32-C6-DevKitC-1 (32c6.png, 16 площадок в ряду). Левый ряд: 3V3, RST, 4, 5, 6, 7, 0, 1, 8, 10, 11, 2, 3, 5V, GND, NC;
+    // AI: правый ряд: GND, TX, RX, 15, 23, 22, 21, 20, 19, 18, 9, GND, 13, 12, GND, NC
     :is(.mark, .markp, .markc) {
-      &:is(.g4, .rx) { top: 56px; }
-      &:is(.g5, .g15) { top: 73px; }
-      &:is(.g6, .g23) { top: 90px; }
-      &:is(.g7, .g22) { top: 107px; }
-      &:is(.g0, .g21) { top: 124px; }
-      &:is(.g1, .g20) { top: 141px; }
-      &:is(.g8, .g19) { top: 158px; }
-      &:is(.g10, .g18) { top: 175px; }
-      &:is(.g11, .g9) { top: 192px; }
-      &.g2 { top: 209px; }
-      &:is(.g3, .g13) { top: 226px; }
-      &.tx { top: 39px; }
-      &.g12 { top: 243px; }
+      &.g4 { top: 58px; }
+      &.g5 { top: 76px; }
+      &.g6 { top: 93px; }
+      &.g7 { top: 110px; }
+      &.g0 { top: 127px; }
+      &.g1 { top: 144px; }
+      &.g8 { top: 162px; }
+      &.g10 { top: 178px; }
+      &.g11 { top: 196px; }
+      &.g2 { top: 213px; }
+      &.g3 { top: 230px; }
+      &.tx { top: 41px; }
+      &.rx { top: 59px; }
+      &.g15 { top: 76px; }
+      &.g23 { top: 93px; }
+      &.g22 { top: 110px; }
+      &.g21 { top: 128px; }
+      &.g20 { top: 145px; }
+      &.g19 { top: 162px; }
+      &.g18 { top: 179px; }
+      &.g9 { top: 196px; }
+      &.g13 { top: 230px; }
+      &.g12 { top: 247px; }
     }
     .mark {
       &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { left: 0; }
@@ -424,34 +444,210 @@
     }
   }
   .esp32c6mini {
-    // AI: левый ряд: TX, RX, 0,1,2,3,4,5,6,7,21,22,23; правый ряд: 20,19,18,15,14,9,8,12,13
-    // AI: top - одинаковый у метки и подписей, задаётся один раз
+    // AI: ESP32-C6 Supermini (MakerGO, 32c6m.png). Левый ряд: TX, RX, 0,1,2,3,4,5,6,7;
+    // AI: правый ряд: 5V, GND, 3V3, 20, 19, 18, 15, 14, 9, 8; внутренние площадки внизу: 21, 12, 13
     :is(.mark, .markp, .markc) {
-      &.tx { top: 28px; }
-      &.rx { top: 45px; }
-      &.g0 { top: 62px; }
-      &.g1 { top: 79px; }
-      &:is(.g2, .g20) { top: 96px; }
-      &:is(.g3, .g19) { top: 113px; }
-      &:is(.g4, .g18) { top: 130px; }
-      &:is(.g5, .g15) { top: 147px; }
-      &:is(.g6, .g14) { top: 164px; }
-      &:is(.g7, .g9) { top: 181px; }
-      &:is(.g21, .g8) { top: 198px; }
-      &:is(.g22, .g12) { top: 215px; }
-      &:is(.g23, .g13) { top: 232px; }
+      &.tx { top: 23px; }
+      &.rx { top: 47px; }
+      &.g0 { top: 71px; }
+      &.g1 { top: 95px; }
+      &.g2 { top: 119px; }
+      &.g3 { top: 143px; }
+      &.g4 { top: 167px; }
+      &.g5 { top: 191px; }
+      &.g6 { top: 215px; }
+      &.g7 { top: 239px; }
+      &.g20 { top: 95px; }
+      &.g19 { top: 119px; }
+      &.g18 { top: 143px; }
+      &.g15 { top: 167px; }
+      &.g14 { top: 191px; }
+      &.g9 { top: 215px; }
+      &.g8 { top: 239px; }
     }
     .mark {
-      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g21, .g22, .g23) { left: 0; }
-      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8, .g12, .g13) { right: 0; }
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { left: 0; }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { right: 0; }
+      // AI: внутренние площадки (21, 12, 13) - метка встаёт на площадку внутри платы
+      &.g21 { left: 99px; top: 202px; }
+      &.g12 { left: 130px; top: 214px; }
+      &.g13 { left: 130px; top: 237px; }
     }
     .markp {
-      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g21, .g22, .g23) { right: calc(100% + 4px); }
-      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8, .g12, .g13) { left: calc(100% + 4px); }
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { right: calc(100% + 4px); }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { left: calc(100% + 4px); }
+      // AI: подписи внутренних площадок - слева от метки, поверх изображения платы
+      &.g21 { left: 55px; top: 202px; }
+      &.g12 { left: 86px; top: 214px; }
+      &.g13 { left: 86px; top: 237px; }
     }
     .markc {
-      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7, .g21, .g22, .g23) { right: calc(100% + 48px); }
-      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8, .g12, .g13) { left: calc(100% + 48px); }
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { right: calc(100% + 48px); }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { left: calc(100% + 48px); }
+      &.g21 { left: 3px; top: 202px; }
+      &.g12 { left: 34px; top: 214px; }
+      &.g13 { left: 34px; top: 237px; }
     }
   }
+  .esp32s3zero {
+    // AI: Waveshare ESP32-S3-Zero (32s3z.png). Левый ряд: 5V, GND, 3V3, 1, 2, 3, 4, 5, 6;
+    // AI: правый ряд: TX(43), RX(44), 13, 12, 11, 10, 9, 8, 7; внутренние площадки справа внизу: 16, 15, 14
+    :is(.mark, .markp, .markc) {
+      &.g1 { top: 92px; }
+      &.g2 { top: 116px; }
+      &.g3 { top: 140px; }
+      &.g4 { top: 165px; }
+      &.g5 { top: 189px; }
+      &.g6 { top: 213px; }
+      &.tx { top: 20px; }
+      &.rx { top: 44px; }
+      &.g13 { top: 68px; }
+      &.g12 { top: 93px; }
+      &.g11 { top: 117px; }
+      &.g10 { top: 140px; }
+      &.g9 { top: 164px; }
+      &.g8 { top: 188px; }
+      &.g7 { top: 212px; }
+    }
+    .mark {
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { left: 0; }
+      &:is(.tx, .rx, .g13, .g12, .g11, .g10, .g9, .g8, .g7) { right: 0; }
+      // AI: внутренние площадки (16, 15, 14) - центр по x ~139, слева от правого ряда
+      &.g16 { left: 131px; top: 187px; }
+      &.g15 { left: 131px; top: 202px; }
+      &.g14 { left: 131px; top: 216px; }
+    }
+    .markp {
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { right: calc(100% + 4px); }
+      &:is(.tx, .rx, .g13, .g12, .g11, .g10, .g9, .g8, .g7) { left: calc(100% + 4px); }
+      &.g16 { left: 87px; top: 187px; }
+      &.g15 { left: 87px; top: 202px; }
+      &.g14 { left: 87px; top: 216px; }
+    }
+    .markc {
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { right: calc(100% + 48px); }
+      &:is(.tx, .rx, .g13, .g12, .g11, .g10, .g9, .g8, .g7) { left: calc(100% + 48px); }
+      &.g16 { left: 39px; top: 187px; }
+      &.g15 { left: 39px; top: 202px; }
+      &.g14 { left: 39px; top: 216px; }
+    }
+  }
+  .esp32c6zero {
+    // AI: Waveshare ESP32-C6-Zero (32c6z.png). Левый ряд: 5V, GND, 3V3, 0, 1, 2, 3, 4, 5;
+    // AI: правый ряд: TX(16), RX(17), 14, 15, 18, 19, 20, 21, 22
+    :is(.mark, .markp, .markc) {
+      &.g0 { top: 88px; }
+      &.g1 { top: 112px; }
+      &.g2 { top: 136px; }
+      &.g3 { top: 157px; }
+      &.g4 { top: 183px; }
+      &.g5 { top: 208px; }
+      &.tx { top: 14px; }
+      &.rx { top: 37px; }
+      &.g14 { top: 60px; }
+      &.g15 { top: 86px; }
+      &.g18 { top: 109px; }
+      &.g19 { top: 134px; }
+      &.g20 { top: 158px; }
+      &.g21 { top: 181px; }
+      &.g22 { top: 205px; }
+    }
+    .mark {
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { left: 0; }
+      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { right: 0; }
+    }
+    .markp {
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { right: calc(100% + 4px); }
+      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { right: calc(100% + 48px); }
+      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { left: calc(100% + 48px); }
+    }
+  }
+  .esp32c3xiao {
+    // AI: Seeed XIAO ESP32-C3 (32c3x.png). Левый ряд: 2,3,4,5,6,7,21(TX); правый ряд: 5V, GND, 3V3, 10, 9, 8, 20(RX)
+    :is(.mark, .markp, .markc) {
+      &.g2 { top: 40px; }
+      &.g3 { top: 64px; }
+      &.g4 { top: 89px; }
+      &.g5 { top: 113px; }
+      &.g6 { top: 138px; }
+      &.g7 { top: 162px; }
+      &.tx { top: 186px; }
+      &.g10 { top: 113px; }
+      &.g9 { top: 138px; }
+      &.g8 { top: 162px; }
+      &.rx { top: 186px; }
+    }
+    .mark {
+      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { left: 0; }
+      &:is(.g10, .g9, .g8, .rx) { right: 0; }
+    }
+    .markp {
+      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { right: calc(100% + 4px); }
+      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { right: calc(100% + 48px); }
+      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 48px); }
+    }
+  }
+  .esp32c5xiao {
+    // AI: Seeed XIAO ESP32-C5 (32c5x.png). Левый ряд: 1,0,25,7,23,24,11(TX); правый ряд: 5V, GND, 3V3, 10, 9, 8, 12(RX)
+    :is(.mark, .markp, .markc) {
+      &.g1 { top: 37px; }
+      &.g0 { top: 62px; }
+      &.g25 { top: 86px; }
+      &.g7 { top: 111px; }
+      &.g23 { top: 135px; }
+      &.g24 { top: 160px; }
+      &.tx { top: 184px; }
+      &.g10 { top: 111px; }
+      &.g9 { top: 135px; }
+      &.g8 { top: 160px; }
+      &.rx { top: 184px; }
+    }
+    .mark {
+      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { left: 0; }
+      &:is(.g10, .g9, .g8, .rx) { right: 0; }
+    }
+    .markp {
+      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { right: calc(100% + 4px); }
+      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { right: calc(100% + 48px); }
+      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 48px); }
+    }
+  }
+  .esp32c6xiao {
+    // AI: Seeed XIAO ESP32-C6 (32c6x.png). Левый ряд: 0,1,2,21,22,23,16(TX); правый ряд: 5V, GND, 3V3, 18, 20, 19, 17(RX)
+    :is(.mark, .markp, .markc) {
+      &.g0 { top: 39px; }
+      &.g1 { top: 64px; }
+      &.g2 { top: 89px; }
+      &.g21 { top: 113px; }
+      &.g22 { top: 138px; }
+      &.g23 { top: 163px; }
+      &.tx { top: 188px; }
+      &.g18 { top: 113px; }
+      &.g20 { top: 138px; }
+      &.g19 { top: 163px; }
+      &.rx { top: 188px; }
+    }
+    .mark {
+      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { left: 0; }
+      &:is(.g18, .g20, .g19, .rx) { right: 0; }
+    }
+    .markp {
+      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { right: calc(100% + 4px); }
+      &:is(.g18, .g20, .g19, .rx) { left: calc(100% + 4px); }
+    }
+    .markc {
+      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { right: calc(100% + 48px); }
+      &:is(.g18, .g20, .g19, .rx) { left: calc(100% + 48px); }
+    }
+  }
+
 }

@@ -1162,24 +1162,34 @@ String MCUType() {
     #elif defined(CONFIG_IDF_TARGET_ESP32S3)
       #if (BOARD_MINI == 1)
       mcType = F("ESP32 S3 mini");
+      #elif (BOARD_ZERO == 1)       // AI: Waveshare ESP32-S3-Zero
+      mcType = F("ESP32 S3 zero");
       #else
       mcType = F("ESP32 S3");
       #endif
     #elif defined(CONFIG_IDF_TARGET_ESP32C3)
       #if (BOARD_MINI == 1)
       mcType = F("ESP32 C3 supermini");
+      #elif (BOARD_XIAO == 1)       // AI: Seeed XIAO ESP32-C3
+      mcType = F("ESP32 C3 xiao");
       #else
       mcType = F("ESP32 C3");
       #endif
     #elif defined(CONFIG_IDF_TARGET_ESP32C5)
       #if (BOARD_MINI == 1)
       mcType = F("ESP32 C5 mini");
+      #elif (BOARD_XIAO == 1)       // AI: Seeed XIAO ESP32-C5
+      mcType = F("ESP32 C5 xiao");
       #else
       mcType = F("ESP32 C5");
       #endif
     #elif defined(CONFIG_IDF_TARGET_ESP32C6)
       #if (BOARD_MINI == 1)
       mcType = F("ESP32 C6 supermini");
+      #elif (BOARD_ZERO == 1)       // AI: Waveshare ESP32-C6-Zero
+      mcType = F("ESP32 C6 zero");
+      #elif (BOARD_XIAO == 1)       // AI: Seeed XIAO ESP32-C6
+      mcType = F("ESP32 C6 xiao");
       #else
       mcType = F("ESP32 C6");
       #endif
@@ -1222,31 +1232,50 @@ String MCUTypeEx() {
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  S3       43   44    8    9   10   11   13   12
       //  S3-mini  43   44    35  36   10   11   13   12
+      //  S3-Zero  43   44   -1   -1   34   35   37   36 (SPI-выводы не разведены на разъёмы платы)
+      #if (BOARD_ZERO == 1)
+      return F("ESP32-S3-ZERO");
+      #else
       if (SCL == 36) return F("ESP32-S3-MINI");
       return F("ESP32-S3");
+      #endif
     #elif (CONFIG_IDF_TARGET_ESP32C3)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  C3       21   20    8    9   7     6    5    4
       //  C3-mini  21   20    8    9   7     6    5    4 (вариант nologo_esp32c3_super_mini - пины те же)
+      //  C3-xiao  21   20    6    7  20    10    9    8 (вариант XIAO_ESP32C3)
       #if (BOARD_MINI == 1)
       return F("ESP32-C3-SUPERMINI");
+      #elif (BOARD_XIAO == 1)
+      return F("ESP32-C3-XIAO");
       #else
       return F("ESP32-C3");
       #endif
     #elif (CONFIG_IDF_TARGET_ESP32C5)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  C5       11   12    0    1   6     8    9   10
+      //  C5-xiao  11   12   23   24   7    10    9    8 (вариант XIAO_ESP32C5)
       #if (BOARD_MINI == 1)
       return F("ESP32-C5-MINI");
+      #elif (BOARD_XIAO == 1)
+      return F("ESP32-C5-XIAO");
       #else
       return F("ESP32-C5");
       #endif
     #elif (CONFIG_IDF_TARGET_ESP32C6)
       //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
       //  C6       16   17    23   22  18   19   20  21
-      //  C6-mini  16   17    20   19   4    5    6   7
+      //  C6-mini  16   17    20   19   4    5    6   7 (вариант makergo_c6_supermini)
+      //  C6-Zero  16   17    14   15  18   19   20  21 (вариант waveshare_esp32_c6_zero)
+      //  C6-xiao  16   17    22   23  21   18   20  19 (вариант XIAO_ESP32C6)
+      #if (BOARD_ZERO == 1)
+      return F("ESP32-C6-ZERO");
+      #elif (BOARD_XIAO == 1)
+      return F("ESP32-C6-XIAO");
+      #else
       if (SCL == 19) return F("ESP32-C6-SUPERMINI");
       return F("ESP32-C6");
+      #endif
     #else
       return F("ESP32");
     #endif
