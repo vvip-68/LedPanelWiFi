@@ -219,7 +219,7 @@
 * Скопировать библиотеки из папки проекта libraries в папку libraries Arduino IDE -  
 `C:\Users\<Имя пользователя>\Documents\Arduino\libraries\`  
 В папке libraries проекта находятся только библиотеки с исправлениями автора проекта - **DFPlayer_Mini_Mp3_by_Makuna**, **TM1637Display**, **ESPAsyncUDP**, **ESP_Async_E1.31**, **GyverButton**, **GyverTimer** (их нужно копировать обязательно), а также **ArduinoJson** версии 6.21.5.  
-Остальные библиотеки - **FastLED**, **ESP Async WebServer**, **Async TCP**, **ESP Async TCP** - установить из Менеджера библиотек Arduino IDE (версии - см. ниже и файл libraries\readme)
+Остальные библиотеки - **FastLED**, **Async TCP**, **ESP Async TCP**, а также архив **ESPAsyncWebServer.zip** (ESP Async Web Server 3.12.1 с исправлением - распаковать в папку библиотек Arduino IDE) - из папки libraries проекта и Менеджера библиотек Arduino IDE соответственно (версии - см. ниже и файл libraries\readme). **ESP Async Web Server из Менеджера библиотек Arduino IDE не ставить** - брать только архив `ESPAsyncWebServer.zip` из папки libraries проекта (в версии из менеджера при параллельной загрузке файлов Web-интерфейса обрывается тело ответа)
 * **Подключить внешнее питание 5 Вольт**
 * Подключить Arduino к компьютеру
 * Открыть в Arduino IDE главный файл прошивки - LedPanelWiFi_v1.14.ino

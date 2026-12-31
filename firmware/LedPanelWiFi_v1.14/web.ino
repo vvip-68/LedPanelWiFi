@@ -501,8 +501,9 @@ void wsSrvSendAll(AsyncWebSocket *ws, const JsonVariantConst& data){
 // Кэширование в браузере (заголовок Cache-Control):
 //  - файлы Angular с хешем содержимого в имени (main-XXXXXXXX.js, chunk-XXXXXXXX.js, polyfills-XXXXXXXX.js,
 //    styles-XXXXXXXX.css, media/m-XXXXXXXX.woff2, media/w-XXXXXXXX.svg) при пересборке интерфейса не меняются,
-//    если не менялось их содержимое, поэтому отдаются с "public, max-age=31536000, immutable": браузер берёт их
-//    из кэша и не запрашивает устройство (даже при перезагрузке страницы);
+//    если не менялось их содержимое, поэтому отдаются с "public, max-age=86400, immutable": браузер берёт их
+//    из кэша и не запрашивает устройство (даже при перезагрузке страницы); срок ограничен сутками, чтобы
+//    случайно искажённый ответ (обрыв, прокси) не остался в кэше браузера навсегда;
 //  - index.html (и "/" - отдаётся default file) и файлы без хеша (favicon.ico, a/i/*, a/l/*, a/txt/*) -
 //    "no-cache": браузер хранит копию, но каждый раз проверяет её по ETag (If-None-Match); если файл не менялся,
 //    устройство отвечает 304 Not Modified без тела, а после обновления файловой системы (новый mtime/CRC) - 200.
@@ -518,8 +519,11 @@ void wsSrvSendAll(AsyncWebSocket *ws, const JsonVariantConst& data){
 // Поэтому на ESP8266 одновременно отдаётся не более WEB_STATIC_PARALLEL_MAX файлов, а остальные
 // запросы придерживаются (request->pause() - штатный механизм продолжения запроса) и отправляются
 // по очереди, когда освобождается слот (запрос завершился и клиент отключился - onDisconnect).
+// Сам баг библиотеки (RESPONSE_END до того, как буфер ответа слит в сокет) исправлен в форке
+// ESPAsyncWebServer из libraries/ESPAsyncWebServer.zip (патч WebResponses.cpp, см. PATCHES.md);
+// на ESP8266 очередь остаётся из-за нехватки TCP PCB/сегментов (5/10 на чип) и свободной кучи.
 
-#define WEB_CACHE_IMMUTABLE   "public, max-age=31536000, immutable"  // AI: файлы с хешем в имени - кэш на год
+#define WEB_CACHE_IMMUTABLE   "public, max-age=86400, immutable"     // AI: файлы с хешем в имени - кэш на сутки (не на год: защита от "залипания" битого ответа)
 #define WEB_CACHE_REVALIDATE  "no-cache"                             // AI: остальные - хранение с проверкой по ETag (304)
 
 #if defined(ESP8266)

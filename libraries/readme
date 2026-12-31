@@ -1,16 +1,22 @@
 Библиотеки с исправлениями автора проекта (копировать в "Мои документы", подпапка Arduino/libraries,
 обычно физический путь - C:/Users/<user>/Documents/Arduino/libraries):
 - DFPlayer_Mini_Mp3_by_Makuna - 1.1.1
-- ESP_Async_E1.31            - 1.0.3
-- ESPAsyncUDP                - 1.1.0
-- GyverButton                - 3.8
+- ESP_Async_E1.31             - 1.0.3
+- ESPAsyncUDP                 - 1.1.0
+- GyverButton                 - 3.8
 - GyverTimer
-- TM1637Display              - 1.2.0
+- TM1637Display               - 1.2.0
+- ESPAsyncWebServer.zip       - 3.12.1 (архив с исправлением WebResponses.cpp, см. PATCHES.md внутри;
+                                       распаковать в папку библиотек Arduino IDE)
+
+ESP Async Web Server из Менеджера библиотек Arduino IDE (и из реестра PlatformIO) НЕ устанавливать:
+там версия без патча - при параллельной загрузке файлов Web-интерфейса ответ обрывается
+(ERR_CONTENT_LENGTH_MISMATCH). Брать только архив ESPAsyncWebServer.zip из этой папки.
+В PlatformIO патченая библиотека подключается автоматически (lib_deps = file://libraries/ESPAsyncWebServer.zip).
 
 Остальные библиотеки устанавливаются из Менеджера библиотек Arduino IDE
 (проверено сборкой с ядром ESP32 4.0.0 и ESP8266 3.1.2):
-- FastLED                 - 3.10.10
-- ESP Async Web Server    - 3.12.1
-- Async TCP (ESP32)       - 3.6.1
-- ESP Async TCP (ESP8266) - 2.0.0
-- ArduinoJson             - 6.21.5  (проверенная версия; код проекта совместим и с 7.x - см. ниже)
+- FastLED                     - 3.10.10
+- Async TCP (ESP32)           - 3.6.1
+- ESP Async TCP (ESP8266)     - 2.0.0
+- ArduinoJson                 - 6.21.5  (проверенная версия; код проекта совместим и с 7.x - см. ниже)

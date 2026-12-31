@@ -236,7 +236,12 @@ upload_port = COM5
   мегабайт и занимает время; последующие сборки идут с кэшем.
 - Библиотеки из Arduino Library Manager для сборки через PlatformIO ставить не нужно — все зависимости, кроме
   авторских из папки `libraries` проекта, перечислены в `lib_deps` файла `platformio.ini` (FastLED 3.10.10,
-  ESP Async WebServer 3.12.1 с AsyncTCP 3.6.1 / ESPAsyncTCP 2.0.0, ArduinoJson 6.x).
+  AsyncTCP 3.6.1 / ESPAsyncTCP 2.0.0, ArduinoJson 6.x).
+- **ESP Async Web Server берётся из папки `libraries` проекта — архив `libraries/ESPAsyncWebServer.zip`**
+  (`lib_deps = file://libraries/ESPAsyncWebServer.zip`), это версия 3.12.1 с патчем `src/WebResponses.cpp`
+  (описание — `PATCHES.md` внутри архива). **Из менеджера библиотек (реестра PlatformIO и Arduino Library Manager)
+  его ставить нельзя**: там версия без патча, в ней при параллельной загрузке файлов Web-интерфейса ответ
+  обрывается (`net::ERR_CONTENT_LENGTH_MISMATCH` на части `.js`/`.woff2`).
 
 ## 8. Статистика сборок по контроллерам (2026-12-26)
 
