@@ -16,8 +16,31 @@
     filter: drop-shadow(0px 0px 6px var(--card-box-shadow));
   }
 
-  // AI: удалены &.card_ps и &.card_br (с media-блоком) - классы card_ps/card_br не встречаются
-  // AI: ни в шаблонах, ни в коде (ни в приложении, ни в библиотеках)
+  // AI: &.card_ps и &.card_br - не мёртвые правила: классы собираются динамически в
+  // AI: ActionComponent.getCardClasses() как `card_${config.key.toLowerCase()}`, где key = 'PS'
+  // AI: (ActionType.POWER) или 'BR' (ActionType.BRIGHT) - см. ActionModel. Без них карточки
+  // AI: питания и яркости теряют фиксированный квадратный размер (растягиваются/сжимаются).
+  &.card_ps {
+    height: 50px;
+    width: 50px;
+  }
+
+  &.card_br {
+    height: 50px;
+    width: 50px;
+  }
+
+  @media screen and (max-width: 460px) {
+    &.card_ps {
+      height: 44px;
+      width: 44px;
+    }
+
+    &.card_br {
+      height: 44px;
+      width: 44px;
+    }
+  }
 
   .power {
     width: 30px;
