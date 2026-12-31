@@ -46,19 +46,19 @@ node tools\pack-web.mjs
 | Что | Как попадает в `data/web` |
 |---|---|
 | `index.html`, `*.js`, `*.css`, `favicon.ico`, `a/l/*.json`, `a/tz-*.json`, `a/i/*.svg`, `media/w-*.svg` | только `<имя>.gz` |
-| `a/i/*.png`, `media/m-*.woff2` (данные уже сжаты) | как есть, без `.gz` (их `.gz` отбрасывается — он больше исходника) |
+| `a/i/*.webp`, `media/m-*.woff2` (данные уже сжаты) | как есть, без `.gz` (их `.gz` отбрасывается — он больше исходника) |
 | `a/txt/**` | не выгружается: это 36 исходных текстов из `web/src/a/txt` (папка `src/a` целиком копируется в сборку как assets — `angular.json`); на контроллере тексты бегущей строки лежат в LittleFS в `/web/a/txt` (`FS_TEXT_STORAGE`, `a_def_soft.h:307`) и создаются самой прошивкой (`InitializeTexts()`, `runningText.ino:2`), пользователь меняет их через Web-интерфейс |
 | `a/f/**` | не выгружается: вторая копия шрифта Material Icons; в собранном CSS (`styles-*.css`) ссылка переписана на `./media/m-<hash>.woff2`, т.е. `a/f` никем не запрашивается |
 | несжатые исходники остальных файлов | не выгружаются |
 
 Скрипт сам проверяет результат и завершается с ошибкой, если: нет `index.html.gz` или `favicon.ico.gz`,
-в `data/web` попал несжатый файл (кроме `.png`/`.woff2`), попал `.gz` для `.png`/`.woff2`, попали файлы из
-`a/txt`/`a/f`. Ожидаемый итог текущей сборки — 63 файла, 696 835 байт (680.5 КБ):
+в `data/web` попал несжатый файл (кроме `.webp`/`.woff2`), попал `.gz` для `.webp`/`.woff2`, попали файлы из
+`a/txt`/`a/f`. Текущий итог сборки — 71 файл, 839 753 байта (820.1 КБ):
 
 ```
-  /        41 файл(ов)     чанки, index.html.gz, favicon.ico.gz, main-*, polyfills-*, styles-*
+  /        40 файл(ов)     чанки, index.html.gz, favicon.ico.gz, main-*, polyfills-*, styles-*
   a         5 файл(ов)     a/tz-<язык>.json.gz
-  a/i      10 файл(ов)     иконки плат: *.png (без сжатия) и *.svg.gz
+  a/i      19 файл(ов)     иконки плат: 12 *.webp (без сжатия) и *.svg.gz
   a/l       5 файл(ов)     языковые пакеты a/l/<язык>.json.gz
   media     2 файла        m-<hash>.woff2 (без сжатия) и w-<hash>.svg.gz
 ```
@@ -131,7 +131,7 @@ node tools\dev-server.mjs --no-proxy            # только статика, �
 ### Проверено (Node v20.9.0)
 
 `GET /` — `200 text/html`, `Content-Encoding: gzip`, 3655 Б (после распаковки 19259 Б); `GET /main-*.js`,
-`/a/l/rus.json`, `/favicon.ico` — `gzip`; `/a/i/32c3m.png` и `/media/m-*.woff2` — без сжатия;
+`/a/l/rus.json`, `/favicon.ico` — `gzip`; `/a/i/32c3m.webp` и `/media/m-*.woff2` — без сжатия;
 `OPTIONS /` — `204`; `POST /` с multipart — тело передано на устройство без изменений; `/a/txt/0` —
 `200 text/plain` с устройства; `WS /ws` — `101 Switching Protocols` от устройства.
 

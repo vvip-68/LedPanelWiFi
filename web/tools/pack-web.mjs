@@ -10,11 +10,11 @@
  * Правила отбора (так собран каталог data/web в проекте):
  *   - a/txt/** (тексты бегущей строки, каталог FS_TEXT_STORAGE прошивки) и
  *     a/f/** (копия шрифта, которую Web-интерфейс не запрашивает) - не выгружаются;
- *   - уже сжатые форматы (.png, .woff2) копируются как есть, их .gz отбрасывается;
+ *   - уже сжатые форматы (.webp, .woff2) копируются как есть, их .gz отбрасывается;
  *   - все остальные файлы копируются только в сжатом виде (*.gz), исходники отбрасываются.
  *
  * Прошивка (ESPAsyncWebServer, AsyncStaticWebHandler, _tryGzipFirst = true) сама берёт
- * <путь>.gz, поэтому в data/web лежат только *.gz, плюс .png и .woff2 без сжатия.
+ * <путь>.gz, поэтому в data/web лежат только *.gz, плюс .webp и .woff2 без сжатия.
  *
  * Запуск: node tools/pack-web.mjs [--no-build] [--no-gzip] [--out <папка>] [--verbose]
  */
@@ -36,7 +36,7 @@ const defaultOutDir = path.join(repoRoot, 'firmware', 'LedPanelWiFi_v1.14', 'dat
 // Каталоги, которые не выгружаются в файловую систему контроллера
 const SKIP_DIRS = ['a/txt', 'a/f'];
 // Расширения, содержимое которых уже сжато: копируются как есть, их .gz не нужен
-const ALREADY_COMPRESSED = ['.png', '.woff2'];
+const ALREADY_COMPRESSED = ['.webp', '.woff2'];
 // Ориентир по объёму: раздел FS на разметках проекта - от 1.5 МБ (LittleFS, блок 4 КБ)
 const FS_SIZE_HINT = 1500000;
 
@@ -89,7 +89,7 @@ function walk(dir, root = dir) {
 
 const toPosix = (relPath) => relPath.split(path.sep).join('/');
 
-/** Файл относится к формату, содержимое которого уже сжато (.png, .woff2). */
+/** Файл относится к формату, содержимое которого уже сжато (.webp, .woff2). */
 const isCompressedFormat = (rel) => ALREADY_COMPRESSED.some((ext) => rel.toLowerCase().endsWith(ext));
 
 // ------------------------------- отбор файлов -------------------------------
