@@ -1,4 +1,33 @@
+
 #include "led_lines.h"
+
+// Постоянные буферы оверлеев и их ёмкость
+static int16_t overlayTextCapacity = 0;
+static int16_t overlayClockCapacity = 0;
+static int16_t overlayTemperatureCapacity = 0;
+static int16_t overlayCalendarCapacity = 0;
+
+// Состояние сохранения оверлеев
+static bool overlayTextSaved = false;
+static bool overlayClockSaved = false;
+static bool overlayTemperatureSaved = false;
+static bool overlayCalendarSaved = false;
+
+// Выделение или увеличение буфера оверлея при необходимости.
+// Уже выделенная память повторно используется без new[] / delete[].
+static bool ensureOverlayBuffer(CRGB *&buffer, int16_t &capacity, int16_t required) {
+  if (required <= 0) return false;
+  if (buffer != nullptr && capacity >= required) return true;
+
+  CRGB *newBuffer = new CRGB[required];
+  if (newBuffer == nullptr) return false;
+
+  delete[] buffer;
+  buffer = newBuffer;
+  capacity = required;
+
+  return true;
+}
 
 // Выделение массива leds[] и добавление линий в FastLED. Возвращает true, если массив выделен
 // и хотя бы одна линия добавлена (результат дублируется в ledsAllocated): при false эффекты
@@ -68,24 +97,34 @@ bool allocateLeds() {
 }
 
 void freeLeds() {
-  if (leds == nullptr) return;
   int32_t freeMemory1 = ESP.getFreeHeap();
-  delete[] leds;
-  leds = nullptr;
+
+  if (leds != nullptr) {
+    delete[] leds;
+    leds = nullptr;
+  }
+
+  // После освобождения массива leds сохранённые области оверлеев больше неактуальны
+  overlayTextSaved = false;
+  overlayClockSaved = false;
+  overlayTemperatureSaved = false;
+  overlayCalendarSaved = false;
+
   int32_t freeMemory2 = ESP.getFreeHeap();
   printMemoryDiff(freeMemory1, freeMemory2, F("Освобождение памяти для LEDS: "));
 }
 
 // Сохранить область экрана поверх которой будет выведена бегущая строка
 void saveTextOverlay() {
-  // Сохранять только если еще не было сохранения ранее - указатель на буфер оверлея пуст
-  if (overlayText != nullptr) return;
+  if (leds == nullptr) return;
+
+  // Сохранять только если еще не было сохранения ранее
+  if (overlayTextSaved) return;
 
   // Высота блока бегущей строки и позиция вывода по Y с учетом диакритических символов вычислена ранее в вызове calcTextRectangle()
   // Y считается от низа матрицы
   int16_t overlaySize = (text_overlay_high - text_overlay_low + 1) * pWIDTH;
-  overlayText = new CRGB[overlaySize];
-  if (overlayText == nullptr) return;
+  if (!ensureOverlayBuffer(overlayText, overlayTextCapacity, overlaySize)) return;
 
   // Ширина вывода текста бегущей строки - вся ширина матрицы
   // Сохранить оверлей в выделенный буфер
@@ -99,20 +138,22 @@ void saveTextOverlay() {
       thisLED++;
     }
   }
+
+  overlayTextSaved = true;
 }
 
 // Сохранить область экрана поверх которой будут выведены часы
 void saveClockOverlay() {
+  if (leds == nullptr) return;
 
-  // Сохранять только если еще не было сохранения ранее - указатель на буфер оверлея пуст
-  if (overlayClock != nullptr) return;
+  // Сохранять только если еще не было сохранения ранее
+  if (overlayClockSaved) return;
 
   // Ширина и Высота блока вывода часов и позиция по X,Y вычислена ранее в вызове calcClockRectangle()
   // X считается от левого края, Y считается от низа матрицы
 
   int16_t overlaySize = clockW * clockH;
-  overlayClock = new CRGB[overlaySize];
-  if (overlayClock == nullptr) return;
+  if (!ensureOverlayBuffer(overlayClock, overlayClockCapacity, overlaySize)) return;
 
   int16_t thisLED = 0;
   for (uint8_t i = 0; i < clockW; i++) {
@@ -125,25 +166,27 @@ void saveClockOverlay() {
     }
   }
 
+  overlayClockSaved = true;
 }
 
 #if (USE_WEATHER == 1)
 
 // Сохранить область экрана поверх которой будет выведена температура
 void saveTemperatureOverlay() {
-  // Сохранять только если еще не было сохранения ранее - указатель на буфер оверлея пуст
-  if (overlayTemperature != nullptr) return;
+  if (leds == nullptr) return;
+
+  // Сохранять только если еще не было сохранения ранее
+  if (overlayTemperatureSaved) return;
 
   // Ширина и Высота блока вывода температуры и позиция по X,Y вычислена ранее в вызове calcTemperatureRectangle()
   // X считается от левого края, Y считается от низа матрицы
 
   int16_t overlaySize = temperatureW * temperatureH;
-  overlayTemperature = new CRGB[overlaySize];
-  if (overlayTemperature == nullptr) return;
+  if (!ensureOverlayBuffer(overlayTemperature, overlayTemperatureCapacity, overlaySize)) return;
 
   int16_t thisLED = 0;
   for (uint8_t i = 0; i < temperatureW; i++) {
-    for (uint8_t j = 0; j <  temperatureH; j++) {
+    for (uint8_t j = 0; j < temperatureH; j++) {
       int16_t pn = getPixelNumber(wrapX(temperatureX + i), temperatureY + j);
       if (pn >= 0 && pn < NUM_LEDS) {
         overlayTemperature[thisLED] = leds[pn];
@@ -151,20 +194,24 @@ void saveTemperatureOverlay() {
       thisLED++;
     }
   }
+
+  overlayTemperatureSaved = true;
 }
 
 #endif
 
 // Сохранить область экрана поверх которой будет выведен календарь
 void saveCalendarOverlay() {
-  // Сохранять только если еще не было сохранения ранее - указатель на буфер оверлея пуст
-  if (overlayCalendar != nullptr) return;
-  // Ширина и Высота блока вывода температуры и позиция по X,Y вычислена ранее в вызове calcTemperatureRectangle()
+  if (leds == nullptr) return;
+
+  // Сохранять только если еще не было сохранения ранее
+  if (overlayCalendarSaved) return;
+
+  // Ширина и Высота блока вывода календаря и позиция по X,Y вычислена ранее
   // X считается от левого края, Y считается от низа матрицы
 
   int16_t overlaySize = calendarW * calendarH;
-  overlayCalendar = new CRGB[overlaySize];
-  if (overlayCalendar == nullptr) return;
+  if (!ensureOverlayBuffer(overlayCalendar, overlayCalendarCapacity, overlaySize)) return;
 
   int16_t thisLED = 0;
   for (uint8_t i = 0; i < calendarW; i++) {
@@ -176,12 +223,19 @@ void saveCalendarOverlay() {
       thisLED++;
     }
   }
+
+  overlayCalendarSaved = true;
 }
 
 // Восстановить область экрана поверх которой была выведена бегущая строка
 void restoreTextOverlay() {
-  // Если указатель не указывает на буфер - восстанавливать нечего
-  if (overlayText == nullptr) return;
+  // Если сохранение не выполнялось или буфер недоступен - восстанавливать нечего
+  if (!overlayTextSaved || overlayText == nullptr) return;
+
+  if (leds == nullptr) {
+    overlayTextSaved = false;
+    return;
+  }
 
   int16_t thisLED = 0;
   for (uint8_t i = 0; i < pWIDTH; i++) {
@@ -194,15 +248,19 @@ void restoreTextOverlay() {
     }
   }
 
-  delete[] overlayText;
-  overlayText = nullptr;
+  // Буфер сохраняется для повторного использования
+  overlayTextSaved = false;
 }
 
 // Восстановить область экрана поверх которой были выведены часы
 void restoreClockOverlay() {
+  // Если сохранение не выполнялось или буфер недоступен - восстанавливать нечего
+  if (!overlayClockSaved || overlayClock == nullptr) return;
 
-  // Если указатель не указывает на буфер - восстанавливать нечего
-  if (overlayClock == nullptr) return;
+  if (leds == nullptr) {
+    overlayClockSaved = false;
+    return;
+  }
 
   int16_t thisLED = 0;
   for (uint8_t i = 0; i < clockW; i++) {
@@ -215,17 +273,21 @@ void restoreClockOverlay() {
     }
   }
 
-  delete[] overlayClock;
-  overlayClock = nullptr;
-
+  // Буфер сохраняется для повторного использования
+  overlayClockSaved = false;
 }
 
 // Восстановить область экрана поверх которой была выведена температура
 #if (USE_WEATHER == 1)
 
 void restoreTemperatureOverlay() {
-  // Если указатель не указывает на буфер - восстанавливать нечего
-  if (overlayTemperature == nullptr) return;
+  // Если сохранение не выполнялось или буфер недоступен - восстанавливать нечего
+  if (!overlayTemperatureSaved || overlayTemperature == nullptr) return;
+
+  if (leds == nullptr) {
+    overlayTemperatureSaved = false;
+    return;
+  }
 
   int16_t thisLED = 0;
   for (uint8_t i = 0; i < temperatureW; i++) {
@@ -238,16 +300,21 @@ void restoreTemperatureOverlay() {
     }
   }
 
-  delete[] overlayTemperature;
-  overlayTemperature = nullptr;
+  // Буфер сохраняется для повторного использования
+  overlayTemperatureSaved = false;
 }
 
 #endif
 
 // Восстановить область экрана поверх которой был выведен календарь
 void restoreCalendarOverlay() {
-  // Если указатель не указывает на буфер - восстанавливать нечего
-  if (overlayCalendar == nullptr) return;
+  // Если сохранение не выполнялось или буфер недоступен - восстанавливать нечего
+  if (!overlayCalendarSaved || overlayCalendar == nullptr) return;
+
+  if (leds == nullptr) {
+    overlayCalendarSaved = false;
+    return;
+  }
 
   int16_t thisLED = 0;
   for (uint8_t i = 0; i < calendarW; i++) {
@@ -260,8 +327,8 @@ void restoreCalendarOverlay() {
     }
   }
 
-  delete[] overlayCalendar;
-  overlayCalendar = nullptr;
+  // Буфер сохраняется для повторного использования
+  overlayCalendarSaved = false;
 }
 
 String getColorOrderName(int8_t rgb_idx) {

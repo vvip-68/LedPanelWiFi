@@ -579,153 +579,201 @@ void fadePixel(uint8_t i, uint8_t j, uint8_t step) {     // новый фейд�
   else p = CRGB(0, 0, 0);
 }
 
+// AI: значение одной hex-цифры (для не-hex символов 0 - вызывается только после isHexChar)
+static inline uint8_t hexNibble(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return 0;
+}
+
+// AI: проверка, что символ - hex-цифра
+static inline bool isHexChar(char c) {
+  return (c >= '0' && c <= '9') ||
+         (c >= 'A' && c <= 'F') ||
+         (c >= 'a' && c <= 'f');
+}
+
+// AI: разбор HEX-строки по индексам исходного String (без промежуточных копий и toUpperCase):
+// AI: обрезка пробелов, снятие префикса '#' / '0X' / '0x', затем до 8 hex-цифр до первого постороннего символа
+static void parseHexSpan(const String &str, uint32_t &start, uint32_t &len) {
+  uint32_t end = str.length();
+  start = 0;
+
+  // AI: обрезка пробелов
+  while (start < end && (uint8_t)str[start] <= ' ') start++;
+  while (end > start && (uint8_t)str[end - 1] <= ' ') end--;
+
+  // AI: снятие префикса
+  if (start < end && str[start] == '#') {
+    start++;
+  } else if (end - start >= 2 &&
+             str[start] == '0' &&
+             (str[start + 1] == 'X' || str[start + 1] == 'x')) {
+    start += 2;
+  }
+
+  // AI: обрезка пробелов после префикса
+  while (start < end && (uint8_t)str[start] <= ' ') start++;
+
+  // AI: hex-цифры
+  uint32_t pos = start;
+
+  while (pos < end && pos - start < 8 && isHexChar(str[pos])) {
+    pos++;
+  }
+
+  len = pos - start;
+}
+
+// AI: hex-цифры из диапазона [start, start+len) -> цвет RRGGBB: короткие значения дополняются нулями слева,
+// AI: старшие цифры сверх 6 (альфа-канал 8-значной записи и т.п.) отбрасываются
+static uint32_t hexToColor(const String &str, uint32_t start, uint32_t len) {
+  if (len > 6) len = 6;
+
+  uint32_t color = 0;
+
+  for (uint32_t i = 0; i < len; i++) {
+    color = (color << 4) | hexNibble(str[start + i]);
+  }
+
+  return color;
+}
+
 // hex string to uint32_t
-uint32_t HEXtoInt(const String& sValue) {
+uint32_t HEXtoInt(const String &sValue) {
+  uint32_t start, len;
+  parseHexSpan(sValue, start, len);
 
-  String hexValue(sValue);
-  hexValue.toUpperCase();
-  if (hexValue.charAt(0) == '#') {
-    hexValue.replace('#',' ');
-    hexValue.trim();
-  }
-
-  if (hexValue.startsWith("0X")) {
-    hexValue.replace("0X"," ");
-    hexValue.trim();
-  }
-
-  // AI: только hex-цифры до первого постороннего символа (раньше не-hex давали мусор в младших разрядах:
-  // AI: 'G' -> 16, пробел -> 240); HEXtoIntWeb() обрезает строку так же до вызова
-  uint8_t len = 0;
-  while (len < hexValue.length() && len < 8 && isxdigit((unsigned char)hexValue[len])) {
-    len++;
-  }
-  hexValue = hexValue.substring(0, len);
-
-  if (len < 6) {
-    hexValue = String(F("000000")).substring(len) + hexValue;
-  }
-
-  uint8_t tens, ones, number1, number2, number3;
-  tens = (hexValue[0] <= '9') ? hexValue[0] - '0' : hexValue[0] - '7';
-  ones = (hexValue[1] <= '9') ? hexValue[1] - '0' : hexValue[1] - '7';
-  number1 = (16 * tens) + ones;
-
-  tens = (hexValue[2] <= '9') ? hexValue[2] - '0' : hexValue[2] - '7';
-  ones = (hexValue[3] <= '9') ? hexValue[3] - '0' : hexValue[3] - '7';
-  number2 = (16 * tens) + ones;
-
-  tens = (hexValue[4] <= '9') ? hexValue[4] - '0' : hexValue[4] - '7';
-  ones = (hexValue[5] <= '9') ? hexValue[5] - '0' : hexValue[5] - '7';
-  number3 = (16 * tens) + ones;
-
-  return ((uint32_t)number1 << 16 | (uint32_t)number2 << 8 | number3 << 0);
+  return hexToColor(sValue, start, len);
 }
 
 // AI: преобразование цвета, вводимого в Web-интерфейсе (поля/макросы/команды), - в отличие от HEXtoInt()
 // AI: разворачивает короткую запись CSS: '#RGB' -> '#RRGGBB', '#RGBA' -> '#RRGGBBAA' (альфа отбрасывается,
-// AI: как и у 8-значной формы); допускаются '#' / '0X' в начале, пробелы и завершающий мусор (';' в команде);
-// AI: остальные формы передаются в HEXtoInt() без изменений
-uint32_t HEXtoIntWeb(const String& sValue) {
+// AI: как и у 8-значной формы); допускаются '#' / '0X' / '0x' в начале, пробелы и завершающий мусор (';' в команде)
+uint32_t HEXtoIntWeb(const String &sValue) {
+  uint32_t start, len;
+  parseHexSpan(sValue, start, len);
 
-  String hexValue(sValue);
-  hexValue.trim();
-  if (hexValue.charAt(0) == '#') {
-    hexValue = hexValue.substring(1);
-  } else if (hexValue.startsWith("0X") || hexValue.startsWith("0x")) {
-    hexValue = hexValue.substring(2);
-  }
-  hexValue.trim();
-
-  // AI: только hex-цифры до первого постороннего символа (';' и т.п.)
-  uint8_t len = 0;
-  while (len < hexValue.length() && len < 8 && isxdigit((unsigned char)hexValue[len])) {
-    len++;
-  }
-  hexValue = hexValue.substring(0, len);
-
+  // AI: короткая запись CSS: RGB / RGBA - каждый разряд дублируется, альфа отбрасывается
   if (len == 3 || len == 4) {
-    String expanded;
-    expanded.reserve(len * 2);
-    for (uint8_t i = 0; i < len; i++) {
-      expanded += hexValue[i];
-      expanded += hexValue[i];
+    uint32_t color = 0;
+
+    for (uint8_t i = 0; i < 3; i++) {
+      uint8_t value = hexNibble(sValue[start + i]);
+      color = (color << 8) | (value << 4) | value;
     }
-    hexValue = expanded;
+
+    return color;
   }
 
-  return HEXtoInt(hexValue);
+  return hexToColor(sValue, start, len);
 }
 
-// uint32_t to Hex string
+// AI: uint32_t -> 6-значная HEX-строка (верхний регистр) через буфер на стеке, без String(value, HEX) и toUpperCase
 String IntToHex(uint32_t value) {
-  String sHex("00000");
-  sHex.reserve(8);
-  sHex += String(value, HEX);
-  uint8_t len = sHex.length();
-  if (len > 6) {
-    sHex = sHex.substring(len - 6);
-    sHex.toUpperCase();
+  static const char hexDigits[] = "0123456789ABCDEF";
+
+  char buffer[7];
+
+  value &= 0xFFFFFF;
+
+  for (int8_t i = 5; i >= 0; i--) {
+    buffer[i] = hexDigits[value & 0x0F];
+    value >>= 4;
   }
-  return sHex;
+
+  buffer[6] = '\0';
+
+  return String(buffer);
 }
 
+// AI: uint32_t -> HEX-строка указанной длины n (младшие n цифр, при нехватке - нули слева)
 String IntToHex(uint32_t value, uint8_t n) {
-  String sHex;
-  sHex.reserve(8);
-  for(uint8_t i=0; i<n; i++) sHex += "0";
-  sHex += String(value, HEX);
-  uint8_t len = sHex.length();
-  if (len > n) {
-    sHex = sHex.substring(len - n);
-    sHex.toUpperCase();
+  static const char hexDigits[] = "0123456789ABCDEF";
+
+  if (n == 0) return String();
+
+  char buffer[8];
+  uint8_t digits = 0;
+
+  // AI: выделение HEX-цифр
+  do {
+    buffer[digits++] = hexDigits[value & 0x0F];
+    value >>= 4;
+  } while (value && digits < 8);
+
+  String result;
+  result.reserve(n);
+
+  // AI: нули слева
+  for (uint16_t i = digits; i < n; i++) {
+    result += '0';
   }
-  return sHex;
+
+  // AI: оставить только n младших цифр
+  uint8_t first = (digits > n) ? digits - n : 0;
+
+  for (uint8_t i = digits; i > first; ) {
+    result += buffer[--i];
+  }
+
+  return result;
 }
 
+// AI: подсчёт токенов за один проход по исходной строке (без копии String)
 uint32_t CountTokens(const String &str, char separator) {
+  uint32_t start = 0;
+  uint32_t end = str.length();
 
-  uint32_t count = 0;
-  int16_t  pos = 0;
-  String l_str(str);
+  // AI: обрезка внешних пробелов
+  while (start < end && (uint8_t)str[start] <= ' ') start++;
+  while (end > start && (uint8_t)str[end - 1] <= ' ') end--;
 
-  l_str.trim();
+  if (start == end) return 0;
 
-  if (l_str.length() <= 0) return 0;
-  pos = l_str.indexOf(separator);
+  uint32_t count = 1;
 
-  while (pos >= 0) {
-    count++;
-    pos = l_str.indexOf(separator, pos + 1);
+  for (uint32_t i = start; i < end; i++) {
+    if (str[i] == separator) count++;
   }
 
-  return ++count;
+  return count;
 }
 
-String GetToken(const String& str, uint32_t index, char separator) {
+// AI: выборка токена (index с 1) за один проход; при выходе index за диапазон возвращается исходная строка
+String GetToken(const String &str, uint32_t index, char separator) {
+  if (index == 0) return str;
 
-  uint32_t count = CountTokens(str, separator);
+  uint32_t start = 0;
+  uint32_t end = str.length();
 
-  if (index < 1 || index > count) return str;
-  if (count == 1) return str;
+  // AI: обрезка внешних пробелов
+  while (start < end && (uint8_t)str[start] <= ' ') start++;
+  while (end > start && (uint8_t)str[end - 1] <= ' ') end--;
 
-  uint32_t pos_start = 0;
-  uint32_t pos_end = str.length();
+  if (start == end) return str;
 
-  count = 0;
-  for (uint32_t i = 0; i < pos_end; i++) {
-    if (str.charAt(i) == separator) {
-      count++;
-      if (count == index) {
-        pos_end = i;
-        break;
-      } else {
-        pos_start = i + 1;
+  uint32_t current = 1;
+  uint32_t tokenStart = start;
+
+  // AI: один проход
+  for (uint32_t i = start; i < end; i++) {
+    if (str[i] == separator) {
+      if (current == index) {
+        return str.substring(tokenStart, i);
       }
+
+      current++;
+      tokenStart = i + 1;
     }
   }
 
-  return str.substring(pos_start, pos_end);
+  if (current == index) {
+    return str.substring(tokenStart, end);
+  }
+
+  return str;
 }
 
 uint32_t getColorInt(CRGB color) {
@@ -974,32 +1022,30 @@ String padLeft(const String &str, uint8_t cnt) {
   return String(data);
 }
 
+// AI: число с ведущими нулями до ширины cnt; snprintf в буфер на стеке (было: String fmt + sprintf),
+// AI: cnt ограничен 11 - иначе переполнение буфера data[12]
 String padNum(int16_t num, uint8_t cnt) {
+  if (cnt > 11) cnt = 11;
   char data[12];
-  String fmt("%0"); fmt += cnt; fmt += 'd';
-  sprintf(data, fmt.c_str(), num);
+  snprintf(data, sizeof(data), "%0*d", static_cast<int>(cnt), static_cast<int>(num));
   return String(data);
 }
 
+// AI: дата/время строкой "dd.mm.yyyy hh:mm:ss" одним snprintf (было: 6 вызовов padNum + склейка String)
 String getDateTimeString(time_t t) {
-  uint8_t hr = hour(t);
-  uint8_t mn = minute(t);
-  uint8_t sc = second(t);
-  uint8_t dy = day(t);
-  uint8_t mh = month(t);
-  uint16_t yr = year(t);
-  String str(padNum(dy,2));
-  str += '.';
-  str += padNum(mh,2);
-  str += '.';
-  str += padNum(yr,4);
-  str += ' ';
-  str += padNum(hr,2);
-  str += ':';
-  str += padNum(mn,2);
-  str += ':';
-  str += padNum(sc,2);
-  return str;
+  char buf[24];
+  snprintf(
+    buf,
+    sizeof(buf),
+    "%02u.%02u.%04u %02u:%02u:%02u",
+    static_cast<unsigned>(day(t)),
+    static_cast<unsigned>(month(t)),
+    static_cast<unsigned>(year(t)),
+    static_cast<unsigned>(hour(t)),
+    static_cast<unsigned>(minute(t)),
+    static_cast<unsigned>(second(t))
+  );
+  return String(buf);
 }
 
 // ------------------------ Отправка значений в WEB ------------------------
