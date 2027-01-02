@@ -30,8 +30,8 @@
       &:is(.tx, .rx, .d1, .d2, .d3, .d4) { left: 193px; }
     }
     .markc {
-      &:is(.d0, .d5, .d6, .d7, .d8) { right: 219px; }
-      &:is(.tx, .rx) { left: 233px; }
+      &:is(.d0, .d5, .d6, .d7, .d8) { right: 223px; }
+      &:is(.tx, .rx) { left: 231px; }
       &:is(.d1, .d2, .d3, .d4) { left: 219px; }
     }
   }
@@ -58,7 +58,7 @@
     }
     .markc {
       &:is(.d0, .d5, .d6, .d7, .d8, .d1, .d2, .d3, .d4) { left: 223px; }
-      &:is(.tx, .rx) { left: 237px; }
+      &:is(.tx, .rx) { left: 235px; }
     }
   }
   .esp32 {
@@ -93,7 +93,7 @@
     }
     .markc {
       &.g27 { top: 201px; }
-      &:is(.tx, .rx) { left: 235.5px; }
+      &:is(.tx, .rx) { left: 233.5px; }
       &:is(.g2, .g4, .g5, .g15, .g16, .g17, .g18, .g19, .g21, .g22, .g23) { left: 221.5px; }
       &:is(.g12, .g13, .g14, .g25, .g26, .g27, .g32, .g33) { right: 223.5px; }
     }
@@ -120,22 +120,22 @@
       &.g18 { top: 337px; }
       &.g1 { top: 70px; }
       &.g2 { top: 84px; }
-      &.g3 { top: 100px; }
-      &.g5 { top: 130px; }
+      &.g3 { top: 99px; }
+      &.g5 { top: 129px; }
       &.g15 { top: 277px; }
     }
     .mark {
       &:is(.rx, .tx, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g34, .g33, .g21, .g20, .g19, .g18) { left: 175.5px; }
-      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { left: -20.5px; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { left: -14.5px; }
     }
     .markp {
       &:is(.rx, .tx, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g34, .g33, .g21, .g20, .g19, .g18) { left: 193.5px; }
-      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { left: -48.5px; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { left: -42.5px; }
     }
     .markc {
-      &:is(.rx, .tx) { left: 233.5px; }
-      &:is(.g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g34, .g33, .g21, .g20, .g19, .g18) { left: 221.5px; }
-      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { right: 221.5px; }
+      &:is(.rx, .tx) { left: 231.5px; }
+      &:is(.g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g34, .g33, .g21, .g20, .g19, .g18) { left: 219.5px; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6, .g7, .g8, .g9, .g10, .g11, .g12, .g13, .g14, .g15, .g16, .g17) { right: 218px; }
     }
   }
   .esp32s2mini {
@@ -153,10 +153,10 @@
       &:is(.g16, .g17, .g10, .g11) { top: 133px; }
       &:is(.g15, .g14) { top: 167px; }
       &.g13 { top: 150px; }
-      &:is(.tx, .rx, .g35, .g33, .g18, .g16) { left: 155.5px; }
-      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { left: 138.5px; }
-      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 18.5px; }
-      &:is(.g3, .g5, .g7, .g9, .g11, .g12) { left: 2.5px; }
+      &:is(.tx, .rx, .g35, .g33, .g18, .g16) { left: 157.5px; }
+      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { left: 140.5px; }
+      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 20.5px; }
+      &:is(.g3, .g5, .g7, .g9, .g11, .g12) { left: 4.5px; }
     }
     .markp {
       &:is(.tx, .g40, .g1) { top: 46px; }
@@ -168,8 +168,8 @@
       &:is(.g15, .g14) { top: 166px; }
       &.g13 { top: 149px; }
       &:is(.tx, .rx, .g35, .g33, .g18, .g16) { left: 173.5px; }
-      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { left: 117.5px; }
-      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 31.5px; }
+      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { left: 119.5px; }
+      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 33.5px; }
       &:is(.g3, .g5, .g7, .g9, .g11, .g12) { left: -23.5px; }
     }
     .markc {
@@ -181,11 +181,11 @@
       &:is(.g16, .g17, .g10, .g11) { top: 132px; }
       &:is(.g15, .g14) { top: 166px; }
       &.g13 { top: 149px; }
-      &:is(.tx, .rx) { left: 212.5px; }
-      &:is(.g35, .g33, .g18, .g16) { left: 196.5px; }
-      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { right: 62.5px; }
-      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 52.5px; }
-      &:is(.g3, .g5, .g7, .g9, .g11, .g12) { right: 204.5px; }
+      &:is(.tx, .rx) { left: 211.5px; }
+      &:is(.g35, .g33, .g18, .g16) { left: 195.5px; }
+      &:is(.g40, .g38, .g36, .g34, .g21, .g17, .g15) { right: 64.5px; }
+      &:is(.g1, .g2, .g4, .g6, .g8, .g10, .g13, .g14) { left: 54.5px; }
+      &:is(.g3, .g5, .g7, .g9, .g11, .g12) { right: 208.5px; }
     }
   }
   .esp32s3 {
@@ -213,16 +213,16 @@
     }
     .mark {
       &:is(.tx, .rx, .g1, .g2, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g21, .g20, .g19) { left: 175.5px; }
-      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { left: -20.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { left: -15.5px; }
     }
     .markp {
       &:is(.tx, .rx, .g1, .g2, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g21, .g20, .g19) { left: 193.5px; }
-      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { left: -48.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { left: -43.5px; }
     }
     .markc {
-      &:is(.tx, .rx) { left: 233.5px; }
-      &:is(.g1, .g2, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g21, .g20, .g19) { left: 221.5px; }
-      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { right: 220.5px; }
+      &:is(.tx, .rx) { left: 231.5px; }
+      &:is(.g1, .g2, .g42, .g41, .g40, .g39, .g38, .g37, .g36, .g35, .g21, .g20, .g19) { left: 219.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g15, .g16, .g17, .g18, .g8, .g3, .g9, .g10, .g11, .g12, .g13, .g14) { right: 218.5px; }
     }
   }
   .esp32s3mini {
@@ -239,10 +239,10 @@
       &:is(.g21, .g18, .g13, .g7) { top: 116px; }
       &:is(.g15, .g14) { top: 169px; }
       &:is(.g10, .g9) { top: 151px; }
-      &:is(.g33, .g37, .g38, .g34, .g21, .g17, .g15) { left: 140.5px; }
-      &:is(.tx, .rx, .g36, .g35, .g18, .g16) { left: 157.5px; }
-      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { left: 19.5px; }
-      &:is(.g2, .g4, .g12, .g13, .g11, .g10) { left: 1.5px; }
+      &:is(.g33, .g37, .g38, .g34, .g21, .g17, .g15) { left: 142.5px; }
+      &:is(.tx, .rx, .g36, .g35, .g18, .g16) { left: 159.5px; }
+      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { left: 21.5px; }
+      &:is(.g2, .g4, .g12, .g13, .g11, .g10) { left: 3.5px; }
     }
     .markp {
       &:is(.g33, .tx, .g1) { top: 48px; }
@@ -253,8 +253,8 @@
       &:is(.g10, .g9) { top: 150px; }
       &:is(.g33, .g37, .g38, .g34, .g21, .g17, .g15) { right: 40.5px; }
       &:is(.tx, .rx, .g36, .g35, .g18, .g16) { left: 176.5px; }
-      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { right: 126.5px; }
-      &:is(.g2, .g4, .g12, .g13, .g11, .g10) { left: -24.5px; }
+      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { right: 128.5px; }
+      &:is(.g2, .g4, .g12, .g13, .g11, .g10) { left: -20.5px; }
     }
     .markc {
       &:is(.g33, .tx, .g1) { top: 48px; }
@@ -264,9 +264,9 @@
       &:is(.g15, .g14) { top: 168px; }
       &:is(.g10, .g9) { top: 150px; }
       &:is(.g33, .g37, .g38, .g34, .g21, .g17, .g15) { right: 61.5px; }
-      &:is(.tx, .rx) { left: 213.5px; }
-      &:is(.g36, .g35, .g18, .g16) { left: 201.5px; }
-      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { left: 53.5px; }
+      &:is(.tx, .rx) { left: 214.5px; }
+      &:is(.g36, .g35, .g18, .g16) { left: 198.5px; }
+      &:is(.g1, .g3, .g5, .g6, .g7, .g8, .g9, .g14) { left: 55.5px; }
       &:is(.g2, .g4, .g12, .g13, .g11, .g10) { right: 205.5px; }
     }
   }
@@ -291,16 +291,16 @@
     }
     .mark {
       &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g10, .g18, .g19) { left: 175.5px; }
-      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { left: -21.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { left: -17.5px; }
     }
     .markp {
       &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g10, .g18, .g19) { left: 195.5px; }
-      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { left: -48.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { left: -44.5px; }
     }
     .markc {
-      &:is(.tx, .rx) { left: 235.5px; }
-      &:is(.g0, .g1, .g2, .g3, .g10, .g18, .g19) { left: 223.5px; }
-      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { right: 221.5px; }
+      &:is(.tx, .rx) { left: 234.5px; }
+      &:is(.g0, .g1, .g2, .g3, .g10, .g18, .g19) { left: 222.5px; }
+      &:is(.g4, .g5, .g6, .g7, .g8, .g9) { right: 220.5px; }
     }
   }
   .esp32c3mini {
@@ -326,8 +326,8 @@
       &:is(.g0, .g1, .g2, .g3, .g4) { left: 195.5px; }
     }
     .markc {
-      &:is(.tx, .rx) { right: 230.5px; }
-      &:is(.g10, .g9, .g8, .g7, .g6, .g5) { right: 219.5px; }
+      &:is(.tx, .rx) { right: 233.5px; }
+      &:is(.g10, .g9, .g8, .g7, .g6, .g5) { right: 222.5px; }
       &:is(.g0, .g1, .g2, .g3, .g4) { left: 222.5px; }
     }
   }
@@ -358,17 +358,20 @@
       &.g13 { top: 274px; }
     }
     .mark {
-      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { left: 0; }
-      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { right: 0; }
+      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { left: -20px; }
+      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { right: -20px; }
     }
     .markp {
-      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { right: calc(100% + 4px); }
-      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.tx, .rx) { width: 34px !important;}
+      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { right: 195px; }
+      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { left: 195px; }
     }
     .markc {
-      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { right: calc(100% + 48px); }
-      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { left: calc(100% + 48px); }
-    }
+      &:is(.g2, .g3, .g0, .g1, .g6, .g7, .g8, .g9, .g10, .g26, .g25) { right: 220px; }
+      &:is(.tx, .rx, .g24, .g23, .g27, .g4, .g5, .g28, .g14, .g13) { left: 220px; }
+      &:is(.tx, .rx) { left: 232px; }
+      }
   }
   .esp32c5mini {
     // AI: ESP32-C5 Supermini (32c5m.webp, 9 площадок в ряду). Левый ряд: 0,1,2,3,4, RST, 3V3, GND, 5V;
@@ -390,16 +393,17 @@
       &.g5 { top: 243px; }
     }
     .mark {
-      &:is(.g0, .g1, .g2, .g3, .g4) { left: 0; }
-      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { right: 0; }
+      &:is(.g0, .g1, .g2, .g3, .g4) { left: -18px; }
+      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { right: -18px; }
     }
     .markp {
-      &:is(.g0, .g1, .g2, .g3, .g4) { right: calc(100% + 4px); }
-      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.g0, .g1, .g2, .g3, .g4) { right: 193px; }
+      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { left: 194px; }
     }
     .markc {
-      &:is(.g0, .g1, .g2, .g3, .g4) { right: calc(100% + 48px); }
-      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { left: calc(100% + 48px); }
+      &:is(.g0, .g1, .g2, .g3, .g4) { right: 218px; }
+      &:is(.g15, .g14, .rx, .g10, .g9, .g8, .g7, .g6, .g5) { left: 220px; }
     }
   }
   .esp32c6 {
@@ -431,16 +435,19 @@
       &.g12 { top: 247px; }
     }
     .mark {
-      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { left: 0; }
-      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { right: 0; }
+      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { left: -18px; }
+      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { right: -18px; }
     }
     .markp {
-      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { right: calc(100% + 4px); }
-      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.tx, .rx) {width: 36px !important;}
+      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { right: 194px; }
+      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { left: 194px; }
     }
     .markc {
-      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { right: calc(100% + 48px); }
-      &:is(.tx, .rx, .g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { left: calc(100% + 48px); }
+      &:is(.g4, .g5, .g6, .g7, .g0, .g1, .g8, .g10, .g11, .g2, .g3) { right: 220px; }
+      &:is(.g15, .g23, .g22, .g21, .g20, .g19, .g18, .g9, .g13, .g12) { left: 220px; }
+      &:is(.tx, .rx) { left: 234px; }
     }
   }
   .esp32c6mini {
@@ -466,27 +473,36 @@
       &.g8 { top: 239px; }
     }
     .mark {
-      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { left: 0; }
-      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { right: 0; }
-      // AI: внутренние площадки (21, 12, 13) - метка встаёт на площадку внутри платы
-      &.g21 { left: 99px; top: 202px; }
-      &.g12 { left: 130px; top: 214px; }
-      &.g13 { left: 130px; top: 237px; }
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { left: -18px; }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { right: -18px; }
+      // AI: внутренние площадки (23, 22, 21, 12, 13) - метка встаёт на площадку внутри платы
+      &.g23 { left: 24px; top: 194px; }
+      &.g22 { left: 96px; top: 207px; }
+      &.g21 { left: 104px; top: 188px; }
+      &.g12 { left: 128px; top: 214px; }
+      &.g13 { left: 128px; top: 238px; }
     }
     .markp {
-      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { right: calc(100% + 4px); }
-      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.tx, .rx) { width: 34px !important; }
+      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { right: 193px; }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { left: 193px; }
       // AI: подписи внутренних площадок - слева от метки, поверх изображения платы
-      &.g21 { left: 55px; top: 202px; }
-      &.g12 { left: 86px; top: 214px; }
-      &.g13 { left: 86px; top: 237px; }
+      &.g23 { left: 42px; top: 194px; }
+      &.g22 { left: 72px; top: 207px; }
+      &.g21 { left: 80px; top: 188px; }
+      &.g12 { left: 104px; top: 214px; }
+      &.g13 { left: 104px; top: 238px; }
     }
     .markc {
-      &:is(.tx, .rx, .g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { right: calc(100% + 48px); }
-      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { left: calc(100% + 48px); }
-      &.g21 { left: 3px; top: 202px; }
-      &.g12 { left: 34px; top: 214px; }
-      &.g13 { left: 34px; top: 237px; }
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5, .g6, .g7) { right: 218px; }
+      &:is(.g20, .g19, .g18, .g15, .g14, .g9, .g8) { left: 218px; }
+      &.g23 { right: 64px; top: 194px; }
+      &.g22 { right: 104px; top: 207px; }
+      &.g21 { right: 95px; top: 188px; }
+      &.g12 { right: 71px; top: 212px; }
+      &.g13 { right: 71px; top: 238px; }
+      &:is(.tx, .rx) { right: 230px; }
     }
   }
   .esp32s3zero {
@@ -510,26 +526,29 @@
       &.g7 { top: 212px; }
     }
     .mark {
-      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { left: 0; }
-      &:is(.tx, .rx, .g13, .g12, .g11, .g10, .g9, .g8, .g7) { right: 0; }
-      // AI: внутренние площадки (16, 15, 14) - центр по x ~139, слева от правого ряда
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { left: -18px; }
+      &:is(.tx, .rx, .g13, .g12, .g11, .g10, .g9, .g8, .g7) { right: -16px; }
       &.g16 { left: 131px; top: 187px; }
       &.g15 { left: 131px; top: 202px; }
       &.g14 { left: 131px; top: 216px; }
     }
     .markp {
-      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { right: calc(100% + 4px); }
-      &:is(.tx, .rx, .g13, .g12, .g11, .g10, .g9, .g8, .g7) { left: calc(100% + 4px); }
-      &.g16 { left: 87px; top: 187px; }
-      &.g15 { left: 87px; top: 202px; }
-      &.g14 { left: 87px; top: 216px; }
+      width: 22px !important;
+      &:is(.tx, .rx) { width: 34px !important; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { left: -42px;}
+      &:is(.g13, .g12, .g11, .g10, .g9, .g8, .g7) { right: -40px; }
+      &:is(.tx, .rx) { right: -52px; }
+      &.g16 { left: 106px; top: 187px; }
+      &.g15 { left: 106px; top: 202px; }
+      &.g14 { left: 106px; top: 216px; }
     }
     .markc {
-      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { right: calc(100% + 48px); }
-      &:is(.tx, .rx, .g13, .g12, .g11, .g10, .g9, .g8, .g7) { left: calc(100% + 48px); }
-      &.g16 { left: 39px; top: 187px; }
-      &.g15 { left: 39px; top: 202px; }
-      &.g14 { left: 39px; top: 216px; }
+      &:is(.g1, .g2, .g3, .g4, .g5, .g6) { right: 218px; }
+      &:is(.g13, .g12, .g11, .g10, .g9, .g8, .g7) { left: 216px; }
+      &:is(.tx, .rx) { left: 228px; }
+      &.g15 { right: 68px; top: 202px; }
+      &.g14 { right: 68px; top: 216px; }
+      &.g16 { right: 68px; top: 187px; }
     }
   }
   .esp32c6zero {
@@ -553,16 +572,19 @@
       &.g22 { top: 205px; }
     }
     .mark {
-      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { left: 0; }
-      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { right: 0; }
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { left: -18px; }
+      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { right: -18px; }
     }
     .markp {
-      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { right: calc(100% + 4px); }
-      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.tx, .rx) { width: 34px !important; }
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { right: 193px; }
+      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { left: 193px; }
     }
     .markc {
-      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { right: calc(100% + 48px); }
-      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { left: calc(100% + 48px); }
+      &:is(.g0, .g1, .g2, .g3, .g4, .g5) { right: 218px; }
+      &:is(.tx, .rx, .g14, .g15, .g18, .g19, .g20, .g21, .g22) { left: 218px; }
+      &:is(.tx, .rx) { left: 230px; }
     }
   }
   .esp32c3xiao {
@@ -581,16 +603,22 @@
       &.rx { top: 186px; }
     }
     .mark {
-      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { left: 0; }
-      &:is(.g10, .g9, .g8, .rx) { right: 0; }
+      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { left: -18px; }
+      &:is(.g10, .g9, .g8, .rx) { left: 175px; }
     }
     .markp {
-      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { right: calc(100% + 4px); }
-      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.tx, .rx) {width: 33px !important;}
+      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { right: 194px; }
+      &:is(.g10, .g9, .g8) { right: -42px; }
+      &:is(.tx) { right: 194px; }
+      &:is(.rx) { left: 194px; }
     }
     .markc {
-      &:is(.g2, .g3, .g4, .g5, .g6, .g7, .tx) { right: calc(100% + 48px); }
-      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 48px); }
+      &:is(.g2, .g3, .g4, .g5, .g6, .g7) { right: 218px; }
+      &:is(.g10, .g9, .g8) { left: 218px; }
+      &:is(.tx) { right: 229px; }
+      &:is(.rx) { left: 230px; }
     }
   }
   .esp32c5xiao {
@@ -609,16 +637,20 @@
       &.rx { top: 184px; }
     }
     .mark {
-      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { left: 0; }
-      &:is(.g10, .g9, .g8, .rx) { right: 0; }
+      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { left: -18px; }
+      &:is(.g10, .g9, .g8, .rx) { right: -18px; }
     }
     .markp {
-      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { right: calc(100% + 4px); }
-      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.tx, .rx) {width: 30px !important}
+      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { right: 194px; }
+      &:is(.g10, .g9, .g8, .rx) { left: 194px; }
     }
     .markc {
-      &:is(.g1, .g0, .g25, .g7, .g23, .g24, .tx) { right: calc(100% + 48px); }
-      &:is(.g10, .g9, .g8, .rx) { left: calc(100% + 48px); }
+      &:is(.g1, .g0, .g25, .g7, .g23, .g24) { right: 220px; }
+      &:is(.g10, .g9, .g8) { left: 220px; }
+      &:is(.tx) { right: 228px; }
+      &:is(.rx) { left: 228px; }
     }
   }
   .esp32c6xiao {
@@ -637,16 +669,20 @@
       &.rx { top: 188px; }
     }
     .mark {
-      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { left: 0; }
-      &:is(.g18, .g20, .g19, .rx) { right: 0; }
+      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { left: -18px; }
+      &:is(.g18, .g20, .g19, .rx) { right: -18px; }
     }
     .markp {
-      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { right: calc(100% + 4px); }
-      &:is(.g18, .g20, .g19, .rx) { left: calc(100% + 4px); }
+      width: 22px !important;
+      &:is(.rx, .tx) { width: 34px !important; }
+      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { right: 193px; }
+      &:is(.g18, .g20, .g19, .rx) { left: 193px; }
     }
     .markc {
-      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { right: calc(100% + 48px); }
-      &:is(.g18, .g20, .g19, .rx) { left: calc(100% + 48px); }
+      &:is(.g0, .g1, .g2, .g21, .g22, .g23, .tx) { right: 218px; }
+      &:is(.g18, .g20, .g19, .rx) { left: 218px; }
+      &:is(.tx) { right: 230px; }
+      &:is(.rx) { left: 230px; }
     }
   }
 

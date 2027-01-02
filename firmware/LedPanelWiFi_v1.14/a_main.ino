@@ -3323,7 +3323,15 @@ String getStateValue(const String& key, int8_t effect, bool shrt) {
   // PN:список   список пинов, разделенный запятыми: SS,MOSI,MISO,SCK,SDA,SCL,TX,RX
   // Эти пины в цифровом назначении зависят от выбранного типа платы микроконтроллера
   if (key == "PN") {
-    String tmp(SS); tmp += ','; tmp += MOSI; tmp += ','; tmp += MISO; tmp += ','; tmp += SCK; tmp += ','; tmp += SDA; tmp += ','; tmp += SCL; tmp += ','; tmp += TX; tmp += ','; tmp += RX;
+    // AI: у плат, где выводы SPI варианта ядра не разведены (ESP32-S3-Zero) и пины SD-карты заданы в профиле
+    // AI: (SD_CS_PIN/SD_MOSI_PIN/SD_MISO_PIN/SD_SCK_PIN, SPI2 через GPIO-матрицу), отдаём в Web-UI пины профиля,
+    // AI: иначе их нет в списке пинов платы и поля SD-карты показываются как "N/A"
+    #if defined(SD_CS_PIN) && defined(SD_MOSI_PIN) && defined(SD_MISO_PIN) && defined(SD_SCK_PIN)
+      const int16_t pinSS = SD_CS_PIN, pinMOSI = SD_MOSI_PIN, pinMISO = SD_MISO_PIN, pinSCK = SD_SCK_PIN;
+    #else
+      const int16_t pinSS = SS, pinMOSI = MOSI, pinMISO = MISO, pinSCK = SCK;
+    #endif
+    String tmp(pinSS); tmp += ','; tmp += pinMOSI; tmp += ','; tmp += pinMISO; tmp += ','; tmp += pinSCK; tmp += ','; tmp += SDA; tmp += ','; tmp += SCL; tmp += ','; tmp += TX; tmp += ','; tmp += RX;
     if (shrt) {
       return tmp;
     }

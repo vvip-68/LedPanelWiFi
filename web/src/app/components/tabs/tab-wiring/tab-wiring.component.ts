@@ -393,6 +393,7 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     // 'ESP32 C5 mini', 'ESP32 C5 xiao', 'ESP32 C6', 'ESP32 C6 mini', 'ESP32 C6 zero', 'ESP32 C6 xiao'
     // Пока тип микроконтроллера не получен от устройства - не показывать ни картинку платы, ни список пинов (пустое место)
     let controller = this.managementService.state.controller;
+
     if (isNullOrUndefinedOrEmpty(controller)) {
       this.controller = '';
       this.controller_type = 0;
@@ -410,7 +411,7 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     // Создать массив доступных пинов
     this.pins_free = [];
 
-    if (controller_type === 1 || controller_type === 2) {
+    if (controller === 'NodeMCU' || controller === 'Wemos d1 mini') {
       // Набор пинов для 'NodeMCU' и 'Wemos d1 mini' одинаковый
       // Набор пинов для ESP8266: D0(16), D1(5), D2(4), D3(0), D4(2), D5(14), D6(12), D7(13), D8(15), D9/RX(3), D10/TX(1)
       this.pins_free.push({idx:  1, use: false, name: 'D0',     alias: 'd0', gpio: 16, assign: 0});
@@ -426,7 +427,7 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
       this.pins_free.push({idx: 11, use: false, name: 'D10/TX', alias: 'tx', gpio:  1, assign: 0});
     }
 
-    if (controller_type === 3) {
+    if (controller.indexOf('ESP32') !== -1) {
 
       // ESP32 поддерживается следующих версий (и у всех у них свой набор доступных пинови их назначение по GPIO):
       // ESP32                   https://github.com/espressif/arduino-esp32/blob/master/variants/esp32/pins_arduino.h
@@ -435,28 +436,6 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
       // ESP32-S3                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32s3/pins_arduino.h
       // ESP32-S3-mini           https://github.com/espressif/arduino-esp32/blob/master/variants/lolin_s3_mini/pins_arduino.h
       // ESP32-C3                https://github.com/espressif/arduino-esp32/blob/master/variants/esp32c3/pins_arduino.h
-
-      // Определить различие между полной версией и mini по назначению пинов CS, MOSI, MISO, SCK, SDA, SCL, TX, RX
-      if (controller === 'ESP32 S2') {
-        //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
-        //  S2       43   44    8    9   34   35   37   36
-        //  S2-mini  39   37    33   35  12   11    9    8
-        if (this.managementService.state.hw_scl === 35) controller += ' mini';
-      } else
-
-      if (controller === 'ESP32 S3') {
-        //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
-        //  S3       43   44    8    9   10   11   13   12
-        //  S3-mini  43   44    35  36   10   11   13   12
-        if (this.managementService.state.hw_scl === 36) controller += ' mini';
-      } else
-
-      if (controller === 'ESP32 C3') {
-        //  MCU      TX   RX   SDA  SCL  SS  MOSI MISO SCK
-        //  C3       21   20    8    9   7     6    5    4
-        //  C3-mini  21   20    8   10   5     4    3    2
-        if (this.managementService.state.hw_scl === 10) controller += ' mini';
-      }
 
       // Разновидности контроллеров различаются по наличию пинов:
       if (controller === 'ESP32') {
@@ -739,7 +718,7 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
 
       if (controller === 'ESP32 C6 mini') {
         // MakerGO ESP32 C6 SuperMini: левый ряд TX(16), RX(17), 0,1,2,3,4,5,6,7;
-        // правый ряд 5V, GND, 3V3, 20, 19, 18, 15, 14, 9, 8; внутренние площадки внизу: 21, 12, 13
+        // правый ряд 5V, GND, 3V3, 20, 19, 18, 15, 14, 9, 8; внутренние площадки внизу: 23,22, 21, 12, 13
         this.pins_free.push({idx: 1,  use: false, name: 'G16', alias: 'g16', gpio: 16, assign: 0});  // TX
         this.pins_free.push({idx: 2,  use: false, name: 'G17', alias: 'g17', gpio: 17, assign: 0});  // RX
         this.pins_free.push({idx: 3,  use: false, name: 'G0',  alias: 'g0',  gpio: 0,  assign: 0});
@@ -757,9 +736,11 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
         this.pins_free.push({idx: 15, use: false, name: 'G14', alias: 'g14', gpio: 14, assign: 0});
         this.pins_free.push({idx: 16, use: false, name: 'G9',  alias: 'g9',  gpio: 9,  assign: 0});  // BOOT, Must be HIGH on startup
         this.pins_free.push({idx: 17, use: false, name: 'G8',  alias: 'g8',  gpio: 8,  assign: 0});  // RGB LED, Must be HIGH on startup
-        this.pins_free.push({idx: 18, use: false, name: 'G21', alias: 'g21', gpio: 21, assign: 0});  // внутренняя площадка внизу
-        this.pins_free.push({idx: 19, use: false, name: 'G12', alias: 'g12', gpio: 12, assign: 0});  // внутренняя площадка внизу
-        this.pins_free.push({idx: 20, use: false, name: 'G13', alias: 'g13', gpio: 13, assign: 0});  // внутренняя площадка внизу
+        this.pins_free.push({idx: 18, use: false, name: 'G23', alias: 'g23', gpio: 23, assign: 0});  // внутренняя площадка внизу
+        this.pins_free.push({idx: 19, use: false, name: 'G22', alias: 'g22', gpio: 22, assign: 0});  // внутренняя площадка внизу
+        this.pins_free.push({idx: 20, use: false, name: 'G21', alias: 'g21', gpio: 21, assign: 0});  // внутренняя площадка внизу
+        this.pins_free.push({idx: 21, use: false, name: 'G12', alias: 'g12', gpio: 12, assign: 0});  // внутренняя площадка внизу
+        this.pins_free.push({idx: 22, use: false, name: 'G13', alias: 'g13', gpio: 13, assign: 0});  // внутренняя площадка внизу
       } else
 
       if (controller === 'ESP32 S3 zero') {
@@ -1365,6 +1346,40 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     window.open('https://github.com/vvip-68/LedPanelWiFi/wiki/Продвинутый-уровень.-Использование-портов-микроконтроллера.', '_blank').focus();
   }
 
+  getControllerName() {
+    switch (this.controller) {
+      case 'ESP32 S2':
+        return 'ESP32-S2'
+      case 'ESP32 S2 mini':
+        return 'ESP32-S2 mini'
+      case 'ESP32 S3':
+        return 'ESP32-S3'
+      case 'ESP32 S3 mini':
+        return 'ESP32-S3 mini'
+      case 'ESP32 C3':
+        return 'ESP32-C3'
+      case 'ESP32 C3 mini':
+        return 'ESP32-C3 mini'
+      case 'ESP32 C5':
+        return 'ESP32-C5'
+      case 'ESP32 C5 mini':
+        return 'ESP32-C5 mini'
+      case 'ESP32 C6':
+        return 'ESP32-C6'
+      case 'ESP32 C6 mini':
+        return 'ESP32-C6 mini'
+      case 'ESP32 C6 zero':
+        return 'ESP32-C6 zero'
+      case 'ESP32 C3 xiao':
+        return 'XIAO ESP32-C3'
+      case 'ESP32 C5 xiao':
+        return 'XIAO ESP32-C5'
+      case 'ESP32 C6 xiao':
+        return 'XIAO ESP32-C6'
+    }
+    return this.controller;
+  }
+
   getControllerType() {
     return this.isMcuKnown ? this.controller.toLowerCase().replace(/ /g, '') : '';
   }
@@ -1373,130 +1388,74 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     return [...this.pins_free, ...this.pins_assigned];
   }
 
+  //+++!!!
   hasPinWarn(pin: Pin): boolean {
     // Имеет ли данный пин ограничения на использование? Да - 'warn', Нет - ''
+    // AI: вызывается только из шаблона в блоке @if (controller_type === 3), т.е. для плат ESP32;
+    // AI: у ESP8266 (NodeMCU / Wemos d1 mini) маркеры и подсказки заданы статически в HTML
     switch (this.controller) {
+      // AI: ESP32 (v5.3): strapping GPIO0 (в наборе нет) = HIGH, GPIO2 = любое значение;
+      // AI: MTDI (GPIO12) = LOW (VDD_SDIO 3.3 В), MTDO (GPIO15) и GPIO5 - только тайминг SDIO и печать ROM
       case 'ESP32':
         switch (pin.alias) {
           case 'tx':  return true;
           case 'rx':  return true;
-          case 'g2':  return true;
-          case 'g5':  return true;
           case 'g12': return true;
-          case 'g15': return true;
         }
         break;
+      // AI: S2 (v1.9) и S3 (v2.2): strapping GPIO0/45/46 (S3 также GPIO3 - выбор JTAG) в наборе отсутствуют,
+      // AI: ограничение только у USB D-/D+ (GPIO19/GPIO20) при использовании USB
       case 'ESP32 S2':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-        }
-        break;
       case 'ESP32 S2 mini':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-        }
-        break;
-      case 'ESP32S3':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-        }
-        break;
+      case 'ESP32 S3':
       case 'ESP32 S3 mini':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-        }
-        break;
-      case 'ESP32 C3':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g2':  return true;
-          case 'g8':  return true;
-          case 'g18': return true;
-          case 'g19': return true;
-          case 'g20': return true;
-          case 'g21': return true;
-        }
-        break;
-      case 'ESP32 C3 mini':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g2':  return true;
-          case 'g8':  return true;
-          case 'g20': return true;
-          case 'g21': return true;
-        }
-        break;
-      case 'ESP32 C5':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g2':  return true;   // AI: strapping (MTMS)
-          case 'g3':  return true;   // AI: strapping (MTDI)
-          case 'g7':  return true;   // AI: strapping
-          case 'g25': return true;   // AI: strapping
-          case 'g26': return true;   // AI: strapping
-          case 'g27': return true;   // AI: strapping
-          case 'g28': return true;   // AI: strapping
-        }
-        break;
-      case 'ESP32 C5 mini':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g2':  return true;   // AI: strapping (MTMS)
-          case 'g3':  return true;   // AI: strapping (MTDI)
-          case 'g7':  return true;   // AI: strapping
-        }
-        break;
-      case 'ESP32 C5 xiao':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g7':  return true;   // AI: strapping
-          case 'g25': return true;   // AI: strapping
-        }
-        break;
-      case 'ESP32 C6':
-      case 'ESP32 C6 mini':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g8':  return true;
-          case 'g9':  return true;
-          case 'g15': return true;
-        }
-        break;
-      case 'ESP32 C6 zero':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g15': return true;   // AI: strapping (должен быть HIGH при старте)
-        }
-        break;
-      case 'ESP32 C6 xiao':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-        }
-        break;
-      case 'ESP32 C3 xiao':
-        switch (pin.alias) {
-          case 'tx':  return true;
-          case 'rx':  return true;
-          case 'g2':  return true;   // AI: strapping (должен быть HIGH при старте)
-          case 'g8':  return true;   // AI: strapping (должен быть HIGH при старте)
-        }
-        break;
       case 'ESP32 S3 zero':
         switch (pin.alias) {
           case 'tx':  return true;
           case 'rx':  return true;
+          case 'g19': return true;
+          case 'g20': return true;
+        }
+        break;
+      // AI: C3 (v2.5): strapping GPIO2 и GPIO9 = HIGH при старте (GPIO8 - любое значение, влияет на печать ROM);
+      // AI: USB D-/D+ = GPIO18/GPIO19
+      case 'ESP32 C3':
+      case 'ESP32 C3 mini':
+      case 'ESP32 C3 xiao':
+        switch (pin.alias) {
+          case 'tx':  return true;
+          case 'rx':  return true;
+          case 'g2':  return true;
+          case 'g9':  return true;
+          case 'g18': return true;
+          case 'g19': return true;
+        }
+        break;
+      // AI: C5 (v1.5): strapping GPIO2/3/7/25/26/27 - любое значение, SPI boot требует только GPIO28 = HIGH;
+      // AI: USB D-/D+ = GPIO13/GPIO14; VDD_SPI = GPIO19 (в наборе пинов его нет)
+      case 'ESP32 C5':
+      case 'ESP32 C5 mini':
+      case 'ESP32 C5 xiao':
+        switch (pin.alias) {
+          case 'tx':  return true;
+          case 'rx':  return true;
+          case 'g28': return true;
+          case 'g13': return true;
+          case 'g14': return true;
+        }
+        break;
+      // AI: C6 (v1.6): strapping GPIO8 - любое значение, GPIO9 = HIGH при старте (GPIO4/5/15 при дефолтных eFuse не влияют);
+      // AI: USB D-/D+ = GPIO12/GPIO13
+      case 'ESP32 C6':
+      case 'ESP32 C6 mini':
+      case 'ESP32 C6 zero':
+      case 'ESP32 C6 xiao':
+        switch (pin.alias) {
+          case 'tx':  return true;
+          case 'rx':  return true;
+          case 'g9':  return true;
+          case 'g12': return true;
+          case 'g13': return true;
         }
         break;
     }
@@ -1508,127 +1467,63 @@ export class TabWiringComponent extends Base implements OnInit, OnDestroy {
     // Если имеет - вернуть строку подсказки
     // Если не имеет - вернуть пустую строку
     switch (this.controller) {
+      // AI: ESP32 (v5.3): MTDI (GPIO12) = LOW (VDD_SDIO 3.3 В); GPIO2, GPIO5, GPIO15 предупреждений не требуют
       case 'ESP32':
         switch (pin.alias) {
           case 'tx':  return this.L.$('warn_tx');
           case 'rx':  return this.L.$('warn_rx');
-          case 'g2':  return this.L.$('pull_low');
-          case 'g5':  return this.L.$('pull_high');
           case 'g12': return this.L.$('pull_low');
-          case 'g15': return this.L.$('pull_high');
         }
         break;
+      // AI: S2 (v1.9) и S3 (v2.2): USB D-/D+ = GPIO19/GPIO20
       case 'ESP32 S2':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-        }
-        break;
       case 'ESP32 S2 mini':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-        }
-        break;
       case 'ESP32 S3':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-        }
-        break;
       case 'ESP32 S3 mini':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-        }
-        break;
-      case 'ESP32 C3':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g2':  return this.L.$('pull_high');
-          case 'g8':  return this.L.$('pull_high');
-          case 'g18': return this.L.$('warn_output');
-          case 'g19': return this.L.$('warn_output');
-          case 'g20': return this.L.$('warn_output');
-          case 'g21': return this.L.$('warn_input');
-        }
-        break;
-      case 'ESP32 C3 mini':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g2':  return this.L.$('pull_high');
-          case 'g8':  return this.L.$('pull_high');
-          case 'g20': return this.L.$('warn_output');
-          case 'g21': return this.L.$('warn_input');
-        }
-        break;
-      case 'ESP32 C5':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g2':  return this.L.$('strap_pin');   // AI: strapping (MTMS)
-          case 'g3':  return this.L.$('strap_pin');   // AI: strapping (MTDI)
-          case 'g7':  return this.L.$('strap_pin');   // AI: strapping
-          case 'g25': return this.L.$('strap_pin');   // AI: strapping
-          case 'g26': return this.L.$('strap_pin');   // AI: strapping
-          case 'g27': return this.L.$('strap_pin');   // AI: strapping
-          case 'g28': return this.L.$('strap_pin');   // AI: strapping
-        }
-        break;
-      case 'ESP32 C5 mini':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g2':  return this.L.$('strap_pin');   // AI: strapping (MTMS)
-          case 'g3':  return this.L.$('strap_pin');   // AI: strapping (MTDI)
-          case 'g7':  return this.L.$('strap_pin');   // AI: strapping
-        }
-        break;
-      case 'ESP32 C5 xiao':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g7':  return this.L.$('strap_pin');   // AI: strapping
-          case 'g25': return this.L.$('strap_pin');   // AI: strapping
-        }
-        break;
-      case 'ESP32 C6':
-      case 'ESP32 C6 mini':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g8':  return this.L.$('pull_high');
-          case 'g9':  return this.L.$('pull_high');
-          case 'g15': return this.L.$('pull_high');
-        }
-        break;
-      case 'ESP32 C6 zero':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g15': return this.L.$('pull_high');  // AI: strapping - должен быть HIGH при старте
-        }
-        break;
-      case 'ESP32 C6 xiao':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-        }
-        break;
-      case 'ESP32 C3 xiao':
-        switch (pin.alias) {
-          case 'tx':  return this.L.$('warn_tx');
-          case 'rx':  return this.L.$('warn_rx');
-          case 'g2':  return this.L.$('pull_high');  // AI: strapping - должен быть HIGH при старте
-          case 'g8':  return this.L.$('pull_high');  // AI: strapping - должен быть HIGH при старте
-        }
-        break;
       case 'ESP32 S3 zero':
         switch (pin.alias) {
           case 'tx':  return this.L.$('warn_tx');
           case 'rx':  return this.L.$('warn_rx');
+          case 'g19': return this.L.$('warn_usb');
+          case 'g20': return this.L.$('warn_usb');
+        }
+        break;
+      // AI: C3 (v2.5): GPIO2 и GPIO9 = HIGH при старте; USB D-/D+ = GPIO18/GPIO19
+      case 'ESP32 C3':
+      case 'ESP32 C3 mini':
+      case 'ESP32 C3 xiao':
+        switch (pin.alias) {
+          case 'tx':  return this.L.$('warn_tx');
+          case 'rx':  return this.L.$('warn_rx');
+          case 'g2':  return this.L.$('pull_high');
+          case 'g9':  return this.L.$('pull_high');
+          case 'g18': return this.L.$('warn_usb');
+          case 'g19': return this.L.$('warn_usb');
+        }
+        break;
+      // AI: C5 (v1.5): SPI boot требует GPIO28 = HIGH; USB D-/D+ = GPIO13/GPIO14
+      case 'ESP32 C5':
+      case 'ESP32 C5 mini':
+      case 'ESP32 C5 xiao':
+        switch (pin.alias) {
+          case 'tx':  return this.L.$('warn_tx');
+          case 'rx':  return this.L.$('warn_rx');
+          case 'g28': return this.L.$('pull_high');
+          case 'g13': return this.L.$('warn_usb');
+          case 'g14': return this.L.$('warn_usb');
+        }
+        break;
+      // AI: C6 (v1.6): GPIO9 = HIGH при старте; USB D-/D+ = GPIO12/GPIO13
+      case 'ESP32 C6':
+      case 'ESP32 C6 mini':
+      case 'ESP32 C6 zero':
+      case 'ESP32 C6 xiao':
+        switch (pin.alias) {
+          case 'tx':  return this.L.$('warn_tx');
+          case 'rx':  return this.L.$('warn_rx');
+          case 'g9':  return this.L.$('pull_high');
+          case 'g12': return this.L.$('warn_usb');
+          case 'g13': return this.L.$('warn_usb');
         }
         break;
     }

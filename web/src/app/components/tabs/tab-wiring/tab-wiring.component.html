@@ -1,5 +1,5 @@
 <div class="tab-wiring">
-  <h1> {{controller}}</h1>
+  <h1> {{getControllerName()}}</h1>
   <div class="mcu">
     @if (controller_type === 3) {
       <div [class]="getControllerType()">
@@ -74,7 +74,8 @@
         <img ngSrc="a/i/node.svg" width="172" height="323" alt="">
         <div class="mark tx warn" [matTooltip]="L.$('warn_tx')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
         <div class="mark rx warn" [matTooltip]="L.$('warn_rx')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
-        <div class="mark d0 warn" [matTooltip]="L.$('pull_high')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
+        <!-- AI: D0 = GPIO16: без подтяжек и прерываний (выход из deep sleep), раньше ошибочно pull_high -->
+        <div class="mark d0 warn" [matTooltip]="L.$('warn_d0')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
         <div class="mark d1 ok"><mat-icon>done</mat-icon></div>
         <div class="mark d2 ok"><mat-icon>done</mat-icon></div>
         <div class="mark d3 warn" [matTooltip]="L.$('pull_high')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
@@ -138,7 +139,8 @@
 
         <div class="mark tx warn" [matTooltip]="L.$('warn_tx')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
         <div class="mark rx warn" [matTooltip]="L.$('warn_rx')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
-        <div class="mark d0 warn" [matTooltip]="L.$('pull_high')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
+        <!-- AI: D0 = GPIO16: без подтяжек и прерываний (выход из deep sleep), раньше ошибочно pull_high -->
+        <div class="mark d0 warn" [matTooltip]="L.$('warn_d0')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
         <div class="mark d1 ok"><mat-icon>done</mat-icon></div>
         <div class="mark d2 ok"><mat-icon>done</mat-icon></div>
         <div class="mark d3 warn" [matTooltip]="L.$('pull_high')" matTooltipPosition="before"><mat-icon>priority_high</mat-icon></div>
