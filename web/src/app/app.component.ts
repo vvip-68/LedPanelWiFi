@@ -11,6 +11,7 @@ import { WebsocketService } from './services/websocket/websocket.service';
 import { TabSetupComponent } from './components/tabs/tab-setup/tab-setup.component';
 import { TabGamesComponent } from './components/tabs/tab-games/tab-games.component';
 import { TabDrawComponent } from './components/tabs/tab-draw/tab-draw.component';
+import { TabScreenComponent } from './components/tabs/tab-screen/tab-screen.component';
 import { TabModesComponent } from './components/tabs/tab-modes/tab-modes.component';
 import { TabAlarmComponent } from './components/tabs/tab-alarm/tab-alarm.component';
 import { TabClockComponent } from './components/tabs/tab-clock/tab-clock.component';
@@ -35,7 +36,7 @@ export const customTooltipDefaults: MatTooltipDefaultOptions = {
     standalone: true,
     imports: [
       MatToolbarModule, MatIconModule, MatTooltipModule, MatSlideToggleModule, MatTabsModule,
-      TabEffectsComponent, TabTextsPanelComponent, TabClockComponent, TabAlarmComponent, TabModesComponent, TabDrawComponent, TabGamesComponent, TabSetupComponent
+      TabEffectsComponent, TabTextsPanelComponent, TabClockComponent, TabAlarmComponent, TabModesComponent, TabScreenComponent, TabDrawComponent, TabGamesComponent, TabSetupComponent
     ]
 })
 export class AppComponent extends Base implements OnInit, OnDestroy {
@@ -132,11 +133,16 @@ export class AppComponent extends Base implements OnInit, OnDestroy {
     return !isNullOrUndefined(this.managementService.state.e131_streaming);
   }
 
-  // AI: индекс вкладки "Настройки": 0 Эффекты, 1 Тексты, 2 Часы, 3 Будильник, 4 Режимы,
-  // AI: 5 и 6 - Рисование и Игры (видны только после инициализации и вне стрима E1.31), затем Настройки.
+  // AI: индекс вкладки "Настройки": 0 Эффекты, 1 Тексты, 2 Часы, 3 Будильник, 4 Режимы, 5 Экран,
+  // AI: 6 и 7 - Рисование и Игры (видны только после инициализации и вне стрима E1.31), затем Настройки.
   // AI: раньше в шаблоне сравнивалось с жёстким 7 - при скрытых вкладках футер "Настройки" показывал версию
   get setupTabIndex(): number {
-    return 5 + (this.isInitialized() && !this.isStreaming() ? 2 : 0);
+    return 6 + (this.isInitialized() && !this.isStreaming() ? 2 : 0);
+  }
+
+  // AI: вкладка "Экран" - 5-я (после "Режимы", перед "Рисование"); по ней страница запрашивает поток состояния матрицы
+  isScreenTabSelected(): boolean {
+    return this.selectedTab === 5;
   }
 
   isSetupTabSelected(): boolean {

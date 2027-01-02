@@ -55,6 +55,12 @@ void handleWebSocketMessage(void *arg, uint8_t *data, size_t len, AsyncWebSocket
     String command(docRx["d"].as<const char*>());
     WEB_UNLOCK();
 
+    // AI: поток состояния матрицы для страницы "Экран": {e:"scr", d:"1" - вкл, "0" - выкл} (wsScreenSet)
+    if (event == "scr") {
+      wsScreenSet(client->id(), command == "1");
+      return;
+    }
+
     if (event == "cmd" && command.length() > 0) {
       // В одном сообщении может быть несколько команд. Каждая команда начинается с '$' и заканчивается ';'/ Пробелы между ';' и '$' НЕ допускаются.
       command.replace("\n", "~");
@@ -154,6 +160,7 @@ static const uint8_t WS_PING_PAYLOAD[] = { 'L', 'P' };   // AI: payload свое
 struct WsClientLiveness {
   uint32_t id;                              // id клиента AsyncWebSocket; 0 - слот свободен
   uint32_t lastSeen;                        // millis() последней активности клиента (подключение, данные, ping/pong)
+  bool screen;                              // AI: клиент запросил поток состояния матрицы (в браузере активна страница "Экран")
 };
 
 static WsClientLiveness wsClients[WS_LIVENESS_MAX];   // AI: таблица живости клиентов (без динамической памяти)
@@ -161,7 +168,7 @@ static WsClientLiveness wsClients[WS_LIVENESS_MAX];   // AI: таблица жи
 // AI: очистить таблицу живости (при инициализации WebSocket)
 void wsClientsReset() {
   WEB_LOCK();
-  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) { wsClients[i].id = 0; wsClients[i].lastSeen = 0; }
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) { wsClients[i].id = 0; wsClients[i].lastSeen = 0; wsClients[i].screen = false; }
   WEB_UNLOCK();
 }
 
@@ -174,7 +181,7 @@ void wsClientTouch(uint32_t id) {
     if (wsClients[i].id == id) { wsClients[i].lastSeen = now; WEB_UNLOCK(); return; }
   }
   for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
-    if (wsClients[i].id == 0) { wsClients[i].lastSeen = now; wsClients[i].id = id; WEB_UNLOCK(); return; }
+    if (wsClients[i].id == 0) { wsClients[i].lastSeen = now; wsClients[i].screen = false; wsClients[i].id = id; WEB_UNLOCK(); return; }
   }
   WEB_UNLOCK();       // AI: таблица переполнена - клиент не отслеживается (лимит клиентов контролирует библиотека)
 }
@@ -184,7 +191,7 @@ void wsClientRemove(uint32_t id) {
   if (id == 0) return;
   WEB_LOCK();
   for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
-    if (wsClients[i].id == id) { wsClients[i].id = 0; wsClients[i].lastSeen = 0; break; }
+    if (wsClients[i].id == id) { wsClients[i].id = 0; wsClients[i].lastSeen = 0; wsClients[i].screen = false; break; }
   }
   WEB_UNLOCK();
 }
@@ -214,6 +221,7 @@ void wsPingTick() {
       closeIds[closeCount++] = wsClients[i].id;
       wsClients[i].id = 0;                  // AI: слот свободен сразу; WS_EVT_DISCONNECT вызовет wsClientRemove() вхолостую
       wsClients[i].lastSeen = 0;
+      wsClients[i].screen = false;
     } else {
       pingIds[pingCount++] = wsClients[i].id;
     }
@@ -229,6 +237,112 @@ void wsPingTick() {
     // AI: ping не отправлен - клиента уже нет в списке библиотеки, освободить слот таблицы
     if (!ws.ping(pingIds[i], WS_PING_PAYLOAD, sizeof(WS_PING_PAYLOAD))) wsClientRemove(pingIds[i]);
   }
+}
+
+// --------------- WEB-SOCKET SCREEN STREAM (AI) ---------------
+
+// AI: поток состояния матрицы в Web-интерфейс (страница "Экран").
+// Браузер при активации страницы "Экран" шлёт {e:"scr", d:"1"}, при уходе со страницы - {e:"scr", d:"0"}
+// (флаг screen у клиента в таблице живости wsClients). Кадры отправляются из FastLEDshow() -> wsScreenTick():
+// бинарное WebSocket-сообщение [ширина, высота, R,G,B ...] в логическом порядке (по строкам, сверху вниз).
+// Пока ни один клиент не запросил поток, wsScreenTick() выходит сразу - матрица рисуется как обычно.
+
+#define WS_SCREEN_FRAME_INTERVAL_MS 50     // AI: не чаще 20 кадров/с (для E1.31 - E131_FRAME_DELAY = 20 мс)
+#if defined(ESP8266)
+// AI: на ESP8266 буферы lwIP малы (5 TCP PCB / 10 сегментов) и куча ~16-19 КБ: кадр 32x16 - 1538 Б,
+// AI: поэтому реже (10 кадров/с) и только когда очередь клиента пуста (см. queueLen в wsScreenTick)
+#undef WS_SCREEN_FRAME_INTERVAL_MS
+#define WS_SCREEN_FRAME_INTERVAL_MS 100
+#endif
+
+static uint32_t wsScreenLastFrame = 0;     // AI: millis() последнего отправленного кадра
+// AI: постоянного буфера кадра нет: кадр собирается прямо в разделяемом буфере библиотеки
+// AI: (AsyncWebSocketSharedBuffer = std::shared_ptr<std::vector<uint8_t>>) - один на всех зрителей
+#define WS_SCREEN_HEAP_RESERVE 2048        // AI: запас кучи сверх размера кадра (vector, shared_ptr, служебное)
+
+// AI: включить/выключить поток для клиента (вызывается из handleWebSocketMessage по событию "scr")
+void wsScreenSet(uint32_t id, bool on) {
+  if (id == 0) return;
+  WEB_LOCK();
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
+    if (wsClients[i].id == id) { wsClients[i].screen = on; WEB_UNLOCK(); return; }
+  }
+  if (on) {
+    // AI: клиента ещё нет в таблице живости (событие пришло раньше регистрации) - занять свободный слот
+    for (uint8_t i = 0; i < WS_LIVENESS_MAX; i++) {
+      if (wsClients[i].id == 0) {
+        wsClients[i].id = id;
+        wsClients[i].lastSeen = millis();
+        wsClients[i].screen = true;
+        WEB_UNLOCK();
+        return;
+      }
+    }
+  }
+  WEB_UNLOCK();
+}
+
+// AI: собрать id клиентов, запросивших поток; возвращает количество
+uint8_t wsScreenCollect(uint32_t *ids, uint8_t max) {
+  uint8_t n = 0;
+  WEB_LOCK();
+  for (uint8_t i = 0; i < WS_LIVENESS_MAX && n < max; i++) {
+    if (wsClients[i].id != 0 && wsClients[i].screen) ids[n++] = wsClients[i].id;
+  }
+  WEB_UNLOCK();
+  return n;
+}
+
+// AI: отправить кадр состояния матрицы всем клиентам, запросившим поток (вызывается из FastLEDshow)
+void wsScreenTick() {
+  if (leds == nullptr || pWIDTH == 0 || pHEIGHT == 0) return;
+  if (!ws.count()) return;
+
+  uint32_t ids[WS_LIVENESS_MAX];
+  uint8_t n = wsScreenCollect(ids, WS_LIVENESS_MAX);
+  if (n == 0) return;
+
+  uint32_t now = millis();
+  if ((uint32_t)(now - wsScreenLastFrame) < WS_SCREEN_FRAME_INTERVAL_MS) return;
+
+  // AI: кому кадр можно поставить в очередь - только если предыдущее сообщение уже ушло в сокет:
+  // AI: иначе сообщения копятся в очереди библиотеки (на ESP8266 - до 8 x 1538 Б) и съедают всю кучу -> перезагрузка
+  uint32_t targets[WS_LIVENESS_MAX];
+  uint8_t nt = 0;
+  TX_LOCK();    // AI: обращения к ws.* сериализуются с SendWebKey/prepareAndSendMessage (docTx)
+  for (uint8_t i = 0; i < n; i++) {
+    AsyncWebSocketClient *c = ws.client(ids[i]);
+    if (c == nullptr || c->queueLen() > 0) continue;
+    targets[nt++] = ids[i];
+  }
+  TX_UNLOCK();
+  if (nt == 0) return;
+  wsScreenLastFrame = now;
+
+  // AI: кадр: [W, H] + RGB каждого пикселя (цвет берётся через XY-маппинг матрицы - как на матрице)
+  uint16_t need = 2 + (uint16_t)pWIDTH * (uint16_t)pHEIGHT * 3;
+  // AI: ws.binary(id, AsyncWebSocketSharedBuffer) заполняет кадр сразу в буфере сообщения
+  // AI: (std::vector внутри shared_ptr): копий нет, буфер один на всех зрителей,
+  // AI: постоянного буфера кадра в куче не держим. Нет памяти - кадр пропускается (следующий через интервал)
+  if (ESP.getFreeHeap() < (int32_t)need + WS_SCREEN_HEAP_RESERVE) return;
+  AsyncWebSocketSharedBuffer buf = std::make_shared<std::vector<uint8_t>>(need);
+
+  uint8_t *p = buf->data();
+  *p++ = pWIDTH;
+  *p++ = pHEIGHT;
+  // AI: счётчик строк знаковый: с uint8_t условие y >= 0 всегда истинно (0 -> 255) - цикл не завершается
+  for (int16_t y = (int16_t)pHEIGHT - 1; y >= 0; y--) {   // AI: верхняя строка матрицы - первый ряд в кадре (как на матрице)
+    for (uint8_t x = 0; x < pWIDTH; x++) {
+      uint32_t c = getPixColorXY((int8_t)x, (int8_t)y);
+      *p++ = (uint8_t)(c >> 16);
+      *p++ = (uint8_t)(c >> 8);
+      *p++ = (uint8_t)(c);
+    }
+  }
+
+  TX_LOCK();    // AI: отправка сериализуется с SendWebKey/prepareAndSendMessage (docTx и вызовы ws.*)
+  for (uint8_t i = 0; i < nt; i++) ws.binary(targets[i], buf);
+  TX_UNLOCK();
 }
 
 // ----------------------------------------------------

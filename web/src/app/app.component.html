@@ -113,6 +113,20 @@
           </ng-template>
         </mat-tab>
 
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-icon" matTooltip="{{L.$('Экран ')}}">tv</mat-icon>
+            <span>{{ L.$('Экран ') }}</span>
+          </ng-template>
+          <ng-template matTabContent>
+            @defer (on viewport) {
+              <app-tab-screen [active]="isScreenTabSelected()"></app-tab-screen>
+            } @placeholder {
+              <div>{{ L.$('Экран ') }}</div>
+            }
+          </ng-template>
+        </mat-tab>
+
         @if (isInitialized() && !isStreaming()) {
           <mat-tab>
             <ng-template mat-tab-label>

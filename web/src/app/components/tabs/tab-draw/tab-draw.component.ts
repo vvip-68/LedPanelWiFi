@@ -255,6 +255,8 @@ export class TabDrawComponent extends Base implements OnInit, OnDestroy, AfterVi
   }
 
   private drawCanvas() {
+    // AI: stateKey$ ('W'/'H') может прийти раньше ngAfterViewInit - тогда canvas ещё не назначен
+    if (!this.canvas) return;
     const canvas = this.canvas.nativeElement;
     const isMobile = navigator.userAgent.indexOf('Android') >= 0 || navigator.userAgent.indexOf('iPhone') >= 0;
     const width =  Math.min(960, document.body.clientWidth - (isMobile ? 24 : 40));

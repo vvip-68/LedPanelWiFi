@@ -25,7 +25,8 @@ export const WS = {
   },
   // 'Топики' отправки команд в устройство
   SEND: {
-    COMMAND: 'cmd'
+    COMMAND: 'cmd',
+    SCREEN:  'scr'   // AI: вкл/выкл поток состояния матрицы (страница "Экран")
   }
 };
 
@@ -87,6 +88,10 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
   // статус соединения
   public status$: Observable<boolean>;
 
+  // AI: поток кадров состояния матрицы (бинарные WebSocket-сообщения) для страницы "Экран":
+  // AI: [ширина, высота, R,G,B ...] - см. wsScreenTick() в прошивке (web.ino)
+  public screenFrames$ = new Subject<ArrayBuffer>();
+
   // -------------------------------------
 
   constructor(private httpClient: HttpClient) {
@@ -94,6 +99,19 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
 
     this.config = {
       url: this.url,
+      // AI: в одном WebSocket идут и текстовые JSON-сообщения состояния, и бинарные кадры экрана:
+      // AI: deserializer разбирает JSON только для строк, бинарный кадр (ArrayBuffer) отдаётся как есть
+      binaryType: 'arraybuffer',
+      deserializer: (e: MessageEvent) => {
+        if (typeof e.data === 'string') {
+          try {
+            return JSON.parse(e.data) as IWsMessage<any>;
+          } catch {
+            return null as unknown as IWsMessage<any>;
+          }
+        }
+        return e.data as unknown as IWsMessage<any>;
+      },
       closeObserver: {
         next: () => {
           // AI: отладочные console.log убраны - в prod-бандле они не вырезаются и засоряют консоль
@@ -174,7 +192,14 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
           // AI: любое входящее сообщение - признак живого соединения (как wsClientTouch() в прошивке);
           // AI: раньше pong() не вызывался нигде, gotPong оставался false и соединение рвалось по таймауту
           this.pong();
-          this.wsMessages$.next(message);
+          // AI: бинарный кадр состояния матрицы - в отдельный поток (страница "Экран"), не в поток состояния
+          if (message instanceof ArrayBuffer) {
+            this.screenFrames$.next(message);
+            return;
+          }
+          if (message != null) {
+            this.wsMessages$.next(message);
+          }
         },
         error: (error: Event) => {
           if (!this.websocket$) {
@@ -262,7 +287,8 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
   * */
   public send(event: string, data: any = {}): void {
     if (this.isConnected) {
-      if (event === WS.SEND.COMMAND) {
+      // AI: команды устройству ("cmd") и управление потоком состояния матрицы ("scr", страница "Экран")
+      if (event === WS.SEND.COMMAND || event === WS.SEND.SCREEN) {
         this.websocket$?.next({e: event, d: data});
       }
     }
@@ -273,6 +299,11 @@ export class WebsocketService extends Base implements IWebsocketService, OnDestr
   * */
   public sendText(text: string): void {
     this.send(WS.SEND.COMMAND, text);
+  }
+
+  // AI: включить/выключить поток состояния матрицы (страница "Экран" активна / неактивна)
+  public sendScreenStream(on: boolean): void {
+    this.send(WS.SEND.SCREEN, on ? '1' : '0');
   }
 
   public getFile(fileName: string): Observable<any> {
